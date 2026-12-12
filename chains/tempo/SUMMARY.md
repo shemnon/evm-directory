@@ -1,13 +1,15 @@
 # Tempo — the first chain in this dataset with no native token at all
 
-Client pinned: `tempoxyz/tempo` **v1.16.1**, commit `acfc30e248d22092c6a14c1b4dd9cf515b88a10f`,
-Rust, built on `paradigmxyz/reth` git rev `75da52807688bc07e279b83ccefedf4358de6b85`.
-Live-probed at mainnet block **36217459** (`0x228a273`, `finalized` at probe time),
-chain id **4217**.
+Client pinned: `tempoxyz/tempo` **tempo/v1.19.3**, commit
+`372801879c126a520022be91c11f69e9a56b09cf`, Rust, built on `paradigmxyz/reth` git rev
+`5537d6927c14d0be2d3b1505fd305097014233d0` and, new at this pin, on `alloy-rs/evm2`
+instead of `revm`.
+Live-probed at mainnet block **53497237** (`0x3304d95`, `finalized` at probe time, four
+days after T14), chain id **4217**. Readings that name an older transaction keep their
+own block, 36217459.
 
-The public RPC reports `tempo/v1.16.1-acfc30e/…`, matching this pin exactly. The tag we read is the tag the
-network runs, so for once nothing below has to be hedged with "the pinned client
-says X, but validators may run Y".
+The public RPC reports `tempo/v1.19.3-3728018/…`, matching this pin. Upstream renamed its
+tags from `v1.x.y` to `tempo/v1.x.y` at v1.17.0.
 
 Celo, Mantle and Gnosis already taught this dataset that gas can be paid in something
 other than ether. All three still have a native asset. Tempo does not, and the
@@ -72,17 +74,14 @@ Nothing is burned, because there is nothing to burn.
 ## 3. `value` is not "always zero by convention" — it is rejected at admission
 
 ```rust
-// crates/revm/src/handler.rs, validate_env
-// All accounts have zero balance so transfer of value is not possible.
-if !evm.ctx.tx.value().is_zero() {
-    return Err(TempoInvalidTransaction::ValueTransferNotAllowed.into());
-}
+// crates/evm/src/handler/config.rs
+Err(TempoInvalidTransaction::ValueTransferNotAllowed)
 ```
 
-This runs *before* `validation::validate_env`, so a value-bearing transaction never
+This runs during validation, so a value-bearing transaction never
 enters a block and produces no receipt — it fails the way a bad nonce does, not the way
 a revert does. `eth_call` with a `value` field errors with
-`Revm error: value transfer not allowed`. Inside a `0x76` batch each call is checked
+`value transfer not allowed`. Inside a `0x76` batch each call is checked
 separately and rejected with `ValueTransferNotAllowedInAATx`.
 
 The practical consequence: the `to` + `value` transfer that most tooling treats as the
@@ -110,15 +109,14 @@ transaction (`SelfSponsoredFeePayer`). The receipt exposes the result as a `feeP
 field — visible on the live probe.
 
 This is Kaia's fee-delegation shape, reached independently, compressed into one type
-byte instead of a dozen. Unlike Kaia, each party is a single key rather than a
-weighted multisig, so `signers_per_tx: 2` counts parties and there is no per-party
-signature count to qualify. Sponsors must be secp256k1; a passkey cannot sponsor.
+byte instead of a dozen. `signers_per_tx: 2` counts parties; since T14 the sender can be
+a weighted quorum of up to 8 approvals, as in Kaia (§11). Sponsors must be secp256k1; a passkey cannot sponsor.
 
-## 5. P-256 and WebAuthn authorize transactions — and WebAuthn has no verifier
+## 5. P-256 and WebAuthn authorize transactions — and contracts can check both
 
 The dataset carries P256VERIFY on eleven rows, and on almost all of them a P-256 key
 still cannot move anything. Tempo is the counterexample. `SignatureType` is
-`{Secp256k1, P256, WebAuthn}`, the client dispatches on a leading type byte, and the
+`{Secp256k1, P256, WebAuthn, ConfigurableAccount}`, the client dispatches on a leading type byte, and the
 address is `keccak256(pubKeyX ‖ pubKeyY)[12:]` — mainnet's own construction applied to
 a P-256 point, so these are `key_binding: derived` in exactly the usual sense.
 
@@ -132,14 +130,12 @@ a P-256 point, so these are `key_binding: derived` in exactly the usual sense.
 
 That is a raw browser passkey assertion, used as a transaction signature, on mainnet.
 
-The WebAuthn scheme is `authorizes: protocol` with `precompile: none` — the pairing
-SCHEMA.md singles out. The protocol validates a composite: authenticator-data flags
-(UP/UV), the clientDataJSON challenge binding, base64url decoding, *then* the inner
-P-256 ECDSA. A contract can call `0x0100` on the inner signature but cannot reproduce
-the authenticator-data and challenge checks, so an on-chain recovery or multisig
-contract cannot re-verify a signature its own chain just accepted. The
-SignatureVerifier precompile at `0x5165300…` may narrow this gap; whether it covers the
-full composite check was **not established** and is recorded as such.
+The protocol validates a composite: authenticator-data flags (UP/UV), the clientDataJSON
+challenge binding, base64url decoding, *then* the inner P-256 ECDSA. P256VERIFY at `0x0100`
+covers only the last step, but the SignatureVerifier precompile at `0x5165300…` covers all
+of it: its `recover` and `verify` parse the bytes into the same `PrimitiveSignature` the
+transaction path uses and call the same `recover_signer`. Earlier versions of this page
+left that open and recorded `precompile: none`; that was wrong.
 
 `key_binding` is `declared` overall, because of a fourth scheme: a `KeychainSignature`
 carries an explicit `user_address` and signs `keccak256(sigHash ‖ user_address)`. The
@@ -148,31 +144,33 @@ see whether it may act for that account and under what spending limit. The sende
 the declared address, not the recovered one. TIP-1045's `keyAuthorization` field goes
 further and lets a transaction provision the very access key it is signed with.
 
-## 6. Every stablecoin is a precompile, and every precompile has one byte of code
+## 6. Every stablecoin is a precompile, and all but one precompile has one byte of code
 
-`extend_tempo_precompiles` installs a `set_precompile_lookup` predicate rather than a
-map. Any address with the 12-byte prefix `20C000000000000000000000` is a TIP-20 token
+Tempo wraps the base precompile provider with a predicate rather than adding
+entries to a map. Any address with the 12-byte prefix `20C000000000000000000000` is a TIP-20 token
 precompile — 2⁶⁴ addresses, recorded as `precompiles.dynamic_range`. This is the second
 non-enumerable precompile set in the dataset after Base's `PrecompileLookup`, arrived at
 for an entirely different reason: Base resolves B-20 tokens, Tempo resolves *the money*.
 `pathUSD` at `0x20C0…0000` returns `decimals() == 6`, `symbol() == "pathUSD"`, and a
-totalSupply of 31,297,377,265,117 microdollars.
+totalSupply of 2,137,619,452,684 microdollars.
 
 **`eth_getCode` at a Tempo precompile returns `0xef`, not `0x`.** At each activation
 fork boundary the block executor writes a one-byte marker:
 
 ```rust
 // crates/evm/src/block.rs, deploy_precompile_at_boundary
-let code = Bytecode::new_legacy([0xef].into());
+let code = Bytecode::new_raw(Bytes::from_static(&[0xef]));
 ```
 
 Measured: `EXTCODESIZE(pathUSD) == 1`, `EXTCODEHASH(pathUSD) ==
 0x309b8896ee4c1ff7ec1966155373dee42663b6b40c3fedc70ba501684848d2a3` (= keccak of the
 single byte `0xef`), while `EXTCODESIZE(0x01) == 0`. So the usual "empty code means
 native" test **inverts** here: Tempo's own precompiles look like contracts and the
-inherited Ethereum ones look empty. `0xef` is the EOF-reserved prefix, so the marker is
-not deployable bytecode and cannot be executed. This is a fifth distinct shape in the
-family the dataset has been collecting (Flare, Sonic, Cosmos EVM, Moonbeam) — and the
+inherited Ethereum ones look empty. `0xef` is the EOF-reserved prefix, so nobody
+can deploy it. **Since T14 it can be executed, in one case**: see §11. The exception to
+the marker is the ZoneVerifier at `0x5A56…`, a native precompile since T13 whose account
+holds 387 bytes of contract code that dispatch never reaches. This is a fifth distinct
+shape in the family the dataset has been collecting (Flare, Sonic, Cosmos EVM, Moonbeam) — and the
 first where the fake code is a deliberate *marker* rather than an ABI stub.
 
 ## 7. Two gas limits in one header, and a consensus allow-list decides which one you get
@@ -197,10 +195,9 @@ prefix and then reads the token's `currency` **storage field**, requiring it to 
 exactly the three bytes `"USD"`:
 
 ```rust
-// crates/revm/src/common.rs, ensure_tip20_usd
+// crates/evm/src/common.rs, ensure_tip20_usd
 if currency.as_str() != "USD" {
-    return Ok(Err(EVMError::Transaction(
-        TempoInvalidTransaction::FeeTokenNotUsdCurrency { address: fee_token, currency })));
+    // -> TempoInvalidTransaction::FeeTokenNotUsdCurrency
 }
 ```
 
@@ -209,8 +206,9 @@ Payer and validator need not agree on the token either: the validator declares a
 preference in TipFeeManager and the protocol routes the fee through an enshrined AMM,
 so a transaction can be rejected for `InsufficientAmmLiquidity` — a liquidity failure
 surfacing as a transaction validity error. Legacy/2930/1559 transactions carry no
-`feeToken` field and fall back to `DEFAULT_FEE_TOKEN`, which is why the live type-`0x2`
-receipt shows `feeToken: 0x20c0…0000`. **A legacy transaction on Tempo is billed in a
+`feeToken` field. Without an account preference they fall back to pathUSD and, since T13,
+to OUSD when pathUSD cannot cover the maximum fee (TIP-1115). Live type-`0x2` receipts
+show both tokens. **A legacy transaction on Tempo is billed in a
 stablecoin.**
 
 ## 9. An opcode that was invented and then withdrawn
@@ -219,9 +217,9 @@ stablecoin.**
 existed from genesis and was **removed at T1C** (2026-03-12):
 
 ```rust
-// crates/revm/src/instructions.rs
-if !spec.is_t1c() {
-    instructions.insert_instruction(MILLIS_TIMESTAMP, …);
+// crates/evm/src/instructions.rs, millis_timestamp
+if cx.state.host().config_spec_id().is_t1c() {
+    return Err(InstrStop::OpcodeNotFound);
 }
 ```
 
@@ -234,22 +232,39 @@ across five blocks.
 
 ## 10. The chain's own specification repository lies about what is live
 
-`tips/` holds 47 numbered specifications, each with a `status:` field on the ladder
-Draft → … → Mainnet. **That field lags the chain badly.** TIP-1060 (Storage Credits)
-reads `Draft` and has been live since T7 on 2026-07-09, where it replaced the SSTORE
-instruction and zeroed the clearing refund. TIP-1070 reads `Draft` and shipped at T8.
-TIP-1091 reads `Draft` and shipped at T10 — its ZoneFactory, that is; the ZoneVerifier
-precompile only enters the table at the unscheduled T13. TIP-1067 reads
-`Approved` and has been setting the base fee since T7.
+`tips/` holds 72 numbered specifications, each with a `status:` field on the ladder
+Draft → … → Mainnet. **That field lags the chain.** The four specifications that define
+T14's account model (TIP-1107, 1111, 1113 and 1137) read `Draft` and have been live on
+mainnet since 2026-12-08. TIP-1091 reads `Draft` and shipped at T10 in August. TIP-1067
+reads `Approved` and has been setting the base fee since T7. The field does catch up:
+TIP-1060 and TIP-1070 read `Draft` at an earlier pin, after shipping, and `Mainnet` now.
 
 The reverse also happens: TIP-1016's gas split is fully implemented as
-`amsterdam_gas_params` and gated behind `cfg.enable_amsterdam_eip8037`, which is set
-only in tests. Its status reads `Backlog`, which is the honest one.
+`apply_amsterdam` and gated behind an argument that is true only in tests. Its status reads `Backlog`, which is the honest one.
 
 This is the SCHEMA.md warning about `src_doc:` — docs describe intent and lag what
 shipped — appearing *inside the client repository*, in files that ship alongside the
 code that contradicts them. The `adoption:` values in `non_eip_specs` are recorded as
 the documents state them; every `status:` elsewhere in the row comes from source.
+
+## 11. An account can now be an owner set, and almost nobody has changed keys
+
+T14 (2026-12-08) lets an account be a weighted list of owners instead of one key. A new
+account derives its address from the list; an existing one calls `upgradeAccount` on the
+ConfigurableAccount precompile at `0xAACC…` and keeps its address. Up to 48 owners, up to
+8 approvals per transaction, each approval secp256k1, P-256 or WebAuthn.
+
+After an upgrade the protocol rejects the original key's own signature everywhere it
+checks one: transactions, fee payments, key authorizations, EIP-7702 and `permit`. That
+makes Tempo the fourth row where an account can retire the key its address came from.
+**In practice it has barely happened.** The original key may be listed as an owner, and
+of the 75 accounts upgraded in the first four days, 74 are 1-of-1 with that same key as
+the only owner. One account has moved to a different key.
+
+The upgrade also writes the single byte `0xef` as the account's code, and gives it a
+meaning. Run as the whole code of an account with a registered owner list, opcode `0xef`
+answers ERC-1271 `isValidSignature` natively. Anywhere else it is still an invalid opcode.
+So a one-byte `0xef` account on Tempo is either a precompile or a person.
 
 ## Smaller findings worth the line
 
@@ -260,8 +275,8 @@ the documents state them; every `status:` elsewhere in the row comes from source
   payload. `blobGasUsed`, `excessBlobGas` and `baseFeePerBlobGas` survive as vestigial
   fields.
 - **EIP-4788 is tombstoned, EIP-2935 is not.** `parentBeaconBlockRoot` is in the header
-  and always zero, and the beacon-roots address holds no code, so the ring-buffer write
-  is a no-op. The history-storage contract at `0x0000F908…2935`, by contrast, holds the
+  and always zero, and the beacon-roots address holds no code. Since T13 the block-start
+  call to it is no longer issued at all (TIP-1119). The history-storage contract at `0x0000F908…2935`, by contrast, holds the
   standard runtime — the one Prague system contract Tempo keeps.
 - **Withdrawals are rejected, not empty.** `apply_pre_execution_changes` errors with
   "withdrawals are not permitted" on a non-empty list. No 7002 or 7251 predeploy;
@@ -272,39 +287,27 @@ the documents state them; every `status:` elsewhere in the row comes from source
   (`sstore_clearing_slot_refund = 0`); its replacement is a storage *credit* redeemable
   only against a future creation by the same account. That is a materially different
   economic object from a gas refund and it is not transferable to the fee.
-- **Fourteen mainnet hardforks and counting**, T0 through **T12** (live 2026-10-13
-  14:00 UTC, exactly as scheduled at the previous pin), with T13/T14 declared and
-  unscheduled. Activation timestamps are hardcoded per chain id in the client rather than
-  read from genesis. Roughly one fork every two to three weeks. T11 tightened precompile
-  calldata decoding and T12 partially loosened it again three weeks later.
+- **Seventeen named upgrades since genesis**, through **T14** (live 2026-12-08 15:00 UTC),
+  with T15 declared and unscheduled on every public network. Activation timestamps are
+  hardcoded per chain id in the client rather than read from genesis. T11 tightened
+  precompile calldata decoding and T12 partially loosened it again five weeks later.
 - **Subblocks are not a transaction type, and v1.16.0 took the machinery out.** The
   lane was a signed validator-scoped bundle with no type byte, its contents ordinary
   `0x76` transactions whose `nonceKey` carries a `0x5b`-prefixed partial validator key,
   and its header budget `sharedGasLimit` has been **zero since T4**. At this pin the
   `SubBlock` type is gone from `crates/primitives/src/subblock.rs` and the executor's
   `validate_shared_gas` — the accounting that enforced the budget — no longer exists
-  anywhere in the tree. `SubBlockMetadata` survives and is still decoded, so the lane is
-  gone from the accounting, not from the format. A budget of zero no longer needs
-  enforcing.
+  anywhere in the tree. `SubBlockMetadata` survives only to replay old blocks: from T4 the
+  executor rejects the metadata transaction, and the handler rejects any nonce key with the subblock prefix.
 
 ## Not established here
 
-- **Whether SignatureVerifier closes the WebAuthn gap.** Recorded as a note on the
-  precompile and on the `webauthn` scheme rather than resolved. It is the single
-  highest-value follow-up: it decides whether `precompile: none` is correct.
-- **EIP-7623 calldata floor.** AA transactions compute a floor via
-  `tx_floor_cost_with_tokens`, but whether the T1/T7 gas tables leave the floor rule at
-  Osaka values was not traced. `unrecorded`.
-- **Delegation targets.** Whether a `0x04` delegation may point at a precompile address
-  is unresolved; TIP-1047 ("Revert code creation and set code at addresses with TIP-20
-  prefix") is `Draft` and suggests the answer is about to change. `unrecorded`.
-- **The zone system (TIP-1091).** The ZoneFactory was installed at T10; the ZoneVerifier
-  precompile is new at v1.16.0 and waits on the unscheduled T13.
-  ZonePortal addresses are recorded from the address-prefix constant only, not probed.
+- **What the zones prove in practice.** The ZoneVerifier accepts Nitro attestations since
+  T13 and still has a `NoProof` mode. Which mode each live zone uses was not checked.
 - **Gas-cost verification.** No transaction was submitted, so every gas figure is read
   from source, not measured.
-- **The tx-type census covers 58 blocks, not 100** — the public endpoint rate-limited
-  the scan. 7 transactions, `{0x2: 3, 0x76: 4}`. Blocks are frequently empty at ~200ms.
+- **The tx-type census covers 100 blocks** (53497138–53497237): 43 transactions,
+  `{0x76: 32, 0x2: 9, 0x0: 2}`.
 
 ## What this contradicts elsewhere in the dataset
 
@@ -326,8 +329,7 @@ Nothing directly, but two framings need widening:
 
 ```sh
 cd /Volumes/TendiesTown/EVM-Directory/chains/tempo/repos/tempo
-git rev-parse HEAD          # acfc30e248d22092c6a14c1b4dd9cf515b88a10f
-git describe --tags         # v1.16.1
+git rev-parse HEAD          # 372801879c126a520022be91c11f69e9a56b09cf, tag tempo/v1.19.3
 
 # 1. the RPC placeholder balance, in source
 grep -n -A3 'NATIVE_BALANCE_PLACEHOLDER' crates/node/src/rpc/mod.rs
@@ -339,7 +341,7 @@ grep -n 'attodollar\|TEMPO_T7_BASE_FEE_CAP\|TEMPO_T7_BASE_FEE_FLOOR\|BaseFeePara
 grep -n -B6 'TEMPO_GAS_PRICE_SCALING_FACTOR' crates/primitives/src/transaction/mod.rs
 
 # 3. value rejected at admission, before standard validation
-grep -n -B3 -A3 'ValueTransferNotAllowed' crates/revm/src/handler.rs
+grep -n -B3 -A3 'ValueTransferNotAllowed' crates/evm/src/handler/config.rs
 
 # 4. the fee payer's separate digest
 grep -n -A20 'fn fee_payer_signature_hash' crates/primitives/src/transaction/tempo_transaction.rs
@@ -351,7 +353,8 @@ grep -n 'SIGNATURE_TYPE_P256\|SIGNATURE_TYPE_WEBAUTHN\|SIGNATURE_TYPE_KEYCHAIN' 
      crates/primitives/src/transaction/tt_signature.rs
 
 # 6. dynamic TIP-20 precompile range + the 0xef marker
-grep -n -A6 'set_precompile_lookup' crates/precompiles/src/lib.rs
+grep -n -A20 'pub const SYSTEM_PRECOMPILES' crates/contracts/src/precompiles/mod.rs
+grep -n -A6 'fn is_precompile' crates/primitives/src/address.rs
 grep -n 'TIP20_TOKEN_PREFIX' crates/primitives/src/address.rs
 grep -n -A6 'fn deploy_precompile_at_boundary' crates/evm/src/block.rs
 
@@ -360,15 +363,16 @@ grep -n -A12 'fn is_payment_v2' crates/primitives/src/transaction/envelope.rs
 grep -n 'non_payment_gas_left' crates/evm/src/block.rs
 
 # 8. the "USD" currency string as a consensus rule
-grep -n -A22 'fn ensure_tip20_usd' crates/revm/src/common.rs
+grep -n -A22 'fn ensure_tip20_usd' crates/evm/src/common.rs
 
 # 9. opcode 0x4F added then removed
-grep -n -B2 -A4 'MILLIS_TIMESTAMP' crates/revm/src/instructions.rs
+grep -n -A4 'fn millis_timestamp' crates/evm/src/instructions.rs
 
 # 10. tips/ status vs reality
-for f in tips/tip-1060.md tips/tip-1070.md tips/tip-1091.md tips/tip-1067.md tips/tip-1016.md; do
+for f in tips/tip-1060.md tips/tip-1070.md tips/tip-1091.md tips/tip-1067.md tips/tip-1016.md \
+         tips/tip-1107.md tips/tip-1113.md; do
   echo "$f $(grep -m1 '^status:' $f)"; done
-grep -n 'MAINNET_T11_TIMESTAMP\|MAINNET_T12_TIMESTAMP' \
+grep -n 'MAINNET_T13_TIMESTAMP\|MAINNET_T14_TIMESTAMP' \
      crates/hardfork/src/constants.rs
 
 # no blob type; Osaka everywhere
@@ -384,7 +388,7 @@ call() { curl -s -X POST $RPC -H 'Content-Type: application/json' \
 
 # identity — the running client is the pinned tag
 call eth_chainId '[]'                # -> 0x1079 (4217)
-call web3_clientVersion '[]'         # -> tempo/v1.16.1-acfc30e/x86_64-unknown-linux-gnu
+call web3_clientVersion '[]'         # -> tempo/v1.19.3-3728018/x86_64-unknown-linux-gnu
 
 # THE headline: same absurd balance for two unrelated accounts, at a pinned block
 call eth_getBalance '["0x7a19d6086c5dc88f2755d82efda69d62bf2336e7","0x228a273"]'
@@ -403,7 +407,7 @@ call eth_call '[{"to":"0x00000000000000000000000000000000000face7",
 
 # value is refused, not reverted
 call eth_call '[{"to":"0x7a19d6086c5dc88f2755d82efda69d62bf2336e7","value":"0x1"},"0x228a273"]'
-#   -> error -32603 "Revm error: value transfer not allowed"
+#   -> error -32003 "value transfer not allowed"
 
 # header: two gas limits, ms timestamp, consensus context, zero beacon root
 call eth_getBlockByNumber '["0x228a273",false]'

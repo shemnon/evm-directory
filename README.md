@@ -84,7 +84,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [Sei](chains/sei/SUMMARY.md) | sei-chain | `v6.7.5` | prague |
 | [Sonic](chains/sonic/SUMMARY.md) | sonic | `v2.2.6` | prague |
 | [Taraxa](chains/taraxa/SUMMARY.md) *(no reachable RPC)* | taraxa-node | `v1.14.1` | constantinople |
-| [Tempo](chains/tempo/SUMMARY.md) | tempo (reth-based execution + Simplex consensus) | `v1.16.1` | osaka |
+| [Tempo](chains/tempo/SUMMARY.md) | tempo (reth-based execution + Simplex consensus) | `tempo/v1.19.3` | osaka |
 | [Tron](chains/tron/SUMMARY.md) | java-tron | `GreatVoyage-v4.8.2.4` | cancun |
 <!-- status-table:end -->
 

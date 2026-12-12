@@ -111,6 +111,12 @@ def load():
     return out
 
 
+def gotchas(c):
+    """A row's gotchas as a list. SCHEMA.md allows free text, so one string is split on
+    blank lines; iterating it directly would render one bullet per character."""
+    g = c.get("gotchas") or []
+    return [p.strip() for p in g.split("\n") if p.strip()] if isinstance(g, str) else g
+
 def sources(slug):
     """The input files a single chain's facts come from."""
     return [CHAINS / slug / "chain.yaml", CHAINS / slug / "SUMMARY.md"]

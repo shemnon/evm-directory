@@ -42,7 +42,7 @@ ethereum (baseline — go-ethereum v1.17.8, Osaka)
   └── Sei (v6.7.5, prague)
   └── Sonic (v2.2.6, prague)
   └── Taraxa (v1.14.1, constantinople)
-  └── Tempo (v1.16.1, osaka)
+  └── Tempo (tempo/v1.19.3, osaka)
 
 zkSync Era — no upstream (role: independent)
 
@@ -108,5 +108,5 @@ Tron — no upstream (role: independent)
 | Sei | `prague` | Sei has TWO independent upgrade axes and they do not line up. (1) Ethereum fork level, set by the CancunTime/PragueTime chain-config params, both defaulted to 0 — Sei was born Prague-equival |
 | Sonic | `prague` | FORKS AS ON-CHAIN GOVERNANCE STATE, distinct from every schedule-based mechanism in this dataset. Sonic forks are BOOLEAN FLAGS IN ON-CHAIN NETWORK RULES. A governed call to `updateNetworkRu |
 | Taraxa | `constantinople` | Forks activate at a PBFT PERIOD number (the mainnet genesis calls the field `block_num`), not at a timestamp — the one activation style this dataset has otherwise only seen on pre-merge chai |
-| Tempo | `osaka` | Tempo's fork axis is entirely its own — T0..T11, activation timestamps hardcoded per chain id in `crates/hardfork/src/constants.rs` (mainnet 4217, moderato 42431) rather than read from a gen |
+| Tempo | `osaka` | Tempo's fork axis is entirely its own — T0..T15, activation timestamps hardcoded per chain id in `crates/hardfork/src/constants.rs` (mainnet 4217, moderato 42431) rather than read from a gen |
 | Tron | `cancun` | Tron versions its protocol as GreatVoyage releases with proposal-gated features, not as named hard forks mapped to Ethereum's. There is no fork-name mapping to record; feature activation is  |

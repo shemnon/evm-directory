@@ -11,7 +11,7 @@ Loading, ordering and address canonicalisation live in `model.py`, shared with
 """
 import argparse, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from model import (ROOT, CHAINS, ORDER, SHORT, MARK, load, name, documented, liveness,
+from model import (ROOT, gotchas, CHAINS, ORDER, SHORT, MARK, load, name, documented, liveness,
                    LIVENESS_BLURB,
                    client, is_stack, order, canon, addr_rows, sortkey,
                    entry_label, eip_status, tx_auth, baseline_opcodes)
@@ -283,7 +283,7 @@ def gen_matrix(chains):
     for s in slugs:
         c = chains[s]
         L.append(f"### [{name(c)}](chains/{s}/SUMMARY.md)\n")
-        for g in (c.get("gotchas") or []):
+        for g in gotchas(c):
             L.append(f"- {' '.join(g.split())}")
         L.append("")
     write("MATRIX.md", "\n".join(L) + "\n")

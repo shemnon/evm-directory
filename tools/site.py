@@ -1444,7 +1444,7 @@ def page_chain(chains, slug):
                         for e in nes if isinstance(e, dict)]))
 
     # --- gotchas + summary ------------------------------------------------
-    g = c.get("gotchas") or []
+    g = model.gotchas(c)
     if g:
         B.append(h2(f'Gotchas <span class="pill">{len(g)}</span>', "gotchas"))
 

@@ -1482,14 +1482,14 @@
     Amsterdam on these chains, and each team would be expected to change this code first.
 
 - id: pq-old-key-survives
-  title: Most chains can attach a post-quantum key to an address; only three can switch off the old one
+  title: Most chains can attach a post-quantum key to an address; only four can switch off the old one
   axis: pq-tx
   rank: 36
   lede: >-
     On 24 chains EIP-7702 lets an address run code that verifies a post-quantum
     signature. On every one of them the secp256k1 key that signed the delegation can
-    still sign. Kaia, Hedera and Tron are the only rows where an account can retire the
-    key its address came from.
+    still sign. Kaia, Hedera, Tron and, since 8 December 2026, Tempo are
+    the only rows where an account can retire the key its address came from.
   chains:
     kaia: >-
       `TxTypeAccountUpdate` replaces the stored AccountKey, and after the update the
@@ -1502,8 +1502,13 @@
       account can then send only HAPI transactions.
     tron: >-
       Permissions are weighted lists of addresses, and the account's own key is only the
-      default owner. TIP-899, on the Nile testnet and not in any mainnet release, would let
-      a post-quantum address join those lists.
+      default owner. TIP-899, partly active on the Nile testnet and not in any mainnet release,
+      would let a post-quantum address join those lists.
+    tempo: >-
+      TIP-1113's `upgradeAccount`, live since T14, hands an existing address to a weighted set
+      of owners and rejects the original key from then on. The owners are still classical
+      keys; SLH-DSA and ML-DSA owners are merged in the client but wait for T15, which has no
+      date.
   body: >-
     A post-quantum migration for an existing account has two halves: binding a new key
     to the address, and stopping the old key from signing for it. EIP-7702 covers the
@@ -1512,14 +1517,16 @@
     delegation, and `ecrecover` ignores account state, so `permit`-style checks keep
     accepting it. Ethereum has two proposals for the second half. EIP-8151 would make
     `ecrecover` respect account code; it is Considered for Inclusion in Hegotá. EIP-7851
-    would add an ECDSA-disabled delegation prefix; it was Declined. Base's EIP-8130,
+    would add an ECDSA-disabled delegation prefix; it is formally Declined, but the
+    specification for the first Hegotá devnet includes it. Base's EIP-8130,
     gated off on mainnet, and a Monad draft both separate the address from the key.
 
 
-    **Only Kaia, Hedera and Tron let an account retire the original key today**, each
-    through a registration transaction the protocol already has. None of the three can yet
-    register a post-quantum key. Tempo also binds new keys to an address, through its
-    keychain, but the root key cannot be revoked.
+    **Only Kaia, Hedera, Tron and Tempo let an account retire the original key today**, each
+    through a transaction the protocol already has. None of the four can yet register a
+    post-quantum key on mainnet. All four have a post-quantum key type planned or built:
+    Tempo's is merged and waits for a fork, half of Tron's is on a testnet, and Kaia and
+    Hedera have published target dates.
 
 
     **No row authorizes a transaction with a post-quantum signature on mainnet.** zkSync

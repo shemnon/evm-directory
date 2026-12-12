@@ -794,12 +794,15 @@ pq_tx:
       name: "Sonic's Road to Quantum Resistance"
       kind: roadmap
       stage: roadmap
+      moves: {classical_key: retirable}
       note: >-
-        An April 2026 blog post arguing that, because SonicCS dropped BLS aggregation,
-        a migration needs only the per-event and transaction signatures swapped for a
-        NIST scheme such as ML-DSA or Falcon. No timeline, and it defers to Ethereum's
-        choices.
-      src_doc: "https://blog.soniclabs.com/sonics-road-to-quantum-resistance/"
+        An April 2026 post argued that, because SonicCS dropped BLS aggregation,
+        a migration needs only the per-event and transaction signatures swapped
+        for a NIST scheme such as ML-DSA or Falcon. A roadmap published
+        2026-12-10 dates the validator half, a hard fork in Q1 2027. The account
+        half has no date: existing accounts would become smart accounts in
+        place, with post-quantum signatures and revocable old keys.
+      src_doc: "https://blog.soniclabs.com/sonics-road-to-quantum-resistance/, https://panews.io/articles/01a26399-387e-71cf-8a4b-feb585cf26e0"
 
 fee_model:
   metering: gas

@@ -657,37 +657,44 @@ pq_tx:
       stage: slated
       moves: {tx_format: account-code}
       note: >-
-        Scheduled for Inclusion in Hegotá (EIP-8081), with no activation date and a
-        specification still marked as open to change. A transaction is a sequence of
-        frames, and a VERIFY frame calls the account's own code to decide whether the
-        transaction is valid, so the account rather than the protocol chooses the
-        signature scheme. Necessary, not sufficient: without a post-quantum precompile
-        that verification runs in bytecode, and it does not by itself retire the
-        account's secp256k1 key.
-      src_doc: "https://eips.ethereum.org/EIPS/eip-8141, https://eips.ethereum.org/EIPS/eip-8081"
+        Scheduled for Inclusion in Hegotá (EIP-8081), with no activation date;
+        the Ethereum Foundation has said it favours Q1 2027. A transaction is a
+        sequence of frames, and a VERIFY frame calls the account's own code to
+        decide whether the transaction is valid, so the account rather than the
+        protocol chooses the signature scheme. The draft now also enshrines one
+        post-quantum scheme: a proof frame can name the leanSPHINCS verifier
+        (hash-based, over Keccak-256, not a NIST standard), with a 36-byte key
+        and a 5,646-byte signature for 21,200 gas. Its address, 0x81a3, names a
+        verifier inside a proof frame, not a precompile a contract can call;
+        code reads the result with HASCLAIM. Any other scheme runs in bytecode.
+        It does not by itself retire the account's secp256k1 key.
+      src_doc: "https://eips.ethereum.org/EIPS/eip-8141, https://eips.ethereum.org/EIPS/eip-8081, https://cryptoslate.com/ethereum-foundation-enters-war-mode-to-deliver-quantum-resistant-transactions-by-q1-2027/"
     eip-8151:
       name: "EIP-8151 Account Code Restricted ecRecover"
       kind: precompile
       stage: proposed
       moves: {classical_key: retirable}
       note: >-
-        Considered for Inclusion in Hegotá. ECRECOVER returns the recovered address
-        only while that account's code is empty or a 7702 delegation indicator, so an
-        account that migrated to real post-quantum code stops being authorized by its
-        old key through permit-style checks. Addresses the contract-side half of the
-        classical key's afterlife, not transaction origination.
-      src_doc: "https://eips.ethereum.org/EIPS/eip-8151"
+        Considered for Inclusion in Hegotá, and in the specification for its
+        first joint devnet. ECRECOVER returns the recovered address only while
+        that account's code is empty or a 7702 delegation indicator, so an
+        account that migrated to real post-quantum code stops being authorized
+        by its old key through permit-style checks. Addresses the contract-side
+        half of the classical key's afterlife, not transaction origination.
+      src_doc: "https://eips.ethereum.org/EIPS/eip-8151, https://notes.ethereum.org/@ethpandaops/hegota-devnet-0"
     eip-7851:
       name: "EIP-7851 Code-Controlled EOA Delegation"
       kind: account
       stage: declined
       moves: {classical_key: retirable}
       note: >-
-        Declined for Inclusion in Hegotá. Adds an ECDSA-disabled delegation prefix
-        0xef0101 and a self-only SETSELFDELEGATE instruction, so delegated wallet code
-        can PERMANENTLY switch off the EOA key while keeping the address. The only
-        proposal in this dataset that retires a derived key in place.
-      src_doc: "https://eips.ethereum.org/EIPS/eip-7851, https://eips.ethereum.org/EIPS/eip-8081"
+        Still listed as Declined for Inclusion in Hegotá (EIP-8081), but back in
+        play: the hegota-devnet-0 specification includes it, in place of
+        EIP-8298. Adds an ECDSA-disabled delegation prefix 0xef0101 and a
+        self-only SETSELFDELEGATE instruction, so delegated wallet code can
+        PERMANENTLY switch off the EOA key while keeping the address. It is the
+        Ethereum proposal that retires a derived key in place.
+      src_doc: "https://eips.ethereum.org/EIPS/eip-7851, https://eips.ethereum.org/EIPS/eip-8081, https://notes.ethereum.org/@ethpandaops/hegota-devnet-0"
     eip-7932:
       name: "EIP-7932 Secondary Signature Algorithms"
       kind: tx-format
@@ -700,14 +707,16 @@ pq_tx:
         8141's account-code one.
       src_doc: "https://eips.ethereum.org/EIPS/eip-7932"
     eip-8051:
-      name: "EIP-8051 ML-DSA verification precompile"
+      name: "EIP-8051 ML-DSA-65/87 verification precompiles"
       kind: precompile
       stage: proposed
       moves: {pq_verifier: precompile}
       note: >-
-        Draft, on none of Hegotá's lists. Two precompiles: VERIFY_MLDSA (FIPS 204, with
-        SHAKE256) and VERIFY_MLDSA_ETH, a non-FIPS variant that swaps SHAKE256 for a
-        Keccak PRNG and stores t1 in the NTT domain to verify cheaper on-chain.
+        Draft, on none of Hegotá's lists. VERIFY_MLDSA65 at 0x25 (17,000 gas)
+        and VERIFY_MLDSA87 at 0x26 (27,000), both plain FIPS 204; the addresses
+        are provisional. Input is a 32-byte message, then the signature, then
+        the public key. Earlier drafts offered a non-FIPS Keccak variant
+        instead; that and ML-DSA-44 are now out of its scope.
       src_doc: "https://eips.ethereum.org/EIPS/eip-8051"
     eip-8052:
       name: "EIP-8052 Falcon verification precompile"
@@ -724,10 +733,12 @@ pq_tx:
       kind: precompile
       stage: declined
       note: >-
-        Declined for Inclusion in Hegotá. Three FIPS 204 verifiers, one per security
-        level, each taking pubkey ++ signature ++ message and returning a 32-byte one
-        or zero.
-      src_doc: "https://eips.ethereum.org/EIPS/eip-8355, https://eips.ethereum.org/EIPS/eip-8081"
+        Declined for Inclusion in Hegotá, with a draft go-ethereum
+        implementation still open. Three FIPS 204 verifiers at 0x12, 0x13 and
+        0x14 for 6,500, 9,000 and 13,500 gas plus 6 per word, each taking pubkey
+        ++ signature ++ message and returning a 32-byte one or zero. Other
+        chains have copied the interface at their own addresses.
+      src_doc: "https://eips.ethereum.org/EIPS/eip-8355, https://eips.ethereum.org/EIPS/eip-8081, https://github.com/ethereum/go-ethereum/pull/36324"
     eip-7885:
       name: "EIP-7885 NTT precompile"
       kind: precompile
@@ -737,6 +748,16 @@ pq_tx:
         polynomial multiplication inside every lattice verifier, offered as a building
         block rather than a whole scheme.
       src_doc: "https://eips.ethereum.org/EIPS/eip-7885"
+    slh-dsa-precompiles:
+      name: "SLH-DSA-SHA2 verification precompiles (EIPs PR 12812)"
+      kind: precompile
+      stage: proposed
+      moves: {pq_verifier: precompile}
+      note: >-
+        An open pull request with no EIP number yet. FIPS 205 verifiers for
+        SLH-DSA-SHA2-128s, 192s and 256s at 0x14, 0x15 and 0x16, so its first
+        address collides with EIP-8355's ML-DSA-87.
+      src_doc: "https://github.com/ethereum/EIPs/pull/12812"
 
 fee_model:
   metering: gas

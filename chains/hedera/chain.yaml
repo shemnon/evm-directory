@@ -625,12 +625,15 @@ pq_tx:
       name: "Hedera post-quantum cryptography roadmap"
       kind: roadmap
       stage: roadmap
+      moves: {tx_format: pq-native}
       note: >-
-        Hedera's blog describes post-quantum account key types that users and wallets
-        adopt on their own schedule. Secondary coverage dates the plan to April 2026,
-        names FN-DSA (FIPS 206) for user keys, and puts network-level signing ahead of
-        user keys. No HIP or release carries it.
-      src_doc: "https://hedera.com/blog/post-quantum-crypto"
+        Revised 2026-12-10: opt-in ML-DSA-87 account keys on testnet by the end
+        of Q1 2027, then mainnet, without waiting for the FN-DSA standard the
+        earlier plan was reported to favour. Existing key types stay available,
+        and a threshold key could mix them with ML-DSA. No HIP carries it: the ML-DSA-87
+        draft was closed unmerged. Hedera's own post refuses
+        automated fetches, so the dates here are from press coverage of it.
+      src_doc: "https://hedera.com/blog/roadmap-to-post-quantum-cryptography-on-hedera/, https://www.kucoin.com/news/flash/hedera-releases-post-quantum-cryptography-roadmap-plans-to-launch-ml-dsa-87-keys-on-testnet-by-q1-2027"
 
 fee_model:
   severity: high

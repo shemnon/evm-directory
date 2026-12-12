@@ -618,6 +618,20 @@ block_metrics:
       than a configured target — which is why the observed 30,443 ms is close to but
       never exactly 30,000.
 
+pq_tx:
+  initiatives:
+    pq-roadmap:
+      name: "Rootstock post-quantum roadmap"
+      kind: roadmap
+      stage: roadmap
+      moves: {pq_verifier: precompile}
+      note: >-
+        Verification precompiles in RSKj come first, for schemes such as
+        Dilithium (ML-DSA) and SPHINCS+, then hybrid accounts that keep ECDSA
+        beside a post-quantum signature. Some steps depend on what Bitcoin does.
+        No RSKIP, address or scheme has been chosen.
+      src_doc: "https://rootstock.io/blog/rootstock-roadmap-quantum-computing-era/, https://www.rootstocklabs.com/blog/bitcoin-and-rootstock-addressing-the-quantum-concern/"
+
 fee_model:
   metering: gas
   fee_market: >-

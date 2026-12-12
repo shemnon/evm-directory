@@ -475,6 +475,18 @@ pq_tx:
         enforcement later, with open questions on gas, scheme and timeline. No ACP
         number has been assigned.
       src_doc: "https://forum.avax.network/t/acp-idea-staged-transition-to-quantum-resistant-cryptography-aip-qr-001/7055"
+    mldsa-precompile-prototype:
+      name: "ML-DSA precompile prototype (libevm PR 329)"
+      kind: precompile
+      stage: research
+      moves: {pq_verifier: precompile}
+      note: >-
+        An Ava Labs proof of concept, open as a draft and expected by its author
+        to be superseded by another design. A Solidity-ABI precompile verifies
+        ML-DSA-44, 65 and 87 so that smart-contract wallets can authenticate
+        with them; the author argues against adding schemes to raw transactions.
+        No address or ACP is assigned.
+      src_doc: "https://github.com/ava-labs/libevm/pull/329"
 
 fee_model:
   metering: gas

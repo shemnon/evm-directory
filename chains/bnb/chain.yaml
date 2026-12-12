@@ -474,6 +474,31 @@ pq_tx:
         bytes, derived from the ML-DSA public key, so a post-quantum key is a new
         address. No BEP carries it.
       src_doc: "https://www.bnbchain.org/en/blog/bsc-post-quantum-cryptography-migration-report"
+    bep-736:
+      name: "BEP-736 Post-Quantum Signature Verification Precompiles"
+      kind: precompile
+      stage: proposed
+      moves: {pq_verifier: precompile}
+      note: >-
+        Draft, merged into the BEPs repository on 2026-12-03 with no activation
+        date. ML-DSA-44 for 10,000 gas and SLH-DSA-SHA2-128s for 60,000. Input
+        is the public key, a 32-byte message, then the signature. The addresses
+        are unsettled: the BEP says 0x101 and 0x102, while the open draft client
+        change uses 0x71 and 0x72. None of the four answers as a precompile on
+        mainnet or the public testnet (probed 2026-12-12).
+      src_doc: "https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP-736.md, https://github.com/bnb-chain/bsc/pull/3917"
+    bep-713:
+      name: "BEP-713 Post-Quantum Cryptography Migration Roadmap for BSC"
+      kind: roadmap
+      stage: roadmap
+      moves: {address_remap: registry, classical_key: retirable}
+      note: >-
+        An informational BEP, still Draft, that puts verification precompiles
+        first (BEP-736), then transport, then accounts, then pairing-based
+        cryptography. The account phase needs a hard fork and has no BEP yet: an
+        existing address would bind a post-quantum key with its ECDSA key, keep
+        the address, and could later require the new key. It names no dates.
+      src_doc: "https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP-713.md"
 
 fee_model:
   metering: gas

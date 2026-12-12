@@ -762,6 +762,19 @@ pq_tx:
         layer only: the protocol did not change, the classical key still authorizes
         the account, and there is no ML-DSA precompile to call.
       src_doc: "https://beincrypto.com/south-korea-quantum-resistant-stablecoins/"
+    pq-account-keys:
+      name: "Post-quantum AccountKey types"
+      kind: key-type
+      stage: roadmap
+      moves: {tx_format: pq-native}
+      note: >-
+        Published 2026-12-10: new key types registered through the existing
+        AccountUpdate, targeted for mainnet by the end of Q1 2027, with the
+        address unchanged. The plan is to build on NIST-standardized schemes
+        such as ML-DSA and SLH-DSA; no specification is published yet. Address
+        rebinding and retirement already work here, so this is the missing third
+        piece.
+      src_doc: "https://blog.kaia.io/how-kaia-becomes-post-quantum-ready-by-q1-2027/"
 
 fee_model:
   metering: "gas AND computation cost (two independent meters, both enforced)"

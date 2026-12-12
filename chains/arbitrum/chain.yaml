@@ -410,6 +410,19 @@ proofs:
     note: "assertions are posted to, and challenges resolved by, rollup contracts on Ethereum L1"
     src: "bold/assertions/poster.go"
 
+pq_tx:
+  initiatives:
+    offchain-labs-pq:
+      name: "Offchain Labs post-quantum working group"
+      kind: roadmap
+      stage: roadmap
+      note: >-
+        Announced 2026-12-05. It plans to align with Ethereum so wallets
+        implement one post-quantum path, and prefers the SPHINCS family of
+        hash-based signatures for accounts and transactions. No dates are given,
+        and the Arbitrum DAO decides any upgrade to Arbitrum One.
+      src_doc: "https://panews.io/articles/01a24593-0471-7785-aa3e-8b9895fa5694"
+
 fee_model:
   metering: gas (plus Stylus "ink" for WASM execution)
   fee_market: ArbOS speed-limit-based L2 pricing

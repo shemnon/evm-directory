@@ -703,8 +703,10 @@
       36 of 47 addresses carry code — including all nine of mainnet's, making
       `EXTCODESIZE(0x01) == 5` — while several genuine precompiles return `0x`.
     tempo: >-
-      Writes `0xef`, giving `EXTCODESIZE == 1` — indistinguishable by size from a real
-      one-byte contract.
+      Writes `0xef`, giving `EXTCODESIZE == 1` — and since T14 writes the same byte into
+      user accounts that upgrade to an owner quorum, so the marker no longer identifies a
+      precompile. Its ZoneVerifier goes the other way: 387 bytes of contract code at a
+      native precompile, which never run.
     arc: >-
       Writes `0xef` on mainnet and `0x01` on its testnet, each giving `EXTCODESIZE == 1` —
       indistinguishable by size from a real one-byte contract, and different by network.
@@ -1506,8 +1508,9 @@
       would let a post-quantum address join those lists.
     tempo: >-
       TIP-1113's `upgradeAccount`, live since T14, hands an existing address to a weighted set
-      of owners and rejects the original key from then on. The owners are still classical
-      keys; SLH-DSA and ML-DSA owners are merged in the client but wait for T15, which has no
+      of owners and rejects the original key's direct signature from then on. Of the first 75
+      accounts to upgrade, 74 listed that same key as their only owner, so it still controls
+      them; one moved to a different key. The owners are still classical keys; SLH-DSA and ML-DSA owners are merged in the client but wait for T15, which has no
       date.
   body: >-
     A post-quantum migration for an existing account has two halves: binding a new key

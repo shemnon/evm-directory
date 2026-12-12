@@ -969,19 +969,27 @@ def ex_rollkit():
     return named(names, rust_addr_consts(r / "ev-precompiles/src"), "rollkit")
 
 def ex_tempo():
-    """`set_precompile_lookup` is the registration. An arm gated on `is_t<N>()` counts only
-    if this row's timeline has that fork active, so T13's ZoneVerifier stays out while T13
-    is pending. pathUSD is the first member of the `is_tip20()` predicate, the only member
-    with a fixed row of its own; the rest of the range is `dynamic_range`."""
+    """`SYSTEM_PRECOMPILES` pairs each fixed address with its activation fork, and
+    `is_precompile` reads that table plus the `is_tip20()` predicate. An entry counts only
+    if this row's timeline has its fork active, so a pending fork's precompile stays out.
+    pathUSD is the first member of the predicate, the only member with a row of its own;
+    the rest of the range is `dynamic_range`. Dispatch in `call_tempo` is ungated, so every
+    name in the table must also have an arm there."""
     r = repo("tempo") / "crates"
-    b = block((r / "precompiles/src/lib.rs").read_text(errors="replace"),
-              "precompiles.set_precompile_lookup(", "\n    });")
-    if "address.is_tip20()" not in b: raise ExtractError("tempo: the TIP-20 predicate has moved")
+    table = block((r / "contracts/src/precompiles/mod.rs").read_text(errors="replace"),
+                  "pub const SYSTEM_PRECOMPILES:", "\n];")
+    entries = re.findall(r"\((\w+), TempoHardfork::(\w+)\)", table)
+    if not entries: raise ExtractError("tempo: SYSTEM_PRECOMPILES has moved")
+    gate = block((r / "primitives/src/address.rs").read_text(errors="replace"),
+                 "    fn is_precompile(&self, spec: TempoHardfork) -> bool {", "\n    }")
+    if "self.is_tip20()" not in gate or "SYSTEM_PRECOMPILES" not in gate:
+        raise ExtractError("tempo: is_precompile no longer reads the table and the TIP-20 predicate")
+    calls = block((r / "precompiles/src/lib.rs").read_text(errors="replace"), "fn call_tempo", "\n    }")
+    missing = [n for n, _ in entries if n not in calls]
+    if missing: raise ExtractError(f"tempo: no call_tempo arm for {', '.join(missing)}")
     live = {f["name"].lower() for f in row("tempo")["forks"]["timeline"] if f.get("status") != "pending"}
-    names = {"PATH_USD_ADDRESS"}
-    for n, gate in re.findall(r"\*address == (\w+)(?:\s*&&\s*env\.cfg\.spec\.is_(\w+)\(\))?", b):
-        if not gate or gate in live: names.add(n)
-    return named(names, rust_addr_consts(r / "contracts/src/precompiles"), "tempo")
+    names = {"PATH_USD_ADDRESS"} | {n for n, fork in entries if fork == "Genesis" or fork.lower() in live}
+    return named(names, rust_addr_consts(r / "contracts/src/precompiles", r / "hardfork/src"), "tempo")
 
 def ex_conflux():
     """`new_builtin_map` inserts by number, plus the BLS loop and P256VERIFY. Both spaces

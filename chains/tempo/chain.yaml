@@ -24,45 +24,46 @@ lineage:
   ancestry: [ethereum]
   fork_of: reth
   note: >-
-    NOT A SOURCE FORK — an SDK consumer. `Cargo.toml` pins every `reth-*` crate
-    to `https://github.com/paradigmxyz/reth` rev
-    `10aa6a512ba7c4f5f01ff489b1f513da0745821f` as a git dependency and builds a
-    node on top of it; `crates/revm` wraps revm's handler rather than editing
-    it. Descent is therefore by dependency, not by diff, which is why the deltas
-    below are stated as *overrides* (a replaced `Handler`, a replaced
-    instruction table entry, a replaced precompile lookup) rather than as
-    patches. Stripe/Paradigm; the repo is Apache-2.0/MIT.
+    NOT A SOURCE FORK — an SDK consumer. `Cargo.toml` pins every `reth-*` crate to
+    `https://github.com/paradigmxyz/reth` rev `5537d6927c14d0be2d3b1505fd305097014233d0`
+    as a git dependency and builds a node on top of it. THE EVM UNDERNEATH CHANGED
+    between v1.16.1 and v1.19.3: `revm` is gone and execution runs on `evm2`
+    (alloy-rs/evm2, rev `7c9f3b6deb23005fc84596ba1b13a6492d942014`). The old
+    `crates/revm` is deleted and its handler, opcode overrides and fee manager now live
+    in `crates/evm`, the gas tables in `crates/hardfork`. Descent is by dependency, not
+    by diff, which is why the deltas below are stated as *overrides* (a replaced
+    handler, a replaced opcode table entry, a wrapped precompile provider) rather than
+    as patches. Stripe/Paradigm; the repo is Apache-2.0/MIT.
   sync_point: >-
-    The pinned reth rev supplies the Ethereum baseline, and Tempo's own
+    The pinned reth and evm2 revs supply the Ethereum baseline, and Tempo's own
     `From<TempoHardfork> for SpecId` maps EVERY Tempo hardfork — Genesis through
-    T14 at this pin, three more than at v1.13.1 — to `SpecId::OSAKA`. There is no Tempo
-    fork that is "at Prague"; the Ethereum revision is a constant and only Tempo's own
-    T-forks move.
+    T15 at this pin — to `SpecId::OSAKA`. There is no Tempo fork that is "at Prague";
+    the Ethereum revision is a constant and only Tempo's own T-forks move.
 
 client:
   name: tempo (reth-based execution + Simplex consensus)
   repo: https://github.com/tempoxyz/tempo
-  version: v1.16.1
-  commit: acfc30e248d22092c6a14c1b4dd9cf515b88a10f
+  version: tempo/v1.19.3
+  commit: 372801879c126a520022be91c11f69e9a56b09cf
   language: rust
-  built_on: reth (git rev 75da52807688bc07e279b83ccefedf4358de6b85) / revm
+  built_on: reth (git rev 5537d6927c14d0be2d3b1505fd305097014233d0) / evm2 (git rev 7c9f3b6deb23005fc84596ba1b13a6492d942014)
   note: >-
-    The public mainnet RPC reports `tempo/v1.13.1-6d9d0d5/x86_64-unknown-linux-gnu`,
-    i.e. the pinned tag is the tag the network is actually running — the usual
-    gap between "the tag we read" and "what validators run" is closed here.
-    `crates/precompiles`, `crates/revm`, `crates/evm` and `crates/primitives`
+    The public mainnet RPC reports `tempo/v1.19.3-3728018/x86_64-unknown-linux-gnu`,
+    i.e. the pinned tag is the tag that endpoint is running. Upstream renamed its
+    release tags at v1.17.0, from `v1.x.y` to `tempo/v1.x.y`.
+    `crates/precompiles`, `crates/evm`, `crates/hardfork` and `crates/primitives`
     hold essentially all of the divergence; `crates/consensus` holds Simplex.
 
 live_probe:
   endpoint: https://rpc.tempo.xyz
   chain_id: 4217
-  observed_at_block: 36217459      # 0x228a273, `finalized` at probe time
-  observed_at: 2026-08-25
-  chain_id_src_live: "eth_chainId @ 36217459 -> 0x1079 (4217); net_version -> 4217; web3_clientVersion -> tempo/v1.13.1-6d9d0d5/x86_64-unknown-linux-gnu"
-  block_scan_range: 36217459-36217516
+  observed_at_block: 53497237      # 0x3304d95, `finalized` at probe time, after T14
+  observed_at: 2026-12-12
+  chain_id_src_live: "eth_chainId @ 53497237 -> 0x1079 (4217); net_version -> 4217; web3_clientVersion -> tempo/v1.19.3-3728018/x86_64-unknown-linux-gnu"
+  block_scan_range: 53497138-53497237
   caveat: >-
-    The public endpoint rate-limits: a 100-block scan was truncated at 58 blocks.
-    The tx-type census below therefore covers 36217459-36217516 only.
+    Facts citing a specific older transaction or block (36217459-36217516, probed
+    2026-08-25) keep their own block number; everything else was replayed at 53497237.
 
 consensus:
   engine: Simplex BFT (Commonware), Ed25519 validator keys
@@ -79,22 +80,23 @@ consensus:
 baseline_fork: osaka
 baseline_note: >-
   Derived from source, not from a blog post: `impl From<TempoHardfork> for
-  SpecId` returns `SpecId::OSAKA` unconditionally, and `tempo_precompiles()`
-  builds on `EthPrecompiles::new(spec)` with the Osaka set once T1C is active
+  SpecId` returns `SpecId::OSAKA` unconditionally, and `TempoPrecompiles`
+  wraps the base provider for `SpecId::OSAKA` once T1C is active
   (Prague before it). T1C activated 2026-03-12, so mainnet has been at the Osaka
   precompile set since then. Every delta below is stated against Osaka.
-  src: crates/hardfork/src/lib.rs:SpecId, crates/precompiles/src/lib.rs:tempo_precompiles
+  src: crates/hardfork/src/lib.rs:SpecId, crates/precompiles/src/lib.rs:base_precompiles
 
 forks:
   src: crates/hardfork/src/lib.rs:TempoHardfork
-  activation_src: crates/hardfork/src/constants.rs:MAINNET_T10_TIMESTAMP
+  activation_src: crates/hardfork/src/constants.rs:MAINNET_T14_TIMESTAMP
+  activation_src_live: "tempo_forkSchedule @ 53497237 -> active T14; T13 activationTime 1793718000 and T14 1796742000 both active: true"
   note: >-
-    Tempo's fork axis is entirely its own — T0..T11, activation timestamps
+    Tempo's fork axis is entirely its own — T0..T15, activation timestamps
     hardcoded per chain id in `crates/hardfork/src/constants.rs` (mainnet 4217,
     moderato 42431) rather than read from a genesis file at runtime. There is no
     Ethereum-fork axis to schedule: the EVM revision is pinned to Osaka for all
-    of them. Roughly one fork every two to three weeks — twelve mainnet forks in
-    the six months since genesis.
+    of them. Seventeen named upgrades since genesis; the pace slowed after T12, with
+    three weeks to T13 and five more to T14.
   timeline:
   - {name: T0, activation_time: 0, mainnet_equivalent: osaka,
      note: "genesis; base fee 10^10 attodollars, fixed",
@@ -127,7 +129,7 @@ forks:
      src: "crates/contracts/src/precompiles/mod.rs:RECEIVE_POLICY_GUARD_ADDRESS"}
   - {name: T7, activation_time: 1783605600, mainnet_equivalent: osaka,
      note: "TIP-1060 storage credits: SSTORE gets a Tempo instruction and clearing refunds go to zero",
-     src: "crates/revm/src/instructions.rs:is_t7"}
+     src: "crates/evm/src/instructions.rs:sstore_storage_credits"}
   - {name: T8, activation_time: 1785420000, mainnet_equivalent: osaka,
      note: "CurrentCommittee precompile, written by a per-block system call",
      src: "crates/evm/src/block.rs:apply_current_committee_system_call"}
@@ -164,21 +166,41 @@ forks:
       branch on `is_t12()` at an epoch boundary.
     src: "crates/hardfork/src/constants.rs:MAINNET_T12_TIMESTAMP, crates/precompiles/src/dispatch.rs:validate_allow_trailing_bytes"
   - name: T13
-    status: pending
+    activation_time: 1793718000
     mainnet_equivalent: osaka
     note: >-
-      NEW IN THE ENUM AT v1.16.0, unscheduled (`Self::T13 => None` for both block and
-      timestamp). It installs ONE NEW PRECOMPILE: `ZONE_VERIFIER_ADDRESS` joins the
-      precompile table, the first entry added to that table since ZoneFactory at T10.
-    src: "crates/contracts/src/precompiles/mod.rs:ZONE_VERIFIER_ADDRESS"
+      LIVE SINCE 2026-11-03 15:00 UTC; the previous pin had it declared and unscheduled.
+      The ZoneVerifier at 0x5A56..00 becomes a native precompile (TIP-1098), checking AWS
+      Nitro attestations for zone batches; a `NoProof` mode that accepts an empty proof is
+      still enabled as a temporary rollout fallback. TIP-1119 makes the block-start system
+      calls explicit: only the EIP-2935 history call is issued, and the 4788, 7002 and 7251
+      calls inherited from Ethereum stop. TIP-1115 adds OUSD as a second fallback fee token
+      after pathUSD.
+    src: "crates/hardfork/src/constants.rs:MAINNET_T13_TIMESTAMP, crates/contracts/src/precompiles/mod.rs:ZONE_VERIFIER_ADDRESS, crates/hardfork/src/lib.rs:fallback_fee_tokens"
   - name: T14
+    activation_time: 1796742000
+    mainnet_equivalent: osaka
+    note: >-
+      LIVE SINCE 2026-12-08 15:00 UTC. THE ACCOUNT MODEL CHANGES. An account can be a
+      weighted owner set instead of a key (TIP-1107), an existing account can upgrade to
+      one at its own address and lose its original key's direct authority (TIP-1113), and
+      such an account can act as another account's access key (TIP-1111). It adds the
+      ConfigurableAccount precompile at 0xAACC..00, signature type 0x05, and a meaning for
+      opcode 0xef. Admin access keys can no longer be granted, and existing ones lose
+      admin authority (TIP-1137). A block's beneficiary must now equal the proposer's
+      registered fee recipient. The previous pin recorded this fork as declared with
+      nothing gated on it.
+    src: "crates/hardfork/src/constants.rs:MAINNET_T14_TIMESTAMP, crates/contracts/src/precompiles/mod.rs:CONFIGURABLE_ACCOUNT_ADDRESS, crates/evm/src/block.rs:beneficiary"
+  - name: T15
     status: pending
     mainnet_equivalent: osaka
     note: >-
-      NEW IN THE ENUM AT v1.16.0 and unscheduled, with no behaviour gated on it anywhere in
-      the tree yet — the slot exists and nothing reads it. Recorded so the next re-pin can
-      tell "declared and empty" from "declared and missed".
-    src: "crates/hardfork/src/lib.rs:T14"
+      New in the enum at this pin, with no activation on mainnet or on the Moderato
+      testnet. At this tag it widens the payment-lane classification (`is_payment_v3`:
+      bounded trailing calldata, and configurable-account voucher signatures), replaces
+      the ZonePortal runtime and excludes zone deposit addresses from virtual-address
+      masters. The post-quantum key types merged to main after this tag are gated on it too.
+    src: "crates/hardfork/src/lib.rs:T15, crates/primitives/src/transaction/envelope.rs:is_payment_v3"
 
 eips:
   1559:
@@ -192,7 +214,7 @@ eips:
       the unit is attodollars, not wei. Observed base fee sat exactly on the
       floor.
     src: crates/hardfork/src/constants.rs:tempo_t7_next_block_base_fee
-    src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> baseFeePerGas 0x23c34600 = 600,000,000 == TEMPO_T7_BASE_FEE_FLOOR; eth_feeHistory 4 blocks from 0x228a273 -> all five entries 0x23c34600"
+    src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> baseFeePerGas 0x23c34600 = 600,000,000 == TEMPO_T7_BASE_FEE_FLOOR; eth_feeHistory 4 blocks from 0x3304d95 -> all five entries 0x23c34600"
   4844:
     status: removed
     note: >-
@@ -203,21 +225,22 @@ eips:
       `eth_feeHistory` still reports a `baseFeePerBlobGas` of 1 — vestigial
       fields on a chain that cannot accept a blob.
     src: crates/primitives/src/transaction/envelope.rs:UnsupportedTransactionType
-    src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> blobGasUsed 0x0, excessBlobGas 0x0; eth_feeHistory @ 36217459 -> baseFeePerBlobGas [0x1 x5]"
+    src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> blobGasUsed 0x0, excessBlobGas 0x0; eth_feeHistory @ 53497237 -> baseFeePerBlobGas [0x1 x5]"
   4788:
     status: tombstoned
     note: >-
       The header field survives and is always zero, and the beacon-roots address
-      holds NO code, so the ring-buffer write is a no-op and any contract reading
-      a parent beacon root gets empty output rather than a revert. There is no
+      holds NO code, so any contract reading a parent beacon root gets empty
+      output rather than a revert. From T13 the block-start call is not even
+      issued (TIP-1119); before that it ran against an empty account. There is no
       beacon chain to root. Recorded as tombstoned rather than removed because
       the header field is still consensus-encoded.
     src: crates/primitives/src/header.rs:parent_beacon_block_root
-    src_live: "eth_getCode(0x000F3df6D732807Ef1319fB7B8bB8522d0Beac02) @ 36217459 -> 0x; header parentBeaconBlockRoot 0x00..00"
+    src_live: "eth_getCode(0x000F3df6D732807Ef1319fB7B8bB8522d0Beac02) @ 53497237 -> 0x; header parentBeaconBlockRoot 0x00..00"
   2935:
     status: inherited
     note: "The history-storage contract IS deployed and holds the standard runtime — the one Prague system contract Tempo keeps."
-    src_live: "eth_getCode(0x0000F90827F1C53a10cb7A02335B175320002935) @ 36217459 -> 0x3373fffffffffffffffffffffffffffffffffffffffe14604657602036036042575f3560014303... (standard EIP-2935 runtime)"
+    src_live: "eth_getCode(0x0000F90827F1C53a10cb7A02335B175320002935) @ 53497237 -> 0x3373fffffffffffffffffffffffffffffffffffffffe14604657602036036042575f3560014303... (standard EIP-2935 runtime)"
   4895:
     status: removed
     note: >-
@@ -226,15 +249,15 @@ eips:
       header still carries the empty-list `withdrawalsRoot`. There is no native
       asset to withdraw.
     src: crates/evm/src/block.rs:apply_pre_execution_changes
-    src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> withdrawals [], withdrawalsRoot 0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421 (empty trie)"
+    src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> withdrawals [], withdrawalsRoot 0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421 (empty trie)"
   7002:
     status: removed
     note: "No withdrawal-request predeploy; `requestsHash` is the empty-list hash."
-    src_live: "eth_getCode(0x00000961Ef480Eb55e80D19ad83579A64c007002) @ 36217459 -> 0x; header requestsHash 0xe3b0c442...7852b855"
+    src_live: "eth_getCode(0x00000961Ef480Eb55e80D19ad83579A64c007002) @ 53497237 -> 0x; header requestsHash 0xe3b0c442...7852b855"
   7251:
     status: removed
     note: "No consolidation-request predeploy."
-    src_live: "eth_getCode(0x0000BBdDc7CE488642fb579F8B00f3a590007251) @ 36217459 -> 0x"
+    src_live: "eth_getCode(0x0000BBdDc7CE488642fb579F8B00f3a590007251) @ 53497237 -> 0x"
   6110:
     status: removed
     note: "No deposit contract; validator set comes from the ValidatorConfig precompiles, not from an L1 deposit log."
@@ -261,7 +284,7 @@ eips:
       that into a 5,000-gas residual charged by the gas function plus a
       245,000-gas creditable portion settled by a Tempo SSTORE instruction
       against a storage-credit balance. See `opcodes.modified`.
-    src: crates/revm/src/gas_params.rs:SSTORE_CREATE_COST
+    src: crates/hardfork/src/constants.rs:SSTORE_CREATE_COST
   3529:
     status: modified
     note: >-
@@ -270,65 +293,81 @@ eips:
       minted at the StorageCredits precompile, redeemable only against a future
       slot creation by the same account — not a gas refund, not transferable to
       the fee.
-    src: crates/revm/src/gas_params.rs:t7_gas_params
+    src: crates/hardfork/src/gas_params.rs:apply_t7
   3860:
     status: inherited
-    src: crates/revm/src/handler.rs:tx_initcode_cost
+    src: crates/evm/src/handler.rs:initcode_cost
   7951:
     status: inherited
     note: "P256VERIFY is present at 0x0100 as a native precompile (Osaka built-ins from T1C). Separately — and this is the interesting part — P-256 also authorizes transactions directly; see tx_authorization."
-    src_live: "eth_call(0x...0100, 160 zero bytes) @ 36217459 -> 0x (empty = invalid signature, EIP-7951 semantics, no revert); eth_getCode(0x...0100) @ 36217459 -> 0x"
+    src_live: "eth_call(0x...0100, 160 zero bytes) @ 53497237 -> 0x (empty = invalid signature, EIP-7951 semantics, no revert); eth_getCode(0x...0100) @ 53497237 -> 0x"
   7623:
-    status: unrecorded
-    note: "Calldata floor cost is computed for AA transactions via `tx_floor_cost_with_tokens`, but whether the T1/T4/T7 gas tables leave the floor rule itself at Osaka values was not established."
+    status: inherited
+    note: >-
+      The floor is computed for Tempo transactions with the stock per-token price. Tempo's
+      gas tables override creation, storage and deposit costs and never the floor
+      parameters, so Osaka's values stand.
+    src: crates/evm/src/handler.rs:TxFloorCostPerToken
   7702_delegation_prefix:
-    status: unrecorded
-    note: "Whether Tempo restricts what a 0x04 delegation may point at (e.g. banning delegation to a precompile address) was not established."
+    status: inherited
+    note: >-
+      Tempo adds no rule about what a delegation may point at: its own authorization list
+      calls `set_delegation` with whatever address was signed. Calling an account that
+      delegates to a precompile address is not the same as calling the precompile, because
+      dispatch is on the requested callee and not on the delegate.
+    src: crates/evm/src/handler.rs:set_delegation, crates/precompiles/src/lib.rs:execute
 
 non_eip_specs:
   adopted:
   - {id: TIP-0001, name: "Tempo Transaction", note: "the 0x76 type. Status field in tips/tip-0001.md reads Mainnet.", src: "crates/primitives/src/transaction/tempo_transaction.rs:TempoTransaction"}
   - {id: TIP-20, name: "enshrined stablecoin token standard", note: "ERC-20-shaped, implemented as a native precompile family rather than bytecode. Fixed 6 decimals.", src: "crates/precompiles/src/tip20/mod.rs:TIP20Token"}
   - {id: TIP-403, name: "transfer policy registry", note: "per-token and per-account transfer policies enforced inside the TIP-20 precompile; policy id 0 rejects all, id 1 allows all", src: "crates/precompiles/src/tip403_registry/mod.rs:TIP403Registry"}
-  - {id: TIP-1000, name: "State Creation Cost Increase", src: "crates/revm/src/gas_params.rs:CONTRACT_CREATE_COST"}
+  - {id: TIP-1000, name: "State Creation Cost Increase", src: "crates/hardfork/src/gas_params.rs:CONTRACT_CREATE_COST"}
   - {id: TIP-1009, name: "Expiring Nonces", note: "nonce_key == 2^256-1 selects hash-based replay protection with a validity window instead of a sequential nonce", src: "crates/primitives/src/transaction/tempo_transaction.rs:TEMPO_EXPIRING_NONCE_KEY"}
   - {id: TIP-1010, name: "Mainnet Gas Parameters", note: "defines the payment lane's gas budget: the general (non-payment) limit", src: "crates/hardfork/src/constants.rs:TEMPO_T1_GENERAL_GAS_LIMIT"}
   - {id: TIP-1022, name: "Virtual Addresses for TIP-20 Deposit Forwarding", note: "addresses whose bytes [4:14] are 0xFD repeated decode to a (masterId, userTag) pair", src: "crates/primitives/src/address.rs:VIRTUAL_MAGIC"}
   - {id: TIP-1031, name: "Embed consensus context in the block Header", src: "crates/primitives/src/header.rs:TempoConsensusContext"}
   - {id: TIP-1045, name: "Payment Transaction Classification", note: "the consensus predicate for the payment lane — see fee_model", src: "crates/primitives/src/transaction/envelope.rs:is_payment_v2"}
   - {id: TIP-1053, name: "Witnesses in Key Authorizations", src: "crates/primitives/src/transaction/key_authorization.rs:SignedKeyAuthorization"}
+  - {id: TIP-1060, name: "Storage Credits", note: "T7", src: "crates/hardfork/src/constants.rs:STORAGE_CREDIT_VALUE"}
+  - {id: TIP-1070, name: "Current Committee State", note: "T8", src: "crates/evm/src/block.rs:apply_current_committee_system_call"}
+  - {id: TIP-1092, name: "TIP-20 Policy IDs in TIP-403", note: "T9", src: "crates/precompiles/src/tip403_registry/mod.rs:policy_id"}
+  - {id: TIP-1098, name: "Nitro-Backed Zone Batch Verification", note: "T13", src: "crates/precompiles/src/zone_verifier/mod.rs:ZoneVerifier"}
+  - {id: TIP-1119, name: "Explicit block system calls", note: "T13", src: "crates/evm/src/block.rs:apply_pre_execution_changes"}
   approved:
+  - {id: TIP-1093, name: "Extend Expiring Nonce Window to Five Minutes", note: "LIVE since T11", src: "crates/hardfork/src/lib.rs:expiring_nonce_max_expiry_secs"}
+  - {id: TIP-1115, name: "Ordered Fallback Fee Tokens", note: "LIVE since T13", src: "crates/hardfork/src/lib.rs:fallback_fee_tokens"}
   - {id: TIP-1067, name: "Dynamic Base Fee", note: "LIVE since T7 while its own status field still reads Approved", src: "crates/hardfork/src/constants.rs:TEMPO_T7_BASE_FEE_PARAMS"}
   draft:
-  - {id: TIP-1060, name: "Storage Credits", note: "SHIPPED AT T7, 2026-07-09, and its spec still says Draft", src: "crates/revm/src/gas_credits.rs:STORAGE_CREDIT_VALUE"}
-  - {id: TIP-1070, name: "Current Committee State", note: "SHIPPED AT T8", src: "crates/evm/src/block.rs:apply_current_committee_system_call"}
-  - {id: TIP-1091, name: "Enshrined ZoneFactory", note: "SHIPPED AT T10", src: "crates/evm/src/block.rs:deploy_zone_factory_at_boundary"}
-  - {id: TIP-1092, name: "TIP-20 Policy IDs in TIP-403", src: "crates/precompiles/src/tip403_registry/mod.rs:policy_id"}
-  - {id: TIP-1093, name: "Extend Expiring Nonce Window to Five Minutes", note: "the T11 change; T11 has no mainnet activation timestamp", src: "crates/hardfork/src/lib.rs:expiring_nonce_max_expiry_secs"}
-  - {id: TIP-1016, name: "Exempt Storage Creation from Gas Limits", note: "status Backlog. Implemented as `amsterdam_gas_params` but gated behind `cfg.enable_amsterdam_eip8037`, which no production path sets — coded, not live.", src: "crates/revm/src/gas_params.rs:amsterdam_gas_params"}
+  - {id: TIP-1091, name: "Enshrined ZoneFactory", note: "LIVE since T10", src: "crates/evm/src/block.rs:deploy_zone_factory_at_boundary"}
+  - {id: TIP-1107, name: "Configurable Accounts", note: "LIVE since T14", src: "crates/precompiles/src/configurable_account/mod.rs:ConfigurableAccount"}
+  - {id: TIP-1111, name: "Configurable Account Access Keys", note: "LIVE since T14", src: "crates/precompiles/src/account_keychain/mod.rs:is_delegate_grant"}
+  - {id: TIP-1113, name: "Account Migration and Original-Key Retirement", note: "LIVE since T14", src: "crates/precompiles/src/configurable_account/mod.rs:upgrade_account"}
+  - {id: TIP-1137, name: "Remove Admin Access Keys", note: "LIVE since T14", src_doc: "https://github.com/tempoxyz/tempo/blob/tempo/v1.19.3/tips/tip-1152.md"}
+  - {id: TIP-1016, name: "Exempt Storage Creation from Gas Limits", note: "status Backlog. Implemented as `apply_amsterdam` but gated behind an argument no production path sets — coded, not live.", src: "crates/hardfork/src/gas_params.rs:apply_amsterdam"}
   withdrawn:
   - {id: TIP-1059, name: "Discounted Pure Payment Transfers"}
   - {id: TIP-1065, name: "Repurpose TIP-20 Balance slots into User State"}
   note: >-
-    The TIP series lives inside the client repo at `tips/` — 47 numbered
+    The TIP series lives inside the client repo at `tips/` — 72 numbered
     specifications at this tag, in two tiers: low numbers (TIP-0001, TIP-20,
     TIP-403) are transaction and token standards deliberately echoing ERC
     numbering, the 1000-series are protocol changes. Each file carries its own
     `status:` field with the ladder Draft | In Review | Ready for Consideration |
     Approved | Scheduled | Testnet | Mainnet.
 
-    THAT STATUS FIELD LAGS THE CHAIN AND SHOULD NOT BE TRUSTED. TIP-1060
-    (Storage Credits) reads Draft and has been live on mainnet since T7 on
-    2026-07-09, where it replaced the SSTORE instruction and zeroed the clearing
-    refund. TIP-1070 reads Draft and shipped at T8. TIP-1091 reads Draft and
-    shipped at T10 three days before the probe. TIP-1067 reads Approved and has
-    been setting the base fee since T7. The `adoption:` values above are taken
-    from those status fields as written, because that is what the document says;
-    the `status:` of the corresponding facts elsewhere in this file is taken from
-    the source, because that is what the chain does. Where they disagree the
-    source is right. This is the SCHEMA.md warning about `src_doc:` — docs
-    describe intent and lag what shipped — showing up inside a chain's own
-    specification repository rather than on a website.
+    THAT STATUS FIELD LAGS THE CHAIN AND SHOULD NOT BE TRUSTED. Everything that
+    defines T14's account model (TIP-1107, 1111, 1113, 1137) reads Draft and has been
+    live on mainnet since 2026-12-08. TIP-1091 reads Draft and shipped at T10 in
+    August. TIP-1067 reads Approved and has been setting the base fee since T7. The
+    field does catch up eventually: TIP-1060 and TIP-1070 read Draft at an earlier
+    pin, after they had shipped, and read Mainnet now. The groupings above are taken
+    from those status fields as written, because that is what the document says; the
+    `status:` of the corresponding facts elsewhere in this file is taken from the
+    source, because that is what the chain does. Where they disagree the source is
+    right. This is the SCHEMA.md warning about `src_doc:` — docs describe intent and
+    lag what shipped — showing up inside a chain's own specification repository
+    rather than on a website.
 
 tx_types:
   envelope:
@@ -339,9 +378,9 @@ tx_types:
       The EIP-2718 envelope this chain accepts in mainnet shape; no blob transactions
       (EIP-4844). Derived from the eips map (2930/1559/4844/7702); per-type divergences and
       their evidence are on the rows below.
-  "0x00": {name: Legacy, status: modified, note: "accepted, but `value` must be zero and the fee is charged in the default TIP-20 fee token — a legacy transaction on Tempo cannot move any asset by itself", src: "crates/primitives/src/transaction/envelope.rs:TempoTxEnvelope"}
+  "0x00": {name: Legacy, status: modified, note: "accepted, but `value` must be zero and the fee is charged in a TIP-20 — the sender's configured or fallback fee token — a legacy transaction on Tempo cannot move any asset by itself", src: "crates/primitives/src/transaction/envelope.rs:TempoTxEnvelope"}
   "0x01": {name: EIP-2930, status: modified, note: "same value/fee-token caveat as 0x00", src: "crates/primitives/src/transaction/envelope.rs:TempoTxEnvelope"}
-  "0x02": {name: EIP-1559, status: modified, note: "same value/fee-token caveat. maxFeePerGas is in attodollars. Observed live: 3 of 7 transactions in the scanned range.", src: "crates/primitives/src/transaction/envelope.rs:TempoTxEnvelope", src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> tx 0x265549d2... type 0x2, value 0x0, receipt feeToken 0x20c0...0000"}
+  "0x02": {name: EIP-1559, status: modified, note: "same value/fee-token caveat. maxFeePerGas is in attodollars. Observed live: 3 of 7 transactions in the scanned range.", src: "crates/primitives/src/transaction/envelope.rs:TempoTxEnvelope", src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> tx 0x265549d2... type 0x2, value 0x0, receipt feeToken 0x20c0...0000; tx 0xbc35178c... @ 53497152 -> type 0x2, receipt feeToken 0x20c0...6a37da5c996874be (OUSD)"}
   "0x03": {name: EIP-4844 blob, status: removed, note: "no envelope variant; conversion from alloy's TxType::Eip4844 is an explicit error", src: "crates/primitives/src/transaction/envelope.rs:UnsupportedTransactionType"}
   "0x04": {name: EIP-7702 set-code, status: modified, note: "accepted as-is; Tempo's own delegation list is a field of 0x76 instead", src: "crates/primitives/src/transaction/envelope.rs:TempoTxEnvelope"}
   "0x76":
@@ -357,25 +396,26 @@ tx_types:
       `nonceKey`/`nonce` — a 2D nonce for parallel lanes, with `nonceKey ==
       2^256-1` selecting hash-based expiring-nonce replay protection instead;
       (5) `validAfter`/`validBefore` — a consensus-enforced validity window;
-      (6) `signature` — secp256k1, P-256, WebAuthn or a keychain wrapper around
-      any of those; (7) `keyAuthorization` — provision a new access key into the
+      (6) `signature` — secp256k1, P-256, WebAuthn, a keychain wrapper around
+      any of those, or from T14 a configurable account's owner quorum; (7) `keyAuthorization` — provision a new access key into the
       AccountKeychain precompile in the same transaction that first uses it; and
       (8) `aaAuthorizationList` — 7702-shaped delegations signed with Tempo
-      signature types. 4 of 7 transactions in the scanned range were 0x76, and
-      the sampled one was signed with WebAuthn.
+      signature types. 32 of 43 transactions in blocks 53497138-53497237 were 0x76:
+      27 signed with secp256k1 and 5 through the keychain.
     src: crates/primitives/src/transaction/tempo_transaction.rs:TEMPO_TX_TYPE_ID
-    src_live: "eth_getBlockByNumber @ 36217459-36217516 -> 7 txs: {0x2: 3, 0x76: 4}; sampled 0x76 has feeToken 0x20c0...b9537d11c60e8b50, calls[2], nonceKey 0x0, signature {type: webAuthn, pubKeyX, pubKeyY, webauthnData}"
+    src_live: "eth_getBlockByNumber @ 53497138-53497237 -> 43 txs: {0x76: 32, 0x2: 9, 0x0: 2}; @ 36217459-36217516 -> 7 txs: {0x2: 3, 0x76: 4}; sampled 0x76 has feeToken 0x20c0...b9537d11c60e8b50, calls[2], nonceKey 0x0, signature {type: webAuthn, pubKeyX, pubKeyY, webauthnData}"
 
 tx_authorization:
   key_binding: declared
   signers_per_tx: 2
   note: >-
-    THREE FINDINGS ON THIS AXIS, ALL PROTOCOL-LEVEL.
+    FOUR FINDINGS ON THIS AXIS, ALL PROTOCOL-LEVEL.
 
     (1) P-256 AND WEBAUTHN AUTHORIZE TRANSACTIONS. Not through account-abstraction
     code, not through a paymaster — the client itself verifies them. `SignatureType`
-    is {Secp256k1, P256, WebAuthn} and `TempoSignature::recover_signer` dispatches
-    on a leading type byte (0x01 P-256, 0x02 WebAuthn, 0x03/0x04 keychain). The
+    is {Secp256k1, P256, WebAuthn, ConfigurableAccount} and
+    `TempoSignature::recover_signer` dispatches on a leading type byte (0x01 P-256,
+    0x02 WebAuthn, 0x03/0x04 keychain, 0x05 configurable account). The
     address is `keccak256(pubKeyX || pubKeyY)[12:]` — the same construction
     secp256k1 uses, applied to a P-256 point, so `key_binding` for these is
     `derived` in exactly mainnet's sense. This is the payoff the P256VERIFY rows
@@ -394,8 +434,8 @@ tx_authorization:
     transaction or another payer. `validate_env` recovers it before execution and
     rejects a self-sponsored transaction from T2 on. This is Kaia's fee-delegation
     shape reached independently: two parties, two digests, one type byte. The
-    receipt exposes the outcome as a `feePayer` field. Unlike Kaia, each party is
-    a single key, not a weighted multisig — `signers_per_tx: 2` counts parties.
+    receipt exposes the outcome as a `feePayer` field. `signers_per_tx: 2` counts
+    parties, not signatures: from T14 the sender can itself be a weighted quorum.
 
     (3) `key_binding: declared` COMES FROM THE KEYCHAIN, NOT FROM THE CURVE.
     A `KeychainSignature` carries an explicit `user_address` and signs
@@ -407,7 +447,14 @@ tx_authorization:
     field records the weaker of the two, as Kaia and Tron do. TIP-1045 goes one
     step further: `keyAuthorization` lets a transaction PROVISION the access key it
     is itself signed with, root-key-signed, in the same transaction.
-  src: crates/primitives/src/transaction/tt_signature.rs:derive_p256_address, crates/primitives/src/transaction/tt_signature.rs:KeychainSignature, crates/primitives/src/transaction/tempo_transaction.rs:fee_payer_signature_hash, crates/revm/src/handler.rs:SelfSponsoredFeePayer
+
+    (4) FROM T14 THE SENDER CAN BE A WEIGHTED QUORUM. A configurable account commits
+    to up to 48 weighted owners and a threshold, and a type-0x05 signature carries the
+    full configuration plus up to 8 owner approvals, each a secp256k1, P-256 or WebAuthn
+    signature. A new account derives its address from the configuration; an existing one
+    upgrades in place with `upgradeAccount` and keeps its address. This is the protocol
+    multisig Kaia has, with no contract code involved.
+  src: crates/primitives/src/transaction/tt_signature.rs:derive_p256_address, crates/primitives/src/transaction/tt_signature.rs:KeychainSignature, crates/primitives/src/transaction/tempo_transaction.rs:fee_payer_signature_hash, crates/evm/src/handler.rs:SelfSponsoredFeePayer
   schemes:
     secp256k1:
       status: inherited
@@ -427,28 +474,39 @@ tx_authorization:
     webauthn:
       status: added
       authorizes: protocol
-      precompile: none
+      precompile: "0x5165300000000000000000000000000000000000"
       note: >-
-        `authorizes: protocol` WITH `precompile: none` — the finding SCHEMA.md
-        names. The client validates a full WebAuthn assertion (authenticatorData
-        flags, clientDataJSON challenge binding, base64url) to authorize a
-        transaction, and no precompile on this chain performs that composite
-        check. A contract can call P256VERIFY on the inner ECDSA signature but
-        cannot reproduce the authenticator-data and challenge validation the
-        protocol just performed, so an on-chain recovery or multisig contract
-        cannot re-verify a signature its own chain accepted.
-      src: crates/primitives/src/transaction/tt_signature.rs:WebAuthnSignature
+        The client validates a full WebAuthn assertion (authenticatorData flags,
+        clientDataJSON challenge binding, base64url) to authorize a transaction, and a
+        contract can make the same check: SignatureVerifier's `recover` and `verify` parse
+        the bytes into the same `PrimitiveSignature` and call the same `recover_signer`.
+        Earlier pins of this row recorded `precompile: none` and left the question open;
+        reading the dispatch settles it.
+      src: crates/primitives/src/transaction/tt_signature.rs:WebAuthnSignature, crates/precompiles/src/signature_verifier/mod.rs:recover_primitive
     keychain:
       status: added
       authorizes: protocol
-      precompile: none
+      precompile: "0x5165300000000000000000000000000000000000"
       note: >-
-        A wrapper, not a curve: any of the three primitive schemes signed by a key
+        A wrapper, not a curve: any of the three primitive schemes, or from T14 a
+        configurable account's quorum, signed by a key
         registered in the AccountKeychain precompile at 0xAAAAAAAA00..00, acting for
         a declared `user_address` under a spending limit. Two versions (0x03 legacy,
-        0x04 current) differ in the digest. No precompile validates the wrapper
-        itself.
-      src: crates/primitives/src/transaction/tt_signature.rs:SIGNATURE_TYPE_KEYCHAIN_V2
+        0x04 current) differ in the digest. Contracts check a 0x04 wrapper through
+        SignatureVerifier's `verifyKeychain`, since T6.
+      src: crates/primitives/src/transaction/tt_signature.rs:SIGNATURE_TYPE_KEYCHAIN_V2, crates/precompiles/src/signature_verifier/mod.rs:verify_keychain
+    configurable-account:
+      status: added
+      authorizes: protocol
+      precompile: "0x5165300000000000000000000000000000000000"
+      note: >-
+        Not a curve either: a weighted owner quorum, signature type 0x05, live since T14.
+        Each approval is a secp256k1, P-256 or WebAuthn signature; a quorum cannot contain
+        another quorum. It cannot sign an EIP-7702 authorization. Contracts check it
+        through SignatureVerifier's `verifyConfigurableAccount`, or with ERC-1271 at the
+        account's own address, where the one-byte 0xef code answers natively.
+      src: crates/primitives/src/transaction/configurable_account/mod.rs:SIGNATURE_TYPE_CONFIGURABLE_ACCOUNT, crates/precompiles/src/signature_verifier/mod.rs:verify_configurable_account
+      src_live: "eth_getLogs(0xAACC..00) @ 52854759-53497237 -> 75 AccountUpgraded and 103 ConfigurableAccountConfigUpdated events, 61 of them first registrations"
     ed25519:
       status: added
       authorizes: never
@@ -478,19 +536,21 @@ non_evm_transactions:
       executor's `validate_shared_gas` — the per-subblock gas accounting that
       enforced the budget — no longer exists anywhere in the tree. What survives is
       `SubBlockMetadata`, still RLP-decoded by the block executor and still fed to a
-      system transaction, so the lane is not removed from the format, only from the
-      accounting. A budget of zero no longer needs enforcing.
+      system transaction's decoder, but from T4 that decoder is unreachable: the executor
+      rejects the metadata transaction with "subblocks are disabled in T4+", and the
+      handler rejects any transaction whose nonce key carries the subblock prefix
+      (`SubblockTransactionsDisabled`). The code is there to replay old blocks.
     src: crates/primitives/src/subblock.rs:SubBlockMetadata, crates/evm/src/block.rs:SubBlockMetadata
-    src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> sharedGasLimit 0x0"
+    src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> sharedGasLimit 0x0"
 
 precompiles:
   base_map:
     status: inherited
     present: "0x01-0x11"
     p256verify: true
-    src: crates/precompiles/src/lib.rs:extend_tempo_precompiles
+    src: crates/precompiles/src/lib.rs:base_precompiles
     note: >-
-      reth's Osaka precompile set unchanged for the mainnet range — full 0x01-0x11
+      evm2's Osaka precompile set unchanged for the mainnet range — full 0x01-0x11
       plus P256VERIFY at 0x0100. Tempo's TIP-20 token precompiles are a predicate-
       resolved range at 0x20C0.. and do not touch the base map — see dynamic_range.
   dynamic_range:
@@ -499,36 +559,36 @@ precompiles:
     pattern: "bytes[0..12] == 0x20C000000000000000000000 (2^64 addresses)"
     note: >-
       EVERY TIP-20 stablecoin IS A PRECOMPILE, resolved by address prefix through
-      a `set_precompile_lookup` predicate rather than from a map — the second such
+      the `is_tip20()` predicate rather than from a map — the second such
       chain in this dataset after Base's PrecompileLookup, and for a completely
       different reason. A token created by the TIP20Factory gets an address in this
       range and its ERC-20 surface is executed as native Rust, not as bytecode.
       `pathUSD` at 0x20C0..0000 is the canonical one and the default fee token.
-    src: crates/precompiles/src/lib.rs:extend_tempo_precompiles, crates/primitives/src/address.rs:TIP20_TOKEN_PREFIX
-    src_live: "eth_call(0x20C0..0000, decimals()) @ 36217459 -> 6; symbol() -> \"pathUSD\"; totalSupply() -> 0x1c905b7da7dd (31,297,377,265,117 microdollars); eth_getCode -> 0xef"
+    src: crates/precompiles/src/lib.rs:call_tempo, crates/primitives/src/address.rs:TIP20_TOKEN_PREFIX
+    src_live: "eth_call(0x20C0..0000, decimals()) @ 53497237 -> 6; symbol() -> \"pathUSD\"; totalSupply() -> 0x1f1b40c530c (2,137,619,452,684 microdollars); eth_getCode -> 0xef"
   "0x20C0000000000000000000000000000000000000":
     name: pathUSD (TIP-20)
     status: added
-    note: "the DEFAULT_FEE_TOKEN. 6 decimals. Charged to legacy/2930/1559 transactions, which carry no feeToken field."
+    note: "the DEFAULT_FEE_TOKEN. 6 decimals. First fallback for legacy/2930/1559 transactions, which carry no feeToken field; from T13, OUSD at 0x20C0..6a37da5c996874be is tried when pathUSD cannot cover the maximum fee."
     src: crates/contracts/src/precompiles/mod.rs:DEFAULT_FEE_TOKEN
     src_live: "eth_getTransactionReceipt(0x265549d2...) @ 36217459 -> feeToken 0x20c0000000000000000000000000000000000000 on a type-0x2 tx"
   "0x20FC000000000000000000000000000000000000":
     name: TIP20Factory
     status: added
     src: crates/contracts/src/precompiles/mod.rs:TIP20_FACTORY_ADDRESS
-    src_live: "eth_getCode @ 36217459 -> 0xef"
+    src_live: "eth_getCode @ 53497237 -> 0xef"
   "0x403C000000000000000000000000000000000000":
     name: TIP403Registry (transfer policy registry)
     status: added
     note: "policy id 0 rejects all transfers, id 1 allows all; per-token bindings under TIP-1092. Compliance enforcement lives inside the token precompile, so a policy can block a transfer with no contract involved."
     src: crates/contracts/src/precompiles/mod.rs:TIP403_REGISTRY_ADDRESS
-    src_live: "eth_getCode @ 36217459 -> 0xef"
+    src_live: "eth_getCode @ 53497237 -> 0xef"
   "0xfeec000000000000000000000000000000000000":
     name: TipFeeManager
     status: added
     note: "holds the validator fee-token preference and the fee AMM used to convert the payer's token into it"
     src: crates/contracts/src/precompiles/mod.rs:TIP_FEE_MANAGER_ADDRESS
-    src_live: "eth_getCode @ 36217459 -> 0xef"
+    src_live: "eth_getCode @ 53497237 -> 0xef"
   "0xdec0000000000000000000000000000000000000":
     name: StablecoinDEX
     status: added
@@ -554,21 +614,41 @@ precompiles:
     status: added
     note: "the registry `key_binding: declared` rests on: which access keys may act for an account, of which signature type, under what spending limit"
     src: crates/contracts/src/precompiles/mod.rs:ACCOUNT_KEYCHAIN_ADDRESS
-    src_live: "eth_getCode @ 36217459 -> 0xef"
+    src_live: "eth_getCode @ 53497237 -> 0xef"
   "0x4D50500000000000000000000000000000000000":
     name: TIP20ChannelReserve
     status: added
     activation_time: 1781013600
     note: TIP-1034 payment channels. Locks TIP-20 deposits from a payer and lets the payee claim signed cumulative vouchers.
     src: crates/contracts/src/precompiles/tip20_channel_reserve.rs:TIP20_CHANNEL_RESERVE_ADDRESS, crates/precompiles/src/lib.rs:TIP20ChannelReserve
-    src_live: eth_getCode @ 36217459 -> 0xef
+    src_live: eth_getCode @ 53497237 -> 0xef
   "0x5AF2000000000000000000000000000000000000":
     name: ZoneFactory
     status: added
     activation_time: 1787320800
-    note: TIP-1091 zones. Installed at the T10 boundary with its full zone state rather than the one-byte marker alone. The ZoneVerifier at 0x5A56.. is NOT live; it waits for the pending T13.
+    note: TIP-1091 zones. Installed at the T10 boundary with its full zone state rather than the one-byte marker alone. The ZoneVerifier at 0x5A56.. became a precompile at T13.
     src: crates/contracts/src/precompiles/zone_factory.rs:ZONE_FACTORY_ADDRESS, crates/evm/src/block.rs:deploy_zone_factory_at_boundary
-    src_live: eth_getCode @ 36217459 -> 0xef
+    src_live: eth_getCode @ 53497237 -> 0xef
+  "0x5A56000000000000000000000000000000000000":
+    name: ZoneVerifier
+    status: added
+    activation_time: 1793718000
+    note: >-
+      Checks an AWS Nitro attestation over a zone's batch commitment (TIP-1098). Native
+      from T13, WITH 387 BYTES OF REAL-LOOKING BYTECODE AT THE ADDRESS THAT NEVER RUNS:
+      dispatch tests the callee before any code is loaded. It is the one Tempo system
+      precompile that does not carry the 0xef marker. A `NoProof` mode that accepts an
+      empty proof is still enabled, described in the source as a temporary rollout
+      fallback that a later fork removes.
+    src: crates/contracts/src/precompiles/mod.rs:ZONE_VERIFIER_ADDRESS, crates/precompiles/src/zone_verifier/mod.rs:MODE_NO_PROOF
+    src_live: "eth_getCode @ 53497237 -> 387 bytes, 0x60808060405260043610..."
+  "0xAACC000000000000000000000000000000000000":
+    name: ConfigurableAccount
+    status: added
+    activation_time: 1796742000
+    note: "TIP-1107 and TIP-1113: `updateConfig` replaces an account's weighted owners, `upgradeAccount` moves an existing account to an owner set at its own address, `getConfigCommitment` reads the current one"
+    src: crates/contracts/src/precompiles/mod.rs:CONFIGURABLE_ACCOUNT_ADDRESS, crates/contracts/src/precompiles/configurable_account.rs:upgradeAccount
+    src_live: "eth_getCode @ 52854758 -> 0x, @ 52854759 (first T14 block) -> 0xef; getConfigCommitment(0xeb7dfd4e608973c208d6ce075cd88ed0e2d0a981) @ 53497237 -> 0xf98cc263...2a0f"
   "0xFDC0000000000000000000000000000000000000":
     name: AddressRegistry
     status: added
@@ -578,9 +658,9 @@ precompiles:
     name: SignatureVerifier
     status: added
     activation_time: 1777298400
-    note: "exposes Tempo's own signature checking to contracts. Whether it covers the full WebAuthn composite check or only the inner ECDSA was NOT established — see the webauthn scheme note."
+    note: "exposes Tempo's own signature checking to contracts, including the full WebAuthn assertion check: `recover` and `verify` call the same code that authorizes transactions. T6 added `verifyKeychain`, T14 added `verifyConfigurableAccount`."
     src: crates/contracts/src/precompiles/mod.rs:SIGNATURE_VERIFIER_ADDRESS
-    src_live: "eth_getCode @ 36217459 -> 0xef"
+    src_live: "eth_getCode @ 53497237 -> 0xef"
   "0xB10C000000000000000000000000000000000000":
     name: ReceivePolicyGuard
     status: added
@@ -592,14 +672,14 @@ precompiles:
     activation_time: 1783605600
     note: "TIP-1060 credit balances. Address echoes the TIP number."
     src: crates/contracts/src/precompiles/mod.rs:STORAGE_CREDITS_ADDRESS
-    src_live: "eth_getCode @ 36217459 -> 0xef"
+    src_live: "eth_getCode @ 53497237 -> 0xef"
   "0xC077E00000000000000000000000000000000000":
     name: CurrentCommittee
     status: added
     activation_time: 1785420000
     note: "written every block by a system call; exposes the active validator committee to the EVM"
     src: crates/contracts/src/precompiles/mod.rs:CURRENT_COMMITTEE_ADDRESS
-    src_live: "eth_getCode @ 36217459 -> 0xef"
+    src_live: "eth_getCode @ 53497237 -> 0xef"
   "0x000000000000000000000000000000000000000a":
     name: KZG point evaluation
     status: inherited
@@ -608,32 +688,42 @@ precompiles:
       built-in set is installed wholesale, so the verifier for a transaction type
       the chain cannot accept is still callable. A garbage input reverts with a
       precompile error rather than returning empty, proving it is really there.
-    src_live: "eth_call(0x...0a, 192 zero bytes) @ 36217459 -> error 'EVM error: PrecompileError'"
+    src_live: "eth_call(0x...0a, 192 zero bytes) @ 53497237 -> error 'EVM error: PrecompileError'"
   note: >-
-    ALL TIP-20 AND SYSTEM PRECOMPILES CARRY ONE BYTE OF CODE, 0xEF. At each
+    TIP-20 AND SYSTEM PRECOMPILES CARRY ONE BYTE OF CODE, 0xEF, except the
+    ZoneVerifier, which carries a full runtime. At each
     activation fork boundary `deploy_precompile_at_boundary` writes
-    `Bytecode::new_legacy([0xef])` into the account if its code hash is empty.
+    the single byte 0xef into the account if its code hash is empty.
     So on Tempo `EXTCODESIZE(precompile) == 1` and `EXTCODEHASH(precompile) ==
     keccak(0xef)`, where on mainnet both are the empty-account values — the exact
     inverse of the usual "0x means native" heuristic, and the reason a
     `eth_getCode` probe alone cannot classify an address here. 0xEF is the
-    EOF-reserved prefix, so the marker is not a deployable contract and cannot be
-    reached as bytecode. Mainnet's own precompiles (0x01..0x11, 0x0100) keep NO
+    EOF-reserved prefix, so nobody can deploy the marker. SINCE T14 IT DOES NOT MEAN
+    "PRECOMPILE" EITHER: upgraded and configurable user accounts carry the same one
+    byte, so 0xef marks a protocol-run address, which may be a person's. Mainnet's own precompiles (0x01..0x11, 0x0100) keep NO
     code, so the two families are distinguishable by exactly this byte.
   src: crates/evm/src/block.rs:deploy_precompile_at_boundary
-  src_live: "eth_getCode @ 36217459: 0x20C0..0000, 0x20FC.., 0x403C.., 0xfeec.., 0xdec0.., 0xAAAAAAAA.., 0x5165300.., 0x1060.., 0xC077E00.. all -> 0xef; 0x..01 and 0x..0100 -> 0x. EXTCODESIZE via eth_call state override: pathUSD -> 1, ecrecover(0x01) -> 0. EXTCODEHASH(pathUSD) -> 0x309b8896ee4c1ff7ec1966155373dee42663b6b40c3fedc70ba501684848d2a3"
+  src_live: "eth_getCode @ 53497237: 0x20C0..0000, 0x20FC.., 0x403C.., 0xfeec.., 0xdec0.., 0xAAAAAAAA.., 0x5165300.., 0x1060.., 0xC077E00.., 0xAACC.. all -> 0xef; 0x5A56.. -> 387 bytes; 0x..01 and 0x..0100 -> 0x. EXTCODESIZE via eth_call state override: pathUSD -> 1, ecrecover(0x01) -> 0. EXTCODEHASH(pathUSD) -> 0x309b8896ee4c1ff7ec1966155373dee42663b6b40c3fedc70ba501684848d2a3"
 
 system_contracts:
   "0x0000F90827F1C53a10cb7A02335B175320002935":
     name: EIP-2935 history storage
     status: inherited
-    src_live: "eth_getCode @ 36217459 -> standard 2935 runtime"
+    src_live: "eth_getCode @ 53497237 -> standard 2935 runtime"
   "0x5AD0000000000000000000000000000000000000":
     name: ZonePortal address family (TIP-1091)
     status: added
     activation_time: 1787320800
-    note: "addresses with the 12-byte prefix 0x5AD0...00 decode to a nonzero zone id. Installed at the T10 boundary along with the ZoneFactory; the ZoneVerifier is NOT part of T10 — it enters the precompile table at the unscheduled T13. Not probed live."
-    src: crates/primitives/src/address.rs:ZONE_PORTAL_PREFIX
+    note: "addresses with the 12-byte prefix 0x5AD0...00 decode to a nonzero zone id. Installed at the T10 boundary along with the ZoneFactory. Each portal is a minimal proxy to the shared implementation at 0x5AD1..00, whose code T13 and T14 each replaced."
+    src: crates/primitives/src/address.rs:ZONE_PORTAL_PREFIX, crates/evm/src/block.rs:upgrade_zone_runtimes
+    src_live: "eth_getCode(0x5AD0..0001) @ 53497237 -> 0x363d3d373d3d3d363d735ad10000... (45-byte EIP-1167 proxy); eth_getCode(0x5AD0..0000) -> 0x"
+  "0x5A4D000000000000000000000000000000000000":
+    name: ZoneMessenger (TIP-1091)
+    status: added
+    activation_time: 1787320800
+    note: "ordinary bytecode installed by the protocol, not a precompile; T13 replaced its code"
+    src: crates/contracts/src/precompiles/zone_factory.rs:ZONE_MESSENGER_ADDRESS
+    src_live: "eth_getCode @ 53497237 -> 1858 bytes"
   note: >-
     Multicall3 (0xcA11bde05..), CreateX, Permit2 and a Safe deployer are shipped
     as genesis ABIs in `crates/contracts/abi/`, i.e. ordinary bytecode, not
@@ -645,7 +735,7 @@ system_transactions:
     activation_time: 1785420000
     src: crates/evm/src/block.rs:apply_current_committee_system_call
   - name: precompile marker deployment
-    note: "at each activation fork boundary the block executor writes one byte of code (0xEF) into newly-activated precompile accounts, and at T10 installs the full TIP-1091 zone state. A state change with no transaction."
+    note: "at each activation fork boundary the block executor writes one byte of code (0xEF) into newly-activated precompile accounts, and at T10 installs the full TIP-1091 zone state. T13 and T14 also overwrite the code of the shared zone contracts in place. A state change with no transaction."
     src: crates/evm/src/block.rs:deploy_precompile_at_boundary
 
 opcodes:
@@ -663,21 +753,35 @@ opcodes:
       the same constructor takes a `proposer_public_key` and a `consensus_context`, so
       the material a randomness derivation would need is already in hand at the moment
       the field is set to zero.
-    src: tempo/crates/payload/types/src/attrs.rs:80
-    src_live: "eth_call 0x445f5260205ff3 @ 0x2667862 -> 0x00..00, header mixHash 0x00..00"
-  added: []
+    src: tempo/crates/payload/types/src/attrs.rs:76
+    src_live: "eth_call 0x445f5260205ff3 @ 0x3304d95 -> 0x00..00, header mixHash 0x00..00"
+  added:
+  - op: "0xef"
+    name: configurable-account marker
+    activation_time: 1796742000
+    note: >-
+      FROM T14 THE BYTE EIP-3541 RESERVES EXECUTES, IN ONE PLACE ONLY. When the code
+      being run is exactly the single byte 0xef and the account has a registered
+      configurable-account commitment, the opcode runs a native shim that answers
+      ERC-1271 `isValidSignature` against the account's owner quorum and accepts ERC-721
+      safe transfers. Every other 0xef is still an undefined opcode: inside longer code,
+      on an account with no commitment, or before T14. Deploying code that starts with
+      0xef is still refused, so no contract can opt in; only the protocol writes it.
+    src: crates/evm/src/instructions.rs:configurable_account
+    src_live: "eth_call with state-override code 0xef5f5260205ff3, and separately 0xef on an account with no commitment @ 53497237 -> both 'EVM error: OpcodeNotFound'; eth_getCode(0xeb7dfd4e608973c208d6ce075cd88ed0e2d0a981, an upgraded account) -> 0xef"
   removed:
   - op: "0x4f"
     name: MILLIS_TIMESTAMP
     note: >-
       ADDED AT GENESIS AND REMOVED AT T1C — the only opcode in this dataset that
       a chain invented and then withdrew. It pushed `block.timestamp` in
-      MILLISECONDS for 2 gas. The instruction table installs it only while
-      `!spec.is_t1c()`, so from 2026-03-12 the opcode is undefined again and
+      MILLISECONDS for 2 gas. The opcode table still carries the handler, which
+      returns `OpcodeNotFound` from T1C, so from 2026-03-12 the opcode is undefined again and
       contracts compiled against it fail with an invalid-opcode error. Mainnet
       has never assigned 0x4F. Recorded under `removed` because that is its state
       at the baseline; the note is the whole finding.
-    src: crates/revm/src/instructions.rs:MILLIS_TIMESTAMP
+    src: crates/evm/src/instructions.rs:millis_timestamp
+    src_live: "eth_call 0x4f5f5260205ff3 @ 53497237 -> error 'EVM error: OpcodeNotFound'"
   modified:
   - op: "0x55"
     name: SSTORE
@@ -685,11 +789,11 @@ opcodes:
       Repriced twice and then given a Tempo instruction. TIP-1000 (T1+): a
       0->nonzero SSTORE costs 250,000 gas, 12.5x mainnet's 20,000. TIP-1060 (T7+):
       the gas function charges only a 5,000-gas residual and the SSTORE opcode is
-      REPLACED in the instruction table by `gas_credits::sstore`, which mints and
+      REPLACED in the opcode table by Tempo's own `sstore`, which mints and
       spends storage credits at the StorageCredits precompile — a slot clear mints
       a 245,000-gas credit instead of a refund, and a later creation by the same
       account consumes it. `sstore_clearing_slot_refund` is 0.
-    src: crates/revm/src/instructions.rs:gas_credits, crates/revm/src/gas_params.rs:t7_gas_params
+    src: crates/evm/src/instructions.rs:sstore_storage_credits, crates/hardfork/src/gas_params.rs:apply_t7
   - op: "0xf0"
     name: CREATE
     note: >-
@@ -697,18 +801,18 @@ opcodes:
       argument that contract creation is permanent state. Account creation is
       250,000 (mainnet 25,000) and CODEDEPOSIT is 1,000 (mainnet 200 per byte,
       i.e. Tempo makes it a flat fee). The TIP-1016 "regular vs state gas" split
-      that would decompose these is implemented in `amsterdam_gas_params` but is gated
-      behind `cfg.enable_amsterdam_eip8037`, which is set only in tests — so at
+      that would decompose these is implemented in `apply_amsterdam` but is gated
+      behind an `amsterdam_eip8037_enabled` argument that is true only in tests — so at
       the probe block the T1 flat costs are what applies.
-    src: crates/revm/src/gas_params.rs:CONTRACT_CREATE_COST, crates/revm/src/gas_params.rs:tempo_gas_params_with_amsterdam
+    src: crates/hardfork/src/gas_params.rs:CONTRACT_CREATE_COST, crates/hardfork/src/gas_params.rs:apply_amsterdam
   - op: "0x31"
     name: BALANCE
     note: "always returns 0 for every address — there is no native asset. Not disabled, just permanently zero. See gotchas: the RPC does NOT agree with the opcode."
-    src_live: "eth_call with state-override code 0x5f3531 5f5260205ff3 (BALANCE of calldata address) @ 36217459 -> 0x00..00"
+    src_live: "eth_call with state-override code 0x5f3531 5f5260205ff3 (BALANCE of calldata address) @ 53497237 -> 0x00..00"
   - op: "0x47"
     name: SELFBALANCE
     note: "always returns 0. Same reason."
-    src_live: "eth_call with state-override code 0x475f5260205ff3 @ 36217459 -> 0x00..00"
+    src_live: "eth_call with state-override code 0x475f5260205ff3 @ 53497237 -> 0x00..00"
   - op: "0xf1"
     name: CALL
     note: >-
@@ -717,22 +821,25 @@ opcodes:
       funds. For 0x76 transactions the check is earlier and harder — every entry
       in `calls[]` is rejected at validation with `ValueTransferNotAllowedInAATx`
       if `value != 0`, before execution begins.
-    src: crates/revm/src/handler.rs:ValueTransferNotAllowedInAATx
+    src: crates/evm/src/handler.rs:ValueTransferNotAllowedInAATx
 
 p2p:
   max_message_bytes:
-    verdict: 8388608
+    verdict: 8388780
     tier: transport
-    src: "crates/consensus/src/args.rs:DEFAULT_MAX_MESSAGE_SIZE_BYTES"
+    src: "crates/consensus/src/network.rs:max_message_size_for_20_validators_is_pinned, crates/consensus/src/consensus/block.rs:MAX_RLP_BLOCK_SIZE"
     note: >-
-      THE CONSENSUS TRANSPORT IS SIZED TO THE BLOCK LIMIT, EXPLICITLY.
-      `DEFAULT_MAX_MESSAGE_SIZE_BYTES = reth_consensus_common::validation::MAX_RLP_BLOCK_SIZE`
-      — the p2p cap is not an independently chosen round number but a direct reference to
-      EIP-7934's 8 MiB, so raising the block limit raises the wire limit in lockstep. Every
-      other row on this axis picked the two independently and left a gap between them.
+      THE CONSENSUS TRANSPORT IS COMPUTED FROM THE LARGEST MESSAGE, NOT CHOSEN.
+      `max_message_size` takes the maximum over the Simplex, block-backfill and DKG
+      payloads for the configured committee size, and the largest is a full block
+      (EIP-7934's 8 MiB, `MAX_RLP_BLOCK_SIZE`) plus its certificate. The value here is the
+      one the source pins for 20 validators; the node computes it from
+      `--consensus.max-peers-per-set`, default 128, so a default node's limit is slightly
+      larger. At the previous pin the cap was exactly 8 MiB, and the flag that set it is
+      now ignored with a warning.
   transports:
     verdict: "devp2p + Simplex"
-    src: "crates/consensus/src/args.rs:DEFAULT_MAX_MESSAGE_SIZE_BYTES"
+    src: "crates/consensus/src/network.rs:p2p_upgrader"
     note: >-
       reth execution over devp2p; consensus is Simplex, with ed25519 p2p identities
       configured by signing-key file rather than the secp256k1 node keys devp2p uses.
@@ -744,10 +851,10 @@ block_metrics:
   block_gas_limit:
     verdict: ~
     observed: 500000000
-    observed_at_block: 42165507
-    observed_at: 2026-10-01
+    observed_at_block: 53497774
+    observed_at: 2026-12-12
     mutability: config
-    src_live: "eth_getBlockByNumber @ 42165507 -> gasLimit 0x1dcd6500"
+    src_live: "eth_getBlockByNumber @ 53497774 -> gasLimit 0x1dcd6500"
     note: >-
       500,000,000, with a per-transaction cap of 30,000,000 — Tempo raised EIP-7825's
       16,777,216 at its T1A fork, so the cap is 6% of the block rather than mainnet's
@@ -758,20 +865,20 @@ block_metrics:
     src: "crates/hardfork/src/lib.rs:tx_gas_limit_cap"
   block_time:
     verdict: ~
-    observed: 556.6
-    observed_at_block: 42165507
-    observed_at: 2026-10-01
+    observed: 536.4
+    observed_at_block: 53497774
+    observed_at: 2026-12-12
     mutability: config
-    src_live: "eth_getBlockByNumber @ 42165507 vs 42155507 -> 5566s / 10000 blocks"
+    src_live: "eth_getBlockByNumber @ 53497774 vs 53487774 -> 5364s / 10000 blocks"
     note: >-
-      ~200ms nominal; the observed 557 ms is nearly three times it.
+      ~200ms nominal; the observed 536 ms is more than two and a half times it.
   blob_count:
     verdict: ~
     observed: 9
-    observed_at_block: 42165507
-    observed_at: 2026-10-01
+    observed_at_block: 53497774
+    observed_at: 2026-12-12
     mutability: fixed
-    src_live: "eth_config @ 42165507 -> blobSchedule.max 9"
+    src_live: "eth_config @ 53497774 -> blobSchedule.max 9"
 
 proofs:
   state_transition:
@@ -796,7 +903,7 @@ pq_tx:
     verdict: scheme-field
     note: >-
       Every Tempo signature opens with a type byte (none for secp256k1, 0x01 P-256,
-      0x02 WebAuthn, 0x03/0x04 keychain) and recover_signer dispatches on it, so a
+      0x02 WebAuthn, 0x03/0x04 keychain, 0x05 owner quorum) and recover_signer dispatches on it, so a
       post-quantum scheme is one more SignatureType arm plus a hardfork. It is the
       only row where a non-secp256k1 key already moves funds on mainnet through such a
       selector. The P-256 arm already has the shape a post-quantum arm would need: it
@@ -810,27 +917,30 @@ pq_tx:
       (authorize_key, with a signature type and spending limits) that sign for an
       account through a KeychainSignature naming its user_address, and TIP-1045 lets a
       transaction provision the very key it is signed with. That is registration
-      against an existing address. Access keys are limited to the same three schemes
-      as everything else.
-    src: "crates/precompiles/src/account_keychain/mod.rs:authorize_key, crates/primitives/src/transaction/tt_signature.rs:KeychainSignature"
+      against an existing address. Since T14, `upgradeAccount` also replaces the key set
+      itself: the account's owners become a committed list at the same address. Access
+      keys and owners are limited to the same three schemes as everything else.
+    src: "crates/precompiles/src/account_keychain/mod.rs:authorize_key, crates/primitives/src/transaction/tt_signature.rs:KeychainSignature, crates/contracts/src/precompiles/configurable_account.rs:upgradeAccount"
   classical_key:
     verdict: retirable
     note: >-
       Since T14 (2026-12-08). TIP-1113's `upgradeAccount(threshold, owners)`,
       signed by the original key, commits a weighted owner set at the account's
-      existing address, and that write retires the original key: transactions,
-      fee-payer and key-authorization signatures, EIP-7702 authorizations and
-      TIP-20 `permit` signed by it are rejected (`RootKeyRetired`). What survives
-      is outside the protocol's reach: a contract that calls `ecrecover` without
-      checking for code, and vouchers on payment channels funded before the
-      upgrade. Access keys are not revoked. The owners are still secp256k1, P-256
-      or WebAuthn until a post-quantum key type ships, below. An account that
-      never upgrades keeps a permanent root key, since the keychain's `revoke_key`
-      covers access keys only. The code is newer than this row's pin, so the
-      citations are the specification at the v1.19.3 tag and the live fork
-      schedule.
-    src_live: "tempo_forkSchedule @ https://rpc.tempo.xyz, 2026-12-12 -> T14 activationTime 1796742000, active: true; web3_clientVersion -> tempo/v1.19.3"
-    src_doc: "https://github.com/tempoxyz/tempo/blob/tempo/v1.19.3/tips/tip-1113.md"
+      existing address, and that write retires the original key's own signature:
+      transactions, fee-payer and key-authorization signatures, EIP-7702
+      authorizations and TIP-20 `permit` signed by it are rejected
+      (`RootKeyRetired`). The original key MAY be listed as an owner, and then it
+      still controls the account through the quorum. THAT IS WHAT ALMOST EVERYONE HAS
+      DONE: of the 75 accounts upgraded in the fork's first four days, 74 are 1-of-1
+      with the original key as the only owner, and one has moved to a different key.
+      What survives a real handover is outside the protocol's reach: a contract that
+      calls `ecrecover` without checking for code, and vouchers on payment channels
+      funded before the upgrade. Access keys are not revoked. The owners are still
+      secp256k1, P-256 or WebAuthn until a post-quantum key type ships, below. An
+      account that never upgrades keeps a permanent root key, since the keychain's
+      `revoke_key` covers access keys only.
+    src: "crates/precompiles/src/configurable_account/mod.rs:upgrade_account, crates/evm/src/handler/configurable_account/mod.rs:RootKeyRetired, crates/contracts/src/precompiles/tip20.rs:RootKeyRetired"
+    src_live: "eth_getLogs(0xAACC..00, AccountUpgraded) @ 52854759-53497237 -> 75 events from 75 accounts; latest configuration of each: 74 with the account itself as sole owner, 1 without"
   initiatives:
     tip-1190:
       name: "TIP-1190 / TIP-1193 SLH-DSA-SHAKE-128s and ML-DSA-65 key types"
@@ -878,7 +988,9 @@ fee_model:
     transaction's validity thus depends on a string stored in another account's
     state — a consensus rule keyed to a specific ERC-20-like token's contents,
     which is new to this dataset. Legacy/2930/1559 transactions have no feeToken
-    field and fall back to `DEFAULT_FEE_TOKEN` = pathUSD.
+    field; where the account has no preference either, the fee comes from an ordered
+    fallback list: pathUSD, then from T13 OUSD (0x20C0..6a37da5c996874be) when pathUSD
+    cannot cover the maximum fee (TIP-1115).
 
     PAYER AND VALIDATOR NEED NOT AGREE ON THE TOKEN. The validator declares a
     preferred fee token in TipFeeManager; if it differs from the payer's, the
@@ -892,12 +1004,13 @@ fee_model:
     base fee is credited through the fee manager, not destroyed.
   extra_components:
   - {name: attodollar/microdollar scaling, note: "10^12, applied at charge time and again in eth_estimateGas's affordability check", src: "crates/primitives/src/transaction/mod.rs:TEMPO_GAS_PRICE_SCALING_FACTOR"}
-  - {name: USD-currency fee-token rule, src: "crates/revm/src/common.rs:ensure_tip20_usd"}
+  - {name: USD-currency fee-token rule, src: "crates/evm/src/common.rs:ensure_tip20_usd"}
   - {name: fee AMM routing, src: "crates/precompiles/src/tip_fee_manager/amm.rs:execute_fee_swap"}
-  - {name: fee payer sponsorship, src: "crates/revm/src/tx.rs:fee_payer"}
+  - {name: fee payer sponsorship, src: "crates/evm/src/transaction.rs:fee_payer"}
   - {name: payment lane gas budget, note: "payment-classified transactions draw on the full block gas limit; everything else is capped at the header's general gas limit. See header_fields.", src: "crates/evm/src/block.rs:is_payment"}
+  - {name: ordered fallback fee tokens, note: "pathUSD, then OUSD from T13", src: "crates/hardfork/src/lib.rs:fallback_fee_tokens"}
   - {name: TIP-1067 clamped base fee, src: "crates/hardfork/src/constants.rs:tempo_t7_next_block_base_fee"}
-  src: crates/revm/src/fee_manager.rs:ProtocolFeeManager
+  src: crates/evm/src/fee_manager.rs:ProtocolFeeManager
   src_live: "eth_gasPrice @ 36217459 -> 0x23c34600; eth_maxPriorityFeePerGas -> 0x0; eth_getTransactionReceipt(0x265549d2...) -> effectiveGasPrice 0x5f5e1000, feeToken 0x20c0..0000, feePayer == from"
 
 header_fields:
@@ -919,15 +1032,15 @@ header_fields:
       an otherwise identical transfer moves it out of the lane and into a budget
       16x smaller. Pre-T5 the test was only "does it target a TIP-20 address".
     src: crates/primitives/src/header.rs:general_gas_limit, crates/evm/src/block.rs:non_payment_gas_left, crates/primitives/src/transaction/envelope.rs:is_payment_v2
-    src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> mainBlockGeneralGasLimit 0x1c9c380 (30,000,000) vs gasLimit 0x1dcd6500 (500,000,000)"
-  - {name: sharedGasLimit, note: "budget for the subblock section; zero from T4", src: "crates/primitives/src/header.rs:shared_gas_limit", src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> 0x0"}
-  - {name: timestampMillisPart, note: "sub-second part of the timestamp; the RPC also synthesises a `timestampMillis` convenience field. Block time is ~200ms, so a second-resolution timestamp would be ambiguous across five blocks.", src: "crates/primitives/src/header.rs:timestamp_millis", src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> timestampMillisPart 0x195 (405ms), timestampMillis 0x1a031fcc99d"}
+    src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> mainBlockGeneralGasLimit 0x1c9c380 (30,000,000) vs gasLimit 0x1dcd6500 (500,000,000)"
+  - {name: sharedGasLimit, note: "budget for the subblock section; zero from T4", src: "crates/primitives/src/header.rs:shared_gas_limit", src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> 0x0"}
+  - {name: timestampMillisPart, note: "sub-second part of the timestamp; the RPC also synthesises a `timestampMillis` convenience field. Block time is ~200ms, so a second-resolution timestamp would be ambiguous across five blocks.", src: "crates/primitives/src/header.rs:timestamp_millis", src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> timestampMillisPart 0x3ca (970ms), timestampMillis 0x1a26ab3d09a"}
   - {name: consensusContext, note: "epoch, view, parentView, Ed25519 proposer key. RLP-trailing, omitted for pre-fork blocks.", src: "crates/primitives/src/header.rs:TempoConsensusContext", src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> {epoch: 1676, view: 15860, parentView: 15859, proposer: 0x89dbf7ef3c69bccb6ff5fb68cbebff5145cb4a42bc108b5be6453c901f9e6bc8}"}
   removed: []
   modified:
   - {name: baseFeePerGas, note: "denominated in attodollars (10^-18 USD), not wei of any asset. See fee_model.", src: "crates/hardfork/src/constants.rs:TEMPO_T1_BASE_FEE"}
-  - {name: parentBeaconBlockRoot, note: "present but always zero; no beacon chain", src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> 0x00..00"}
-  - {name: blobGasUsed / excessBlobGas, note: "present but always zero; blob transactions do not exist", src_live: "eth_getBlockByNumber(0x228a273) @ 36217459 -> 0x0 / 0x0"}
+  - {name: parentBeaconBlockRoot, note: "present but always zero; no beacon chain", src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> 0x00..00"}
+  - {name: blobGasUsed / excessBlobGas, note: "present but always zero; blob transactions do not exist", src_live: "eth_getBlockByNumber(0x3304d95) @ 53497237 -> 0x0 / 0x0"}
   note: >-
     Receipts also gain two fields not on mainnet: `feeToken` and `feePayer`. Both
     appear on ORDINARY type-0x2 receipts, not only on 0x76 — which is how a
@@ -964,11 +1077,14 @@ gotchas: >-
   one-byte marker into every one of its own precompile accounts at the fork that
   activates them, so the standard "empty code means native" test inverts:
   Tempo's precompiles look like contracts and the inherited Ethereum precompiles
-  (0x01..0x11, 0x0100) look empty. `EXTCODESIZE` reports 1.
+  (0x01..0x11, 0x0100) look empty. `EXTCODESIZE` reports 1. SINCE T14 A USER'S OWN
+  ACCOUNT CAN LOOK THE SAME: upgrading to a configurable account writes the same 0xef
+  byte, so "has code" no longer separates contracts from people here.
 
   A LEGACY TRANSACTION IS NOT A LEGACY TRANSACTION. Type 0x00/0x01/0x02 are
-  accepted, but they carry no fee-token field, so they are billed in pathUSD, and
-  their `value` must be zero. The familiar envelope is there; the familiar
+  accepted, but they carry no fee-token field, so they are billed in a stablecoin the
+  protocol picks — pathUSD, or since T13 OUSD if pathUSD runs short — and their `value`
+  must be zero. The familiar envelope is there; the familiar
   semantics are not.
 
   OPCODE 0x4F WAS VALID AND IS NOT. Contracts deployed before 2026-03-12 that

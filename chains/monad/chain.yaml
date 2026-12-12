@@ -667,16 +667,41 @@ proofs:
 pq_tx:
   initiatives:
     upgradeable-account-authentication:
-      name: "Upgradeable account authentication (draft)"
+      name: "Flexible and Upgradeable Account Authentication (draft)"
       kind: account
       stage: proposed
-      moves: {address_remap: registry, classical_key: retirable}
+      moves: {tx_format: pq-native, address_remap: registry, classical_key: retirable}
       note: >-
-        A draft posted 2026-08-21 by Kushal Babel and Jan Camenisch: separate an
-        address from its key, so an account can rotate to passkeys, recovery, or
-        post-quantum keys without moving assets, while existing accounts keep working.
-        It still needs a MIP, a specification and an implementation.
-      src_doc: "https://crypto.news/monad-proposes-wallet-upgrade-for-passkeys-recovery-and-quantum-security/"
+        A draft posted 2026-08-21 by Kushal Babel and Jan Camenisch, targeted
+        for mainnet in Q1 2027 by Monad's 2026-12-09 roadmap. The protocol would
+        read an account's current signing and reconfiguration policies instead
+        of deriving authority from its address, so an owner could add a
+        post-quantum key and retire the old one in place. ML-DSA is among the
+        proposed schemes. It still needs a MIP and a detailed specification.
+      src_doc: "https://monad.xyz/blog/flexible-and-upgradeable-account-authentication, https://monad.xyz/blog/pqai-readiness-q1-2027"
+    mip-24:
+      name: "MIP-24 SLH-DSA Verification Precompile"
+      kind: precompile
+      stage: proposed
+      moves: {pq_verifier: precompile}
+      note: >-
+        In Review, targeted for January 2027 with no network upgrade scheduled.
+        SLH-DSA-SHA2-128s at 0x1003 for 30,000 gas plus 12 per word; input is
+        pubkey ++ signature ++ message. Nothing answers there on mainnet or
+        testnet (probed 2026-12-12).
+      src_doc: "https://forum.monad.xyz/t/mip-24-slh-dsa-verification-precompile/608, https://monad.xyz/blog/pqai-readiness-q1-2027"
+    mip-27:
+      name: "MIP-27 ML-DSA Verification Precompiles"
+      kind: precompile
+      stage: proposed
+      moves: {pq_verifier: precompile}
+      note: >-
+        Draft, with its pull request opened 2026-12-11 and the same January 2027
+        target as MIP-24. ML-DSA-44, 65 and 87 at 0x1004, 0x1005 and 0x1006 for
+        6,000, 10,000 and 15,000 gas plus 16 per word; input is pubkey ++
+        signature ++ message. Nothing answers there on mainnet or testnet
+        (probed 2026-12-12).
+      src_doc: "https://forum.monad.xyz/t/mip-27-ml-dsa-verification-precompiles/677, https://github.com/monad-xyz/MIPs/pull/132"
 
 fee_model:
   metering: gas

@@ -2730,7 +2730,7 @@ def page_pq_tx(chains):
     common answer to the address question, and it reads like a migration path, but the
     secp256k1 key that signed the delegation keeps full authority. A post-quantum
     account whose old key still signs is not post-quantum. Only rows that can RETIRE the
-    original key (Kaia, Hedera, Tron) have finished the account half of the problem.
+    original key (Kaia, Hedera, Tron, Tempo) have finished the account half of the problem.
 
     This axis is the one exception to "mainnet facts only": work at testnet, devnet,
     draft and roadmap stage is listed, because that is where all post-quantum work in

@@ -435,10 +435,13 @@ pq_tx:
         signatures toward one threshold. Five TVM precompiles at
         0x02000016-0x0200001a verify the two schemes singly, in batches, and as mixed
         multisig. Phase 1 carries the full public key in every transaction; a draft
-        phase 2 stores it once per address. Reported active on the Nile testnet
-        (proposal 20628, 2026-07). The TIP is still Draft, and no tronprotocol/java-tron
-        release tag up to GreatVoyage-v4.8.2.4 contains it.
-      src_doc: "https://github.com/tronprotocol/tips/issues/899"
+        phase 2 stores it once per address. Only the Falcon half is active on
+        the Nile testnet: its chain parameters show getAllowFnDsa512 = 1 and
+        getAllowMlDsa44 unset, so the ML-DSA-44 precompiles (0x02000018, 0x02000019) are
+        off there. Mainnet has neither parameter (both read 2026-12-12). The TIP is still
+        Draft; the code merged to a release_post_quantum branch on 2026-12-08, and no
+        java-tron release tag up to GreatVoyage-v4.8.2.4 contains it.
+      src_doc: "https://github.com/tronprotocol/tips/issues/899, https://github.com/tronprotocol/java-tron/pull/7149"
 
 fee_model:
   metering: energy + bandwidth (dual resource), NOT gas

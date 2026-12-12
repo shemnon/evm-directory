@@ -493,6 +493,18 @@ pq_tx:
         transaction may use only delegation and native secp256k1.
       src: "crates/common/consensus/src/transaction/tx_type.rs:EIP8130_REJECTION_MSG, crates/common/consensus/src/transaction/eip8130/constants.rs:K1_AUTHENTICATOR"
       src_doc: "https://eips.ethereum.org/EIPS/eip-8130"
+    pq-roadmap-2027:
+      name: "Base post-quantum roadmap"
+      kind: roadmap
+      stage: roadmap
+      moves: {tx_format: pq-native}
+      note: >-
+        Targets Q1 2027 for native verification of NIST-standardized
+        post-quantum signatures and a path for accounts to move to post-quantum
+        keys, and H1 2027 for the rest of the protocol. The schemes and the
+        account-migration design are left to a specification promised for the
+        coming weeks, so it does not say whether EIP-8130 is the vehicle.
+      src_doc: "https://www.base.org/blog/post-quantum-roadmap"
 
 fee_model:
   metering: gas

@@ -1036,6 +1036,21 @@ pq_tx:
       with it, leaving only the fixed EVM envelope.
     src: "sei-cosmos/x/auth/ante/sigverify.go:DefaultSigVerificationGasConsumer"
     src_doc: "https://github.com/sei-protocol/sips/blob/main/sips/sip-3.md"
+  initiatives:
+    sip-5:
+      name: "SIP-5 Post-Quantum Authorization for EVM Accounts"
+      kind: tx-format
+      stage: proposed
+      moves: {tx_format: pq-native, address_remap: registry, classical_key: retirable}
+      note: >-
+        Draft. An EVM address registers an ML-DSA-44 key (transaction type 0x71)
+        and then sends with it (type 0x70), keeping its address, balances and
+        delegations, and can rotate the registered key. A later governance-set
+        cutoff height ends classical authorization for every externally owned
+        account: one that never registered a key can still receive but can no
+        longer send. Ending classical signing chain-wide is
+        unusual here; most proposals leave retirement to each account.
+      src_doc: "https://github.com/sei-protocol/sips/blob/main/sips/sip-5.md"
 
 fee_model:
   metering: gas (EVM), converted into Cosmos gas units for block accounting

@@ -704,6 +704,19 @@ proofs:
       tooling reads a plausible 32-byte value and never errors.
     src_live: "eth_getBlockByNumber 43436288-43436407 @ 43436288 -> stateRoot 0x00..00 120/120; also at blocks 1, 100, 1000000, 10000000, 20000000, 30000000, 40000000"
 
+pq_tx:
+  initiatives:
+    pq-transition:
+      name: "Hyperliquid post-quantum transition"
+      kind: roadmap
+      stage: roadmap
+      note: >-
+        Announced 2026-12-04 as a top priority: user and validator signatures,
+        both secp256k1 today, would be replaced by schemes compatible with what
+        Ethereum adopts. A technical proposal is expected in Q1 2027, with
+        testnet and mainnet after it, undated.
+      src_doc: "https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027"
+
 fee_model:
   metering: gas
   fee_market: EIP-1559 with a hard base-fee floor and burned priority fees

@@ -978,6 +978,9 @@ pq_tx:
       and SigVerificationGasConsumer switches on its type: ethsecp256k1 and multisig
       are accepted, and ed25519 is rejected for transactions. A new key type is a new
       case, a codec registration and a chain upgrade. EVM transactions on the same chain (MsgEthereumTx) stay fixed secp256k1, so this verdict is the Cosmos-side format's.
+      Cosmos SDK v0.55 has since added ML-DSA-65 as exactly such a case, for user
+      accounts as well as validators, but cosmos/evm is still built on v0.54.3,
+      which lacks it.
     src: "ante/sigverify.go:SigVerificationGasConsumer"
 
 fee_model:

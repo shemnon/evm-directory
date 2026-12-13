@@ -456,6 +456,23 @@ block_metrics:
     note: >-
       3s, Satoshi Plus (delegated PoW + PoS).
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1, bls12-381]
+    note: >-
+      Validators seal blocks with secp256k1 and attest with aggregated BLS12-381, as on
+      BNB Smart Chain. Bitcoin miners delegate hash power to elect them, but no work
+      secures a Core block.
+    src: "consensus/satoshi/satoshi.go:ecrecover, consensus/satoshi/satoshi.go:verifyVoteAttestation"
+  data:
+    verdict: classical
+    primitives: [kzg]
+    note: >-
+      The transaction pool admits blob transactions and checks their KZG proofs. Every
+      block sampled for the EIP-4844 entry carried none.
+    src: "core/txpool/validation.go:VerifyBlobProof"
+
 fee_model:
   metering: gas
   fee_market: "EIP-1559 base fee, plus a contract-registered revenue share (Rev+)"

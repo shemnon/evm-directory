@@ -717,6 +717,24 @@ pq_tx:
         testnet and mainnet after it, undated.
       src_doc: "https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      Hyperliquid states that validators sign with secp256k1 ECDSA.
+    src_doc: "https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027"
+    initiatives:
+      pq-transition:
+        name: "Hyperliquid post-quantum transition: validator signatures"
+        stage: roadmap
+        moves: post-quantum
+        note: >-
+          Announced 2026-12-04 for user and validator signatures together. A technical
+          proposal is expected in Q1 2027; testnet and mainnet are undated, so no target
+          is recorded.
+        src_doc: "https://cointelegraph.com/news/hyperliquid-post-quantum-technical-proposal-q1-2027"
+
 fee_model:
   metering: gas
   fee_market: EIP-1559 with a hard base-fee floor and burned priority fees

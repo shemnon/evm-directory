@@ -488,6 +488,35 @@ pq_tx:
         No address or ACP is assigned.
       src_doc: "https://github.com/ava-labs/libevm/pull/329"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256r1, rsa, bls12-381]
+    note: >-
+      Proposers sign blocks with their staking certificate, which is ECDSA over P-256 or
+      RSA. Validators also hold BLS12-381 keys, used for cross-chain messages.
+    src: "staking/verify.go:CheckSignature, vms/platformvm/signer/proof_of_possession.go:ProofOfPossession"
+    initiatives:
+      mldsa-staking-certs:
+        name: "ML-DSA staking and proposer certificates"
+        stage: proposed
+        note: >-
+          Two open experimental pull requests let peers, then validators, use ML-DSA
+          certificates. The second changes which blocks are valid without gating it
+          behind an upgrade, so it is not a release candidate.
+        src_doc: "https://github.com/ava-labs/avalanchego/pull/6487, https://github.com/ava-labs/avalanchego/pull/6488"
+  network:
+    verdict: classical
+    primitives: [secp256r1, rsa, x25519, ml-kem-768]
+    note: >-
+      TLS 1.3 between staking certificates. The client sets no curve preference and is
+      built with Go 1.26, whose default offers X25519 with ML-KEM-768, so two current
+      nodes already agree on a key that recorded traffic will not give up. That is read
+      from the source and Go's defaults, not from a captured handshake. Peer identity is
+      still classical, which sets the verdict.
+    src: "network/peer/tls_config.go:TLSConfig, network/peer/upgrader.go:connToIDAndCert"
+    src_doc: "https://go.dev/doc/go1.24"
+
 fee_model:
   metering: gas
   fee_market: ACP-176 dynamic fee (target gas excess), NOT mainnet's 1559 update rule

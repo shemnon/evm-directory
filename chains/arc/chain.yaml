@@ -627,6 +627,14 @@ pq_tx:
         expected through EIP-8141 frame transactions once that EIP is final.
       src_doc: "https://docs.arc.io/arc/concepts/post-quantum-security"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      A permissioned validator set signs with Ed25519.
+    src: "crates/types/src/signing.rs:Ed25519"
+
 fee_model:
   metering: gas, denominated in 18-decimal units of the native USDC coin
   fee_market: EIP-1559 formula over an EMA-smoothed gas figure, fixed-point params, contract-governed bounds

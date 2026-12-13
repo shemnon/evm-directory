@@ -865,6 +865,15 @@ pq_tx:
         precompile entry. Transactions stay secp256k1.
       src: "taraxa-evm/core/vm/contracts.go:falcon512"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1, ed25519]
+    note: >-
+      PBFT committee votes are secp256k1 signatures, and the committee is drawn by a VRF
+      over Ed25519's curve.
+    src: "libraries/types/vote/include/vote/pbft_vote.hpp:verifyVrfSortition, libraries/common/include/common/vrf_wrapper.hpp:crypto_vrf_PUBLICKEYBYTES"
+
 fee_model:
   metering: single gas dimension, Constantinople schedule with EIP-1884's three prices
   fee_market: >-

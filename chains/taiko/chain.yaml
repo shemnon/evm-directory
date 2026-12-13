@@ -628,6 +628,18 @@ proofs:
       other row makes the prover's budget this visible to a contract author.
     src: "core/vm/taiko_zk_gas_unzen.go:unzenPrecompileMultipliers, core/vm/taiko_zk_gas.go:FailsafeMultiplier, core/state_processor.go:ErrZkGasLimitExceeded"
 
+crypto_migration:
+  proofs:
+    verdict: classical
+    primitives: [bn254, secp256k1]
+    note: >-
+      Two proofs must pass, and at least one must be a zk proof: either an SGX
+      attestation with RISC Zero or SP1, or both zk systems. The SGX half is a secp256k1
+      signature, and both zk systems are verified on L1 inside a BN254 SNARK. Requiring
+      two removes a single point of failure, but both halves are classical.
+    src: "taiko-mono/packages/protocol/contracts/layer1/verifiers/compose/ZkRequiredVerifier.sol:areVerifiersSufficient, taiko-mono/packages/protocol/contracts/layer1/verifiers/SgxVerifier.sol:ECDSA"
+    src_doc: "https://docs.succinct.xyz/docs/sp1/generating-proofs/proof-types"
+
 fee_model:
   metering: "gas AND zk gas — two independent, simultaneously-enforced dimensions"
   fee_market: "EIP-4396 (from Shasta), floored at 0.01 gwei and CAPPED at 1 gwei"

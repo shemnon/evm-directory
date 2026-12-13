@@ -651,6 +651,70 @@ def pq_initiatives(chains, s):
     return out
 
 
+# --------------------------------------------------------------------------
+# crypto_migration: what the protocol itself rests on, layer by layer
+# --------------------------------------------------------------------------
+
+CM_LAYERS = ["consensus", "proofs", "data", "network", "control"]
+
+
+def _stack_chain(chains, s):
+    """`s` and then its stack ancestors, nearest first."""
+    out, up = [s], chains[s]["lineage"].get("upstream")
+    while up in chains and is_stack(chains[up]) and up not in out:
+        out.append(up)
+        up = chains[up]["lineage"].get("upstream")
+    return out
+
+
+def crypto_layers(chains, s):
+    """A row's effective layers: {layer: (entry, origin)}. Stated beats inherited from a
+    stack ancestor, which beats derived. `origin` is a slug, or "derived"."""
+    out, c = {}, chains[s]
+    cite = lambda d: {x: d[x] for x in ("src", "src_live", "src_doc") if d.get(x)}
+    pr = c.get("proofs") or {}
+    st = pr.get("state_transition") or {}
+    if st.get("verdict") in ("consensus", "fault", "none"):
+        out["proofs"] = (dict(verdict="none", **cite(st), note=(
+            f"The state transition is backed by `{st['verdict']}` (proofs), so nothing "
+            "is accepted on the strength of a proof.")), "derived")
+    blob, _ = eip_status(chains, s, 4844)
+    e, _ = eip_entry(chains, s, 4844)
+    ev = cite(e) if isinstance(e, dict) else {}
+    if blob == "inherited" and len(_stack_chain(chains, s)) == 1:
+        out["data"] = (dict(verdict="classical", primitives=["kzg"], **ev, note=(
+            "The chain accepts blob transactions (EIP-4844), whose KZG commitments rest "
+            "on BLS12-381 pairings.")), "derived")
+    elif blob == "removed" and (pr.get("settlement") or {}).get("verdict") == "self":
+        out["data"] = (dict(verdict="none", **ev, note=(
+            "No blob transactions, and the chain settles to itself: it publishes no data "
+            "behind a commitment.")), "derived")
+    for t in reversed(_stack_chain(chains, s)):
+        for k, v in (chains[t].get("crypto_migration") or {}).items():
+            if k in CM_LAYERS and isinstance(v, dict) and v.get("verdict"):
+                out[k] = (v, t)
+    return out
+
+
+def crypto_initiatives(chains, s):
+    """{(layer, id): (entry, origin)}, inherited from stack ancestors by key."""
+    return {(k, i): (e, t)
+            for t in reversed(_stack_chain(chains, s))
+            for k, v in (chains[t].get("crypto_migration") or {}).items()
+            if k in CM_LAYERS and isinstance(v, dict)
+            for i, e in (v.get("initiatives") or {}).items() if isinstance(e, dict)}
+
+
+def settles_to(chains, s):
+    """The slug of the row this chain settles to, or None if it settles itself or to a
+    layer that has no row. Read from `proofs.settlement`, nearest statement first."""
+    for t in _stack_chain(chains, s):
+        v = ((chains[t].get("proofs") or {}).get("settlement") or {}).get("verdict")
+        if v:
+            return v if v in chains and v != s else None
+    return None
+
+
 def _baseline_set(chains):
     """The raw chains/ethereum/chain.yaml `opcodes.baseline_set.opcodes` map.
 

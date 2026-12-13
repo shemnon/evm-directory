@@ -732,6 +732,15 @@ pq_tx:
         EIP-8141 in the client ahead of any schedule.
       src: "src/Nethermind/Nethermind.Core/TxType.cs:FrameTx, src/Nethermind/Nethermind.TxPool/Filters/NotSupportedTxFilter.cs:IsEip8141Enabled"
 
+crypto_migration:
+  data:
+    verdict: classical
+    primitives: [kzg]
+    note: >-
+      A live blob market, priced differently from Ethereum's. The commitments are the
+      same KZG over BLS12-381.
+    src: "reth_gnosis/src/pool.rs:kzg_settings"
+
 fee_model:
   metering: gas
   fee_market: "EIP-1559, mainnet parameters, base fee COLLECTED not burned"

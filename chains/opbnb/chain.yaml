@@ -161,6 +161,14 @@ block_metrics:
     note: >-
       1s, overriding OP Stack's 2s default.
 
+proofs:
+  settlement:
+    verdict: bnb
+    note: >-
+      opBNB's L1 is BNB Smart Chain. The OP Stack row says Ethereum, and inheriting that
+      here was wrong.
+    src_doc: "https://docs.bnbchain.org/bnb-opbnb/overview/"
+
 fee_model:
   metering: gas
   note: OP Stack model; L1 data fee settles to BNB Smart Chain rather than Ethereum

@@ -961,6 +961,53 @@ pq_tx:
         verify each other's signatures.
       src_doc: "https://github.com/tempoxyz/tempo/pull/9781, https://github.com/tempoxyz/tempo/pull/9866"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [bls12-381, ed25519]
+    note: >-
+      Certificates and the VRF that elects leaders are BLS12-381 threshold signatures
+      from one distributed key. Ed25519 keys identify the validators.
+    src: "crates/consensus/src/alias.rs:bls12381_threshold, crates/consensus/src/validators.rs:ed25519"
+    initiatives:
+      tip-1199:
+        name: "TIP-1199 Validator Config V3"
+        stage: proposed
+        moves: post-quantum
+        to: [ml-dsa-65]
+        note: >-
+          An open draft. ML-DSA-65 certificates replace the threshold signature,
+          distributed key generation is dropped, and a shuffled round-robin replaces the
+          VRF. The last BLS committee finalizes the switch block, so it has to happen
+          while BLS12-381 still holds.
+        src_doc: "https://github.com/tempoxyz/tempo/pull/9857"
+      hybrid-votes:
+        name: "Hybrid BLS12-381 and ML-DSA-65 votes"
+        stage: proposed
+        note: >-
+          An open pull request that adds an ML-DSA-65 signature to each vote and
+          certificate beside the BLS half. Leader election stays on BLS12-381 alone, so
+          the layer's verdict would not change.
+        src_doc: "https://github.com/tempoxyz/tempo/pull/9790"
+  network:
+    verdict: classical
+    primitives: [ed25519, x25519]
+    note: >-
+      Commonware's authenticated p2p: Ed25519 peer identities over an X25519 key
+      exchange.
+    src: "crates/consensus/src/network.rs:lookup"
+    src_doc: "https://github.com/tempoxyz/tempo/pull/9857"
+    initiatives:
+      sake-v2:
+        name: "SAKE V2 handshake (TIP-1199)"
+        stage: proposed
+        moves: post-quantum
+        to: [ml-kem-768, ml-dsa-65]
+        note: >-
+          ML-KEM-768 key exchange authenticated with ML-DSA-65. Nodes rehearse it for an
+          epoch before the consensus switch and refuse the old handshake an epoch after.
+        src_doc: "https://github.com/tempoxyz/tempo/pull/9857"
+
 fee_model:
   metering: gas, priced in attodollars, settled in a 6-decimal TIP-20 token
   fee_market: EIP-1559 formula, fixed 10M target, elasticity 1, hard-clamped

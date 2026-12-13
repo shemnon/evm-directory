@@ -381,6 +381,27 @@ block_metrics:
       step, not a target for the whole round, so the measured interval sits above it
       whenever voting takes real time.
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      CometBFT with Ed25519 as the only validator key type the chain's live parameters
+      admit.
+    src_live: "CometBFT /consensus_params @ 111600634 -> validator.pub_key_types [ed25519]"
+    initiatives:
+      v1-9-mldsa-rotation:
+        name: "v1.9 validator key rotation to ML-DSA-65"
+        stage: development
+        to: [ml-dsa-65]
+        note: >-
+          Merged 2026-12-09 with the upgrade to Cosmos SDK v0.55. A validator could
+          rotate its consensus key to ML-DSA-65, but the same change leaves
+          `pub_key_types` at Ed25519, because relayers and counterparties on older
+          CometBFT reject the new keys. The upgrade height is unset. The layer moves
+          only when every validator has rotated.
+        src_doc: "https://github.com/crypto-org-chain/cronos/pull/2263"
+
 fee_model:
   metering: gas
   fee_market: "x/feemarket — an EIP-1559 base fee held in governance-settable module parameters"

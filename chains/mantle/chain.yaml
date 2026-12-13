@@ -570,6 +570,20 @@ block_metrics:
     note: >-
       2s, inherited from OP Stack's `l2BlockTime`.
 
+crypto_migration:
+  control:
+    initiatives:
+      upgrade-multisig:
+        name: "Post-quantum upgrade multisig"
+        stage: roadmap
+        moves: post-quantum
+        note: >-
+          Reported 2026-12-03. The multisig that authorizes contract upgrades moves
+          first, in four stages, and the last accepts only post-quantum signers. ML-DSA,
+          SLH-DSA and FN-DSA verification were tried on Sepolia; none is chosen and no
+          stage is dated.
+        src_doc: "https://www.tokenpost.com/news/technology/67976"
+
 fee_model:
   metering: gas
   fee_market: "EIP-1559 from Arsia only; a sequencer-set constant base fee before it"

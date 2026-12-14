@@ -635,6 +635,20 @@ pq_tx:
         automated fetches, so the dates here are from press coverage of it.
       src_doc: "https://hedera.com/blog/roadmap-to-post-quantum-cryptography-on-hedera/, https://www.kucoin.com/news/flash/hedera-releases-post-quantum-cryptography-roadmap-plans-to-launch-ml-dsa-87-keys-on-testnet-by-q1-2027"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [rsa]
+    note: >-
+      Nodes sign state with RSA (SHA-384).
+    src: "platform-sdk/consensus-state/src/main/java/org/hiero/consensus/state/signing/DefaultStateSignatureCollector.java:RSA"
+  network:
+    verdict: classical
+    primitives: [secp384r1]
+    note: >-
+      Gossip runs over TLS 1.2 with one permitted suite, ECDHE-ECDSA with AES-256-GCM.
+    src: "platform-sdk/base-crypto/src/main/java/org/hiero/base/crypto/CryptoConstants.java:TLS_SUITE"
+
 fee_model:
   severity: high
   note: >-

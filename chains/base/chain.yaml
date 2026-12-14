@@ -506,6 +506,45 @@ pq_tx:
         coming weeks, so it does not say whether EIP-8130 is the vehicle.
       src_doc: "https://www.base.org/blog/post-quantum-roadmap"
 
+crypto_migration:
+  consensus:
+    initiatives:
+      pq-roadmap-2027:
+        name: "Base post-quantum roadmap: signing operations and consensus"
+        stage: roadmap
+        target: "2027-H1"
+        note: >-
+          The second phase of the plan published 2026-12-04 covers signing operations,
+          bridge verification, peer-to-peer networking and consensus. No scheme is
+          named; a specification is promised.
+        src_doc: "https://www.base.org/blog/post-quantum-roadmap"
+  proofs:
+    verdict: classical
+    primitives: [bn254]
+    note: >-
+      Base says it uses BN254 late in its proof pipeline, and that it runs more than one
+      proof system, so a flaw in one does not compromise the chain by itself. None of
+      them is described as post-quantum.
+    src_doc: "https://www.briefs.co/news/protocols-migrate-and-patch-after-bn254-warning-some-network/"
+    initiatives:
+      pq-roadmap-2027:
+        name: "Base post-quantum roadmap: proving and settlement"
+        stage: roadmap
+        target: "2027-H1"
+        note: >-
+          Part of the same phase, which lists the proving and settlement layers. No
+          proof system is named.
+        src_doc: "https://www.base.org/blog/post-quantum-roadmap"
+  network:
+    initiatives:
+      pq-roadmap-2027:
+        name: "Base post-quantum roadmap: networking"
+        stage: roadmap
+        target: "2027-H1"
+        note: >-
+          Part of the same phase. The post names the layer and no mechanism.
+        src_doc: "https://www.base.org/blog/post-quantum-roadmap"
+
 fee_model:
   metering: gas
   note: >-

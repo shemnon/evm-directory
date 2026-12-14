@@ -966,6 +966,21 @@ proofs:
     note: "settles itself; no external contract accepts or rejects its state transition"
     src: "src/node/evm/config.rs:BERACHAIN_BLOCK_TIME_SECONDS, beacon-kit/consensus/cometbft/service/prepare_proposal.go:PrepareProposalResponse, beacon-kit/beacon/validator/block_builder.go:retrieveExecutionPayload, src/engine/builder.rs:default_berachain_payload, beacon-kit/beacon/blockchain/process_proposal.go:verifyStateRoot, beacon-kit/execution/engine/engine.go:ErrInvalidPayloadStatus, beacon-kit/consensus/cometbft/service/process_proposal.go:PROCESS_PROPOSAL_STATUS_REJECT, beacon-kit/testing/simulated/malicious_proposer_test.go:TestProcessProposal_BadBlock_IsRejected"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [bls12-381]
+    note: >-
+      CometBFT with BLS12-381 validator keys in place of its usual Ed25519.
+    src: "beacon-kit/consensus/cometbft/service/service.go:CometBLSType"
+  data:
+    verdict: classical
+    primitives: [kzg]
+    note: >-
+      A live blob market, with a smaller schedule than Ethereum's. Sidecars carry KZG
+      commitments and proofs.
+    src: "beacon-kit/da/types/sidecar.go:KzgCommitment"
+
 fee_model:
   metering: gas
   fee_market: "EIP-1559 with a per-fork base-fee floor and a 6x slower change denominator"

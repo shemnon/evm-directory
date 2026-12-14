@@ -776,6 +776,33 @@ pq_tx:
         piece.
       src_doc: "https://blog.kaia.io/how-kaia-becomes-post-quantum-ready-by-q1-2027/"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1, bls12-381]
+    note: >-
+      Istanbul BFT validators seal blocks with secp256k1. The block randomness is a
+      separate BLS12-381 signature by the proposer.
+    src: "consensus/istanbul/utils.go:GetSignatureAddress, consensus/istanbul/backend/randao.go:VerifySignature"
+    initiatives:
+      pq-consensus:
+        name: "Post-quantum block seals and RANDAO"
+        stage: roadmap
+        moves: post-quantum
+        target: "2027"
+        note: >-
+          Published 2026-12-10. Covers the secp256k1 seals and the BLS12-381 randomness,
+          to be specified by the end of Q1 2027. The plan names ML-DSA and SLH-DSA with
+          no parameter sets.
+        src_doc: "https://blog.kaia.io/how-kaia-becomes-post-quantum-ready-by-q1-2027/"
+  data:
+    verdict: classical
+    primitives: [kzg]
+    note: >-
+      Blob transactions are accepted from the Osaka fork, with KZG commitments and
+      proofs in the sidecar.
+    src: "blockchain/types/tx_internal_data_ethereum_blob.go:NewBlobTxSidecar"
+
 fee_model:
   metering: "gas AND computation cost (two independent meters, both enforced)"
   fee_market: "KIP-71 bounded dynamic base fee from Magma; a FIXED governance price before it"

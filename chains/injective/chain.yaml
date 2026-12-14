@@ -1004,6 +1004,15 @@ pq_tx:
       post-quantum key type is a new case and a chain upgrade. EVM transactions on the same chain (MsgEthereumTx) stay fixed secp256k1, so this verdict is the Cosmos-side format's.
     src: "injective-chain/app/ante/ante.go:DefaultSigVerificationGasConsumer"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      CometBFT with Ed25519 as the only validator key type the chain's live parameters
+      admit.
+    src_live: "CometBFT /consensus_params @ 195789056 -> validator.pub_key_types [ed25519]"
+
 fee_model:
   metering: EVM gas, converted to Cosmos gas for block accounting
   fee_market: "none in consensus; an optional node-local mempool floor (Osmosis Mempool1559), disabled by default"

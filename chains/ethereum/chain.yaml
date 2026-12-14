@@ -759,6 +759,45 @@ pq_tx:
         address collides with EIP-8355's ML-DSA-87.
       src_doc: "https://github.com/ethereum/EIPs/pull/12812"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [bls12-381]
+    note: >-
+      Validators sign blocks, attestations and RANDAO reveals with BLS12-381,
+      aggregated. The client pinned here checks the sync committee's aggregate in its
+      light client.
+    src: "beacon/types/committee.go:SerializedSyncCommitteeSize"
+    initiatives:
+      eip-8483:
+        name: "EIP-8483 Post-Quantum Material Registration"
+        stage: slated
+        note: >-
+          Scheduled for Inclusion in Hegotá. The execution address behind a validator
+          commits hash-based key material through a system contract, so the new key is
+          announced by a channel that does not rest on BLS. It registers keys and
+          replaces no signature, so it moves nothing alone.
+        src_doc: "https://eips.ethereum.org/EIPS/eip-8483, https://eips.ethereum.org/EIPS/eip-8081"
+      eip-8530:
+        name: "EIP-8530 Post-Quantum Consensus Signatures"
+        stage: proposed
+        moves: post-quantum
+        to: [xmss, stark]
+        note: >-
+          Draft of 2026-12-03. XMSS replaces BLS at one fork, STARK proofs replace
+          aggregate signatures, and RANDAO reveals become Merkle openings. Validators
+          that did not register through EIP-8483 are exited. It is not listed for any
+          upgrade.
+        src_doc: "https://eips.ethereum.org/EIPS/eip-8530"
+  network:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      Execution-layer RLPx: secp256k1 node identities and an ECIES handshake over the
+      same curve. The consensus layer runs its own libp2p network, outside the client
+      pinned here.
+    src: "p2p/rlpx/rlpx.go:runRecipient"
+
 fee_model:
   metering: gas
   fee_market: EIP-1559 (base fee burned + priority tip)

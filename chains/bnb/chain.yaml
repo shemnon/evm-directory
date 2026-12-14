@@ -500,6 +500,40 @@ pq_tx:
         the address, and could later require the new key. It names no dates.
       src_doc: "https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP-713.md"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1, bls12-381]
+    note: >-
+      Validators seal blocks with secp256k1 and vote for fast finality with aggregated
+      BLS12-381. Forging the seals or the votes is enough to attack the layer.
+    src: "consensus/parlia/parlia.go:ecrecover, consensus/parlia/parlia.go:verifyVoteAttestation"
+    initiatives:
+      bep-713:
+        name: "BEP-713 phases 2 and 3"
+        stage: roadmap
+        note: >-
+          The roadmap puts validator vote keys in phase 2 and vote aggregation in phase
+          3, marked "start when research-ready" because no aggregate signature yet fits
+          a 0.45 s block. It names no scheme and no date.
+        src_doc: "https://github.com/bnb-chain/BEPs/pull/713"
+  network:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      RLPx: secp256k1 node identities and an ECIES handshake over the same curve.
+    src: "p2p/rlpx/rlpx.go:runRecipient"
+    initiatives:
+      bep-708:
+        name: "BEP-708 Post-Quantum Hybrid Key Exchange for the BSC P2P Transport"
+        stage: proposed
+        note: >-
+          An open pull request. RLPx v5 would agree session keys with X25519 and
+          ML-KEM-768 together, with no hard fork. Peers would still authenticate with
+          secp256k1, so recorded traffic is protected and the layer's verdict does not
+          change.
+        src_doc: "https://github.com/bnb-chain/BEPs/pull/708"
+
 fee_model:
   metering: gas
   fee_market: EIP-1559 (London active at block 31302048)

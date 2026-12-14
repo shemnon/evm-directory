@@ -1034,6 +1034,34 @@ pq_tx:
         by 2029. No CIP carries it yet.
       src_doc: "https://crypto.news/conflux-post-quantum-cryptography-migration-roadmap/"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [bls12-381, secp256k1]
+    note: >-
+      The proof of work is Keccak plus modular arithmetic over a 20-bit prime, with no
+      public-key cryptography, and would be `none` by itself. Finality is the weaker
+      link: proof-of-stake validators vote with BLS12-381 keys and are elected by a VRF
+      over secp256k1.
+    src: "crates/pos/types/types/src/validator_config.rs:ConsensusVRFPublicKey, crates/pos/crypto/crypto/src/ec_vrf.rs:SECP256K1_SHA256_TAI, crates/cfxcore/pow/src/shared.rs:POW_MOD"
+    initiatives:
+      pq-roadmap:
+        name: "Conflux post-quantum roadmap: proof-of-stake keys"
+        stage: roadmap
+        moves: post-quantum
+        target: "2028"
+        note: >-
+          Announced 2026-12-09. Validator vote signatures change first, then STARKs may
+          compress the finality certificates. The scheme is open: a testnet compares
+          ML-DSA-44, Falcon-512 and SLH-DSA-SHA2-128s.
+        src_doc: "https://crypto.news/conflux-post-quantum-cryptography-migration-roadmap/"
+  network:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      The session handshake encrypts to secp256k1 node identities with ECIES.
+    src: "crates/network/src/handshake.rs:ecies"
+
 fee_model:
   metering: gas
   fee_market: "CIP-1559 with two independent per-space base fees, per-DAG-block updates driven by packed gas LIMITS, a 20 gwei eSpace floor, and a DAO-adjustable burn share"

@@ -703,6 +703,33 @@ pq_tx:
         (probed 2026-12-12).
       src_doc: "https://forum.monad.xyz/t/mip-27-ml-dsa-verification-precompiles/677, https://github.com/monad-xyz/MIPs/pull/132"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [bls12-381, secp256k1]
+    note: >-
+      Validators vote with aggregated BLS12-381 and sign consensus messages with
+      secp256k1.
+    src: "monad-node-config/src/lib.rs:SignatureCollectionType"
+    initiatives:
+      pq-consensus:
+        name: "Post-quantum consensus"
+        stage: roadmap
+        moves: post-quantum
+        target: "2027-H1"
+        note: >-
+          Announced 2026-12-09. Signature certificates would give way to a voting design
+          built for post-quantum cryptography, with finality near 200 ms in simulation.
+          No signature scheme and no specification is published.
+        src_doc: "https://monad.xyz/blog/pqai-readiness-q1-2027"
+  network:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      monad-wireauth's handshake uses secp256k1 for both the static and the ephemeral
+      keys.
+    src: "monad-wireauth/src/protocol/handshake.rs:remote_ephemeral"
+
 fee_model:
   metering: gas
   fee_market: "Monad TFM — adaptive exponential base fee, 80% target, damped by trend/moment"

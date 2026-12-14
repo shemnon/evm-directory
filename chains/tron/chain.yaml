@@ -443,6 +443,15 @@ pq_tx:
         java-tron release tag up to GreatVoyage-v4.8.2.4 contains it.
       src_doc: "https://github.com/tronprotocol/tips/issues/899, https://github.com/tronprotocol/java-tron/pull/7149"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      The 27 Super Representatives each sign their blocks with one recoverable secp256k1
+      signature.
+    src: "chainbase/src/main/java/org/tron/core/capsule/BlockCapsule.java:validateSignature"
+
 fee_model:
   metering: energy + bandwidth (dual resource), NOT gas
   fee_market: none

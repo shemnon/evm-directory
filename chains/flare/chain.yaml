@@ -654,6 +654,18 @@ block_metrics:
       ~1.8s nominal; the observed 1,088 ms is well under it because Flare's cadence
       tightened without the documented figure following.
 
+crypto_migration:
+  network:
+    verdict: classical
+    primitives: [secp256r1, rsa, x25519, ml-kem-768]
+    note: >-
+      The same TLS 1.3 transport as Avalanche, in a client also built with Go 1.26: the
+      default key exchange is X25519 with ML-KEM-768, and peer identity is a classical
+      staking certificate. Read from the source and Go's defaults, not from a captured
+      handshake.
+    src: "avalanchego/network/peer/tls_config.go:TLSConfig"
+    src_doc: "https://go.dev/doc/go1.24"
+
 fee_model:
   metering: gas
   fee_market: ACP-176 dynamic fee (coreth), with a Flare-specific per-call override

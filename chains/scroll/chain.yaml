@@ -654,6 +654,20 @@ proofs:
     src: "core/vm/contracts.go:errModexpUnsupportedInput, core/vm/contracts.go:PrecompiledContractsGalileo"
     src_live: "eth_call @ 34765788 -> 0x05 with 64-byte base and modulus returns 3^3 mod 10 = 7 as 64 bytes"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      One sequencer signs each block with secp256k1. Nodes read its address from L1.
+    src: "consensus/system_contract/consensus.go:Ecrecover"
+  proofs:
+    verdict: classical
+    primitives: [bn254]
+    note: >-
+      Batch proofs are compressed into a BN254 proof that Ethereum can verify.
+    src_doc: "https://www.briefs.co/news/protocols-migrate-and-patch-after-bn254-warning-some-network/"
+
 fee_model:
   metering: gas
   fee_market: "EIP-1559 on L2, with baseFeeOverhead/baseFeeScalar read from a predeploy's storage"

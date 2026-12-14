@@ -632,6 +632,38 @@ pq_tx:
         No RSKIP, address or scheme has been chosen.
       src_doc: "https://rootstock.io/blog/rootstock-roadmap-quantum-computing-era/, https://www.rootstocklabs.com/blog/bitcoin-and-rootstock-addressing-the-quantum-concern/"
 
+crypto_migration:
+  consensus:
+    verdict: none
+    note: >-
+      Merge-mined proof of work: a block is valid when a Bitcoin header that commits to
+      it has a double SHA-256 hash below the target. No key signs a block. Before block
+      729000 a block could instead carry a signature from one of two fixed secp256k1
+      keys; RSKIP98 ended that. The bridge is a separate question, under control keys.
+    src: "rskj-core/src/main/java/co/rsk/validators/ProofOfWorkRule.java:isFallbackMiningPossible, rskj-core/src/main/resources/reference.conf:rskip98, rskj-core/src/main/resources/config/main.conf:orchid"
+  network:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      RLPx: secp256k1 node identities and an ECIES handshake over the same curve.
+    src: "rskj-core/src/main/java/org/ethereum/net/rlpx/EncryptionHandshake.java:ECIESCoder"
+  control:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      The PowPeg federation signs Bitcoin withdrawals with secp256k1 keys, so the
+      bridged bitcoin rests on them and on Bitcoin's own signatures. Mining does not
+      protect it.
+    src_doc: "https://dev.rootstock.io/concepts/powpeg/"
+    initiatives:
+      powpeg:
+        name: "Rootstock post-quantum roadmap: PowPeg"
+        stage: roadmap
+        note: >-
+          Lists how the PowPeg could adapt as one of three areas of work and says it
+          must stay aligned with Bitcoin. No scheme is named for it.
+        src_doc: "https://rootstock.io/blog/rootstock-roadmap-quantum-computing-era/"
+
 fee_model:
   metering: gas
   fee_market: >-

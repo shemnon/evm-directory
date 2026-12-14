@@ -1537,3 +1537,46 @@
     There, the limit is the sequencer's node-configured validation gas cap, since no
     post-quantum precompile exists. Arc (SLH-DSA) and Taraxa (Falcon-512) can verify a
     post-quantum signature in a contract, but not authorize a transaction with one.
+
+- id: no-layer-post-quantum
+  title: No protocol layer recorded here is post-quantum yet
+  axis: crypto-migration
+  rank: 37
+  lede: >-
+    Every consensus layer recorded here falls to one break of a classical scheme, except
+    Rootstock's, which is hash-based proof of work. No layer on any row is post-quantum or
+    hybrid on mainnet. The nearest thing running today is a TLS default.
+  chains:
+    rootstock: >-
+      Merge-mined double SHA-256, with no key signing a block. The bridge is the opposite
+      case: a federation's secp256k1 keys hold the bitcoin.
+    avalanche-c: >-
+      Go's TLS defaults already pair X25519 with ML-KEM-768 between nodes, so recorded
+      traffic is protected. Peers still identify themselves with classical certificates.
+    flare: >-
+      The same transport and the same default as Avalanche.
+    conflux: >-
+      Its proof of work uses no public-key cryptography, but validators holding BLS12-381
+      keys finalize the blocks.
+    zksync-era: >-
+      Proofs are hash-based until Ethereum checks them inside a BN254 SNARK, so the layer
+      is classical. A planned second proof, required beside the first, would make it hybrid.
+    tempo: >-
+      An open proposal drops BLS from consensus altogether for ML-DSA-65. Ethereum's
+      EIP-8530 draft is the only other one recorded that removes it and names a scheme.
+  body: >-
+    A verdict on this axis is the weakest link, so adding a post-quantum scheme changes
+    nothing while a classical one still suffices by itself. That is why Avalanche's
+    protected key exchange and Tempo's hybrid-vote pull request both leave their layers
+    `classical`, and why Cronos, which has merged support for ML-DSA-65 validator keys, has
+    not moved: its live parameters admit only Ed25519.
+
+
+    **The rollups have two problems.** They settle to a chain whose consensus is
+    classical, which they cannot fix, and every proof layer recorded here is checked inside
+    a BN254 SNARK, which they can. The Ethereum Foundation said on 2026-12-06 to treat BN254 as
+    insecure even without a quantum computer, so that half is not waiting on one.
+
+
+    **Control keys are the blank column.** Only Rootstock's are recorded, and only Rootstock
+    and Mantle have a plan listed. An empty cell there means nobody has established it.

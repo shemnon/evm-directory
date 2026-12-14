@@ -373,6 +373,21 @@ pq_tx:
         address on mainnet or Amoy (probed 2026-12-12).
       src_doc: "https://github.com/0xPolygon/bor/pull/2516, https://panews.io/articles/01a23e78-51e2-7281-92ed-9231cd13c182"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      Bor producers seal blocks with secp256k1. Finality comes from Heimdall validators,
+      whose keys are in a separate client not pinned here.
+    src: "consensus/bor/bor.go:ecrecover"
+  network:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      RLPx: secp256k1 node identities and an ECIES handshake over the same curve.
+    src: "p2p/rlpx/rlpx.go:runRecipient"
+
 fee_model:
   metering: gas
   fee_market: EIP-1559 (London at block 23850000), with a configurable burn contract

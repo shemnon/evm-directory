@@ -41,6 +41,7 @@ AXES = [
     ("block-metrics",    "Block metrics",      "How much fits in a block and how often one arrives — what the code sets, what the network ran, and the throughput that follows."),
     ("proofs",           "Proofs",             "What can be proven about this chain, and to whom: how its state transition is proven, and whether it can prove a slot to a caller."),
     ("pq-tx",            "Post-quantum transactions", "Whether a post-quantum key can hold and move an account: the transaction format, how an address takes a new key, whether the old key can be retired, and everything presented as post-quantum, at any stage."),
+    ("crypto-migration", "Crypto migration",   "Which public-key cryptography the protocol itself rests on, layer by layer — consensus, proofs, data, network and control keys — and what is replacing it."),
 ]
 AXIS_TITLE = {k: t for k, t, _ in AXES}
 
@@ -172,6 +173,7 @@ PROOF_VERDICT = {
     "self":          "settles itself; no external layer accepts or rejects it",
     "own-l1":        "a separate settlement chain belonging to the same protocol",
     "ethereum":      "Ethereum L1",
+    "bnb":           "BNB Smart Chain",
     "celestia":      "Celestia",
     "bitcoin":       "Bitcoin",
     "binding":       "a limit of the proving system reaches EVM semantics today",
@@ -243,6 +245,41 @@ def pq_moves(e):
     m = e.get("moves") or {}
     return ", ".join(f'{esc(PQ_TX_TITLE.get(k, k))} → <code>{esc(v)}</code>'
                      for k, v in m.items())
+
+
+# The crypto_migration axis: the same question as pq_tx, asked of everything that is not
+# an account. The columns run from what forges a block to what overrides the protocol.
+CM_LAYERS = [
+    ("consensus", "Consensus",
+     "Validator votes, block signatures, finality certificates and randomness beacons."),
+    ("proofs",    "Proofs",
+     "What the settlement contract verifies to accept a state transition."),
+    ("data",      "Data",
+     "Commitments to published data, such as KZG blob commitments."),
+    ("network",   "Network",
+     "The p2p handshake and peer identity. Recorded traffic can be read later."),
+    ("control",   "Control keys",
+     "Keys outside the protocol that can override it: bridge signers, upgrade multisigs, sequencer keys."),
+]
+CM_TITLE = {k: t for k, t, _ in CM_LAYERS}
+
+CM_VERDICT = {
+    "classical":    "one break of a discrete-log, factoring or pairing assumption is enough",
+    "hybrid":       "a classical and a post-quantum scheme are both required, so both must break",
+    "post-quantum": "rests only on hashes, lattices or another assumption with no known quantum break",
+    "none":         "the layer uses no public-key cryptography, or the chain has no such layer",
+}
+
+
+def cm_prims(ps):
+    return " ".join(f"<code>{esc(p)}</code>" for p in ps or [])
+
+
+def cm_moves(e):
+    """What an initiative would leave the layer resting on, and by when."""
+    to = cm_prims(e.get("to"))
+    mv = f'<code>{esc(e["moves"])}</code>' if e.get("moves") else ""
+    return ": ".join(x for x in (mv, to) if x)
 
 
 def fmt_bytes(n):
@@ -1419,6 +1456,56 @@ def page_chain(chains, slug):
                      'it is.</p>')
             B.append(table(["Initiative", "Kind", "Stage", "What it is"], rows,
                            row_attrs=ids))
+
+    # --- crypto migration --------------------------------------------------
+    cm = model.crypto_layers(chains, slug)
+    cmi = model.crypto_initiatives(chains, slug)
+    if cm or cmi:
+        B.append(h2(f'Crypto migration <span class="pill">{len(cm)}</span>',
+                    "crypto-migration"))
+        B.append('<p class="legend">What the protocol itself rests on, by layer. '
+                 'Accounts are <a href="#pq-tx">above</a>.</p>')
+
+        def origin(o):
+            if o == slug:
+                return ""
+            if o == "derived":
+                return (' <span class="s-inherited" title="computed from this chain\'s '
+                        'proofs and EIP-4844 facts, never stored">derived</span>')
+            return (f' <span class="s-inherited" title="inherited">from '
+                    f'<a href="{esc(o)}.html">{esc(short(o))}</a></span>')
+        rows, ids = [], []
+        for k, t, tip in CM_LAYERS:
+            if k not in cm: continue
+            d, o = cm[k]
+            ids.append(f' id="{esc(anchor_id("crypto-migration", k))}"')
+            via = model.settles_to(chains, slug) if k == "consensus" else None
+            rows.append([
+                f'<span title="{esc(tip)}">{esc(t)}</span>',
+                f'<span class="pill" title="{esc(CM_VERDICT.get(d["verdict"], ""))}">'
+                f'{esc(d["verdict"])}</span>' + origin(o)
+                + (f' <span class="s-inherited">via <a href="{esc(via)}.html">'
+                   f'{esc(short(via))}</a></span>' if via else ""),
+                cm_prims(d.get("primitives")) or "&mdash;",
+                f'<div class="wrap">{markdown(flat(d.get("note")))}'
+                f'{provenance(d, on_chain=True)}</div>'])
+        if rows:
+            B.append(table(["Layer", "Verdict", "Rests on", "What that means here"], rows,
+                           row_attrs=ids))
+        rows, ids = [], []
+        for (k, i), (e, o) in sorted(cmi.items(), key=lambda kv: (
+                PQ_STAGE_RANK.get(kv[1][0].get("stage"), 99), kv[0])):
+            ids.append(f' id="{esc(anchor_id("crypto-migration", k + "-" + i))}"')
+            mv = cm_moves(e)
+            rows.append([
+                esc(e.get("name", i)) + origin(o), esc(CM_TITLE.get(k, k)),
+                pq_stage_pill(e.get("stage", "")), esc(e.get("target") or "—"),
+                f'<div class="wrap">{markdown(flat(e.get("note")))}'
+                + (f'<p class="legend">Would move to: {mv}</p>' if mv else "")
+                + f'{provenance(e, on_chain=True)}</div>'])
+        if rows:
+            B.append(table(["Initiative", "Layer", "Stage", "Project's target",
+                            "What it is"], rows, row_attrs=ids))
 
     # --- fee model & header fields ---------------------------------------
     fm = c.get("fee_model") or {}
@@ -2818,6 +2905,87 @@ def page_pq_tx(chains):
                   "\n".join(x for x in B if x), wide=True, chains=chains)
 
 
+def page_crypto_migration(chains):
+    """The pq_tx question asked of everything that is not an account. The verdict is the
+    weakest link, so a layer with a post-quantum scheme beside a classical one that still
+    suffices alone reads `classical`. `&mdash;` is frequent and deliberate: an absent layer
+    means nobody has established it, which for control keys is the usual answer."""
+    slugs = order(chains)
+    data = {s: model.crypto_layers(chains, s) for s in slugs}
+    inits = {s: model.crypto_initiatives(chains, s) for s in slugs}
+
+    def cell(s, key):
+        d, _ = data[s].get(key, (None, s))
+        todo = sorted((PQ_STAGE_RANK.get(e.get("stage"), 99), i, e)
+                      for (k, i), (e, _) in inits[s].items()
+                      if k == key and e.get("moves")
+                      and e.get("stage") not in ("mainnet", "declined"))
+        if d:
+            v = d["verdict"]
+            tip = f'{CM_VERDICT.get(v, "")}\n\n{flat(d.get("note"))}'
+            inner = f'<span class="pill" title="{esc(tip)[:600]}">{esc(v)}</span>'
+            if d.get("primitives"):
+                inner += f' <span class="s-inherited">{esc(", ".join(d["primitives"]))}</span>'
+        else:
+            inner = '<span class="s-inherited" title="not established">&mdash;</span>'
+        via = model.settles_to(chains, s) if key == "consensus" else None
+        if via:
+            inner += (f' <span class="s-inherited" title="settles to {esc(short(via))}, and '
+                      f'inherits its risk">via {esc(short(via))}</span>')
+        if todo:
+            _, i, e = todo[0]
+            inner += (f' <span class="s-inherited" title="{esc(e.get("name", i))} '
+                      f'({esc(e["stage"])}): {esc(PQ_STAGE_TIP.get(e["stage"], ""))}">→ '
+                      f'{esc(e["moves"])} · {esc(e["stage"])}</span>')
+        if not d:
+            # No layer row exists on the chain page to land on; link the plan instead.
+            return (cell_link(s, "crypto-migration", f"{key}-{todo[0][1]}", inner)
+                    if todo else inner)
+        return cell_link(s, "crypto-migration", key, inner)
+
+    B = [h2(f'The protocol <span class="pill">{len(CM_LAYERS)} layers</span>', "layers"),
+         '<p class="legend">What each layer rests on today, with <b>→ verdict · stage</b> '
+         'where something not yet live would change it. A verdict is the weakest link: '
+         '<code>hybrid</code> means both schemes must break. <code>none</code> means no '
+         'public-key cryptography is used, or there is no such layer. Accounts are on '
+         'the <a href="pq-tx.html">post-quantum transactions</a> axis.</p>',
+         filter_box("crypto-migration-grid", uniform="hide chains that match mainnet exactly"),
+         chain_grid(chains, slugs, CM_LAYERS, cell, "crypto-migration-grid")]
+
+    layer_rank = {k: n for n, (k, _, _) in enumerate(CM_LAYERS)}
+    rows = sorted(((PQ_STAGE_RANK.get(e.get("stage"), 99), slugs.index(s),
+                    layer_rank[k], i, k, s, e)
+                   for s in slugs for (k, i), (e, o) in inits[s].items() if o == s),
+                  key=lambda r: r[:4])
+    if rows:
+        B.append(h2(f'What is replacing it <span class="pill">{len(rows)}</span>',
+                    "initiatives"))
+        B.append('<p class="legend">Sorted by how close each is to running on mainnet. '
+                 'The target is the date the project published, never an estimate made '
+                 'here.</p>')
+        B.append(table(
+            ["Stage", "Chain", "Layer", "Initiative", "Would move to", "Project's target"],
+            [[pq_stage_pill(e.get("stage", "")),
+              f'<a href="../chains/{esc(s)}.html">{esc(short(s))}</a>',
+              esc(CM_TITLE[k]),
+              f'<a href="../chains/{esc(s)}.html#'
+              f'{esc(anchor_id("crypto-migration", k + "-" + i))}">{esc(e.get("name", i))}</a>',
+              cm_moves(e) or "&mdash;", esc(e.get("target") or "—")]
+             for _, _, _, i, k, s, e in rows], tid="crypto-migration-initiatives"))
+
+    B.append(
+        '<p class="legend">A wrapped proof takes the wrapper\'s verdict: a hash-based proof '
+        'that Ethereum checks inside a pairing-based one is <code>classical</code>. '
+        '<b>via</b> marks a chain that settles to another row and inherits its risk. Proof '
+        'of work over a hash is <code>none</code>. A <code>&mdash;</code> means the layer '
+        'is not established, not that it is safe; control keys are often undisclosed.</p>')
+    B.append(axis_notes(chains, "crypto-migration"))
+    return layout("axes/crypto-migration.html", "Crypto migration",
+                  "Which public-key cryptography each protocol rests on, layer by layer, "
+                  "and what is replacing it.",
+                  "\n".join(x for x in B if x), wide=True, chains=chains)
+
+
 def registry(chains):
     """Every output page, with the input files it actually reads.
 
@@ -2835,6 +3003,7 @@ def registry(chains):
                "ordering": page_ordering, "p2p": page_p2p,
                "block-metrics": page_block_metrics,
                "proofs": page_proofs, "pq-tx": page_pq_tx,
+               "crypto-migration": page_crypto_migration,
                "cryptography": page_cryptography, "opcodes": page_opcodes,
                "system-contracts": page_system_contracts, "fees-envelope": page_fees,
                "lineage": page_lineage}

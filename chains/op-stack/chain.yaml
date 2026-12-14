@@ -508,6 +508,22 @@ proofs:
       into the EVM rules, at a mainnet address, detectable by no address enumeration.
     src: "op-geth/params/protocol_params.go:189-197"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      The sequencer signs each unsafe block it gossips with one secp256k1 key. Once its
+      batch is on L1, a block is derived from Ethereum and needs no L2 signature.
+    src: "optimism/op-service/signer/block_auth.go:SigToPub"
+  network:
+    verdict: classical
+    primitives: [secp256k1, x25519]
+    note: >-
+      op-node's libp2p network: secp256k1 peer identities, with X25519 in the Noise
+      handshake.
+    src: "optimism/op-node/p2p/host.go:NoiseC"
+
 fee_model:
   metering: gas
   fee_market: EIP-1559 on L2 base fee

@@ -20,7 +20,7 @@ Exit 1 on any drift. Run after `tools/clone.sh`.
 chain.yaml alone. That is what CI runs, because the clones are 6.1 GiB; it is a
 weaker gate by definition, and says so in its output. See SITE.md.
 """
-import argparse, json, pathlib, re, subprocess, sys, yaml
+import argparse, datetime, json, pathlib, re, subprocess, sys, yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -1097,7 +1097,7 @@ def ex_txtypes(slug, chain=None):
 
 PROV_SECTIONS = ["precompiles", "tx_types", "system_contracts", "eips",
                  "non_evm_transactions", "system_transactions", "p2p", "proofs",
-                 "block_metrics", "pq_tx"]
+                 "block_metrics", "pq_tx", "crypto_migration"]
 
 
 def _asserts_nothing(sec, v):
@@ -1137,6 +1137,10 @@ def provenance(c):
         if sec == "pq_tx":     # initiatives nest one level down, each its own fact
             vals = [v for k, v in d.items() if k != "initiatives"] + list(
                 (d.get("initiatives") or {}).values())
+        if sec == "crypto_migration":   # initiatives nest under each layer
+            vals = [v for v in vals if isinstance(v, dict) and "verdict" in v] + [
+                i for v in vals if isinstance(v, dict)
+                for i in (v.get("initiatives") or {}).values()]
         for v in vals:
             if not isinstance(v, dict): continue
             for k in ("src", "src_live", "src_doc"):
@@ -1554,7 +1558,8 @@ def check_prevrandao(c):
 PROOF_VOCAB = {
     "state_transition":   {"validity", "fault", "consensus", "none"},
     "proving_live":       {"live", "permissioned", "staged", "halted", "n/a"},
-    "settlement":         {"self", "own-l1", "ethereum", "celestia", "bitcoin", "none"},
+    "settlement":         {"self", "own-l1", "ethereum", "bnb", "celestia", "bitcoin",
+                           "none"},
     "prover_constraints": {"binding", "lifted", "none"},
     "state_proof":        {"served", "partial", "absent"},
     "proof_root":         {"canonical", "deferred", "foreign-hash", "no-commitment"},
@@ -1687,6 +1692,110 @@ def check_pq_tx(c, chains=None):
             v.get("authorizes") == "protocol" for v in pq.values()):
         bad.append("CONTRADICTION  pq_tx.tx_format: pq-native, but no post-quantum "
                    "scheme in tx_authorization authorizes at the protocol level")
+    return bad
+
+
+CM_LAYERS = {"consensus", "proofs", "data", "network", "control"}
+CM_VERDICTS = {"classical", "hybrid", "post-quantum", "none"}
+CM_CLASSICAL = {"secp256k1", "secp256r1", "secp384r1", "ed25519", "sr25519", "sm2", "rsa",
+                "x25519", "bls12-381", "bn254", "kzg"}
+CM_PQ = {"ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "slh-dsa-sha2-128s", "slh-dsa-shake-128s",
+         "fn-dsa-512", "fn-dsa-1024", "xmss", "ml-kem-768", "ml-kem-1024", "fri", "stark"}
+CM_TARGET = re.compile(r"\d{4}(-(H[12]|Q[1-4]|\d{2}(-\d{2})?))?")
+
+
+def target_end(t):
+    """The last day of a `target:` at whatever precision the project published it."""
+    y, _, p = str(t).partition("-")
+    y = int(y)
+    if not p:
+        return datetime.date(y, 12, 31)
+    if len(p) == 5:
+        return datetime.date(y, int(p[:2]), int(p[3:]))
+    m = int(p[1]) * (6 if p[0] == "H" else 3) if p[0] in "HQ" else int(p)
+    return (datetime.date(y + m // 12, m % 12 + 1, 1) - datetime.timedelta(days=1))
+
+
+def passed_targets(c, today=None):
+    """Published dates that have gone by on work not yet live. A prompt to re-read the
+    source, never a failure: the gate must not go red because a day passed."""
+    today = today or datetime.date.today()
+    return [f"{layer}.{i}: target {v['target']} has passed, stage is still {v.get('stage')}"
+            for layer, d in (c.get("crypto_migration") or {}).items() if isinstance(d, dict)
+            for i, v in (d.get("initiatives") or {}).items()
+            if isinstance(v, dict) and v.get("target")
+            and CM_TARGET.fullmatch(str(v["target"])) and target_end(v["target"]) < today]
+
+
+def check_crypto_migration(c):
+    """`crypto_migration:` — the public-key cryptography the protocol itself rests on, by
+    layer. The primitives are checked against the verdict, because that pairing is where a
+    plan reads as a fact: a layer listing a post-quantum scheme beside a classical one that
+    still suffices alone is `classical`, whatever the announcement says."""
+    d, bad = c.get("crypto_migration"), []
+    if d is None:
+        return bad
+    if not isinstance(d, dict):
+        return ["BAD CRYPTO  crypto_migration: must be a mapping"]
+
+    def prims(where, ps, verdict):
+        if not isinstance(ps, list):
+            bad.append(f"BAD CRYPTO  {where} must be a list"); return
+        for p in set(map(str, ps)) - CM_CLASSICAL - CM_PQ:
+            bad.append(f"BAD CRYPTO  {where}: {p!r} is not a known primitive")
+        cl, pq = set(ps) & CM_CLASSICAL, set(ps) & CM_PQ
+        if ((verdict == "classical" and not cl) or (verdict == "hybrid" and not (cl and pq))
+                or (verdict == "post-quantum" and (cl or not pq))
+                or (verdict == "none" and ps)):
+            bad.append(f"CONTRADICTION  {where} {sorted(map(str, ps))} cannot be {verdict!r}")
+
+    def evidence(where, v):
+        if not str(v.get("note") or "").strip():
+            bad.append(f"BAD CRYPTO  {where} has no `note:`")
+        if not any(v.get(x) for x in ("src", "src_live", "src_doc")):
+            bad.append(f"BAD CRYPTO  {where} has no src / src_live / src_doc")
+
+    for k, v in d.items():
+        if k not in CM_LAYERS:
+            bad.append(f"BAD CRYPTO  {k!r} is not a layer (want one of {sorted(CM_LAYERS)})")
+            continue
+        if not isinstance(v, dict):
+            bad.append(f"BAD CRYPTO  {k} must be a mapping"); continue
+        # A layer may carry plans while its present state is not established.
+        if "verdict" in v:
+            if v["verdict"] not in CM_VERDICTS:
+                bad.append(f"BAD CRYPTO  {k}.verdict: {v['verdict']!r} not in "
+                           f"{sorted(CM_VERDICTS)}")
+            prims(f"{k}.primitives", v.get("primitives") or [], v["verdict"])
+            evidence(k, v)
+        elif not v.get("initiatives"):
+            bad.append(f"BAD CRYPTO  {k} has neither a verdict nor initiatives")
+        for i, e in (v.get("initiatives") or {}).items():
+            w = f"{k}.initiatives.{i}"
+            if not isinstance(e, dict):
+                bad.append(f"BAD CRYPTO  {w} must be a mapping"); continue
+            if not str(e.get("name") or "").strip():
+                bad.append(f"BAD CRYPTO  {w} has no `name:`")
+            evidence(w, e)
+            if e.get("stage") not in PQ_STAGES:
+                bad.append(f"BAD CRYPTO  {w}.stage: {e.get('stage')!r} not in "
+                           f"{sorted(PQ_STAGES)}")
+            if "moves" in e:
+                if e["moves"] not in CM_VERDICTS:
+                    bad.append(f"BAD CRYPTO  {w}.moves: {e['moves']!r} not in "
+                               f"{sorted(CM_VERDICTS)}")
+                if e.get("stage") == "mainnet":
+                    bad.append(f"BAD CRYPTO  {w} is live on mainnet, so what it moves is "
+                               f"the current verdict, not a `moves:`")
+            if "to" in e:
+                prims(f"{w}.to", e["to"], e.get("moves"))
+            if "target" in e:
+                if not CM_TARGET.fullmatch(str(e["target"])):
+                    bad.append(f"BAD CRYPTO  {w}.target: {e['target']!r} is not YYYY, "
+                               f"YYYY-Hn, YYYY-Qn, YYYY-MM or YYYY-MM-DD")
+                if e.get("stage") in ("mainnet", "scheduled"):
+                    bad.append(f"BAD CRYPTO  {w} is {e['stage']}, so it needs an activation, "
+                               f"not a `target:`")
     return bad
 
 
@@ -1918,8 +2027,8 @@ def main():
     if no_clones:
         print("--no-clones: chain.yaml is checked against ITSELF, not against source.\n"
               "  running: pin presence, base-map/envelope declaration, opcode keys,\n"
-              "  tx-authorization vocabulary, proofs vocabulary, pq_tx vocabulary, non-EVM\n"
-              "  instruction sets, citation shape, evidence tally,\n"
+              "  tx-authorization vocabulary, proofs vocabulary, pq_tx and crypto_migration\n"
+              "  vocabulary, non-EVM instruction sets, citation shape, evidence tally,\n"
               "  operator slugs, contribution citations.")
     for b in check_operators(known):
         print(f"\noperators.yaml\n  {b}"); problems += 1
@@ -1953,6 +2062,11 @@ def main():
 
         for b in check_pq_tx(c):
             print(f"\n{slug}\n  {b}"); problems += 1
+
+        for b in check_crypto_migration(c):
+            print(f"\n{slug}\n  {b}"); problems += 1
+        for t in passed_targets(c):
+            print(f"\n{slug}\n  TARGET PASSED  {t}  (re-read the source; not a failure)")
 
         for b in check_block_metrics(c):
             print(f"\n{slug}\n  {b}"); problems += 1

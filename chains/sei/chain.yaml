@@ -1052,6 +1052,22 @@ pq_tx:
         unusual here; most proposals leave retirement to each account.
       src_doc: "https://github.com/sei-protocol/sips/blob/main/sips/sip-5.md"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      Validators sign votes with Ed25519. The default validator parameters admit no
+      other key type.
+    src: "sei-tendermint/types/params.go:ABCIPubKeyTypeEd25519"
+  network:
+    verdict: classical
+    primitives: [x25519, ed25519]
+    note: >-
+      Tendermint's SecretConnection: X25519 key agreement, authenticated with Ed25519
+      node keys.
+    src: "sei-tendermint/internal/p2p/conn/secret_connection.go:MakeSecretConnection"
+
 fee_model:
   metering: gas (EVM), converted into Cosmos gas units for block accounting
   fee_market: >-

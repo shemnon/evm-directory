@@ -974,8 +974,8 @@ the cap at Amsterdam, so the figure is fork-dependent.
 
 Post-quantum readiness. Transport handshake KEX and peer-identity signatures are p2p
 questions, but consensus and transaction signatures are not, and splitting one PQC story
-across two axes would serve neither. It belongs to the cryptography axis; this note exists
-so the next person does not add `pqc_*` keys here by default.
+across two axes would serve neither. It belongs to `crypto_migration.network`; this note
+exists so the next person does not add `pqc_*` keys here by default.
 
 ## The block-metrics axis (`block_metrics:`)
 
@@ -1119,7 +1119,7 @@ proofs:
   proving_live:
     verdict: permissioned   # live | permissioned | staged | halted | n/a
   settlement:
-    verdict: ethereum       # self | own-l1 | ethereum | celestia | bitcoin | none
+    verdict: ethereum       # self | own-l1 | ethereum | bnb | celestia | bitcoin | none
   prover_constraints:
     verdict: binding        # binding | lifted | none
   state_proof:
@@ -1203,7 +1203,7 @@ an account here?** Four answers decide it, and they come apart on real rows. A t
 format can have a scheme selector while the address is welded to its first key (the Cosmos
 family). An address can take a new key while the old one keeps signing (every EIP-7702
 row). The old key can be retirable while the format still admits only recoverable ECDSA
-(Kaia). Consensus and p2p signatures are out of scope.
+(Kaia). Consensus, proof and p2p cryptography belong to `crypto_migration:`.
 
 ```yaml
 pq_tx:
@@ -1289,6 +1289,137 @@ otherwise, and they count toward the evidence tally like any other fact.
 An initiative that only one member of a family has adopted goes on that member, not on the
 stack: OP Labs' Superchain roadmap is on `optimism`, because on `op-stack` it would be
 inherited by Mantle, Blast and opBNB.
+
+## The crypto-migration axis (`crypto_migration:`)
+
+`pq_tx:` asks about accounts. This axis asks the same thing of everything else: **which
+public-key cryptography does the protocol itself rest on, layer by layer, and what is
+replacing it?** A chain whose accounts are post-quantum is still forgeable if its
+validators sign with Ed25519, and the layers are being migrated by different people on
+different dates.
+
+The name does not say post-quantum because that is only one of the reasons to move. BN254
+is being replaced for its classical security margin as well, and the swap is the same work.
+
+```yaml
+crypto_migration:
+  consensus:                       # the layer
+    verdict: classical             # classical | hybrid | post-quantum | none
+    primitives: [ed25519, bls12-381]
+    note: >-
+    src: ...
+    initiatives:
+      tip-1199:                    # id, also the chain-page anchor
+        name: "TIP-1199 Validator Config V3"
+        stage: proposed            # the pq_tx stages, unchanged
+        moves: post-quantum        # optional: the verdict this layer would have
+        to: [ml-dsa-65]            # optional: what the layer would rest on
+        target: 2027-H1            # optional: the project's own published date
+        note: >-
+        src_doc: https://...
+```
+
+### The five layers
+
+| layer | what it covers | what breaking it buys |
+|---|---|---|
+| `consensus` | validator votes, block signatures, finality certificates, randomness beacons | forged blocks, from the day the break exists |
+| `proofs` | what the settlement contract verifies to accept a state transition | a false state root |
+| `data` | commitments to published data, such as KZG blob commitments | data opened to something never published |
+| `network` | the p2p handshake and peer identity | recorded traffic, readable **later** |
+| `control` | keys outside the protocol that can override it: bridge signers, upgrade multisigs, sequencer and prover keys | whatever that key can do |
+
+`network` is the only layer where an attacker gains by recording today, which is why its
+key exchange is often moved first. The other four only have to move before the break.
+
+**There is no `accounts:` layer.** That is `pq_tx:`, and the axis page links to it. Precompiles a contract can call are not a layer either: BN254 at `0x08`
+is an offer to applications, not something the chain depends on.
+
+### The verdict is the weakest link
+
+| verdict | meaning |
+|---|---|
+| `classical` | one break of a discrete-log, factoring or pairing assumption is enough |
+| `hybrid` | a classical and a post-quantum scheme are both required, so both must break |
+| `post-quantum` | rests only on hashes, lattices or another assumption with no known quantum break |
+| `none` | the layer uses no public-key cryptography, or the chain has no such layer |
+
+**Proof of work is judged by what the work computes.** Finding a hash preimage uses no
+public-key cryptography, so a chain secured only by hash work is `none`: Rootstock's
+merge-mined SHA-256 is the example. Work built on elliptic-curve machinery is `classical`,
+and by this dataset's convention that includes a hash over a curve's scalar field, such as
+Poseidon. The note names the function either way. Work is only one link: Conflux mines on
+Keccak, but validators holding BLS12-381 keys finalize its blocks, so the layer is
+`classical`.
+
+Three shapes are easy to misread:
+
+- **A wrapped proof takes the wrapper's verdict.** zkSync Era's Airbender proofs are FRI,
+  which is hash-based, but Ethereum checks them inside a PLONK SNARK over a pairing curve.
+  The layer is `classical`.
+- **Two schemes are `hybrid` only when both must pass.** zkSync Era's `EraDualVerifier`
+  accepts any one of three verifiers. Adding a post-quantum fourth would change nothing
+  until the others were removed.
+- **A protected key exchange does not carry the layer.** `network` covers both the key
+  exchange and the peer's identity. avalanchego's TLS negotiates X25519 with ML-KEM-768,
+  so recorded traffic is already protected, but peers still prove who they are with
+  classical certificates. The layer is `classical`, and the note says which half moved.
+
+A change that covers part of a layer keeps the weaker verdict and says so in `note:`.
+Tempo's hybrid-vote proposal leaves leader election on BLS12-381 alone, for example.
+
+`primitives:` lists what the layer rests on today, lowercase and hyphenated with the
+parameter set where there is one: `secp256k1`, `ed25519`, `bls12-381`, `bn254`, `kzg`,
+`x25519`, `ml-dsa-65`, `slh-dsa-sha2-128s`, `ml-kem-768`. The SHA-2 and SHAKE variants of
+SLH-DSA are different primitives. Hash functions are listed only when the verdict is
+`post-quantum`, where they are the answer. The list is closed (`CM_CLASSICAL` and `CM_PQ`
+in `tools/verify.py`), and the gate checks it against the verdict: `classical` needs a
+classical primitive, `hybrid` needs one of each, `post-quantum` admits no classical one,
+and `none` takes no list.
+
+### Derived, never stored
+
+Two layers follow from facts a row already cites. A stated layer overrides the derived one.
+
+- `proofs` is `none` when the row itself states `proofs.state_transition` as `consensus`,
+  `fault` or `none`: nothing is accepted on the strength of a proof. `validity` derives
+  nothing, and the row has to state what the verifier contract checks. An answer inherited
+  from a stack ancestor derives nothing either, because OP Stack descendants replace the
+  fault-proof system one at a time.
+- `data` is `classical` with `[kzg]` when EIP-4844 is `inherited` on a chain with no stack
+  ancestor, and `none` when EIP-4844 is `removed` and the chain settles to itself.
+  `modified` derives nothing: Sonic accepts the blob envelope and rejects any blob.
+
+**A settled chain inherits its settlement layer's risk.** Where `proofs.settlement` names
+another row in the dataset, the grid adds `via <that row>` to `consensus`. It is not a
+verdict and it is not stored: the rollup cannot fix it, and it changes when the settlement
+layer does. `data` gets no such mark, because a chain can settle to Ethereum and publish
+its data elsewhere, as MegaETH does.
+
+`consensus`, `network` and `control` are never derived. `consensus.engine` sometimes names
+a curve, but it is prose. An absent layer means nobody has established it, and renders `—`.
+
+### `initiatives:`, `stage:` and `target:`
+
+This axis shares the `pq_tx:` exception to "mainnet facts only", with the same closed
+`stage:` list, so the two grids can be read side by side. Three rules are specific to it:
+
+- **Code that exists is not a migration that is available.** Cronos has merged an SDK
+  upgrade that can rotate validators to ML-DSA-65, and the same change leaves the allowed
+  validator key types alone. That is `development`, and the note says what still blocks it.
+- `target:` is a date the project published, at the precision it published: `2027`,
+  `2027-H1`, `2027-Q1`, `2027-01` or a full day. It is never an estimate of ours. Once an
+  activation is set in code, the stage is `scheduled` and `activation_time` or
+  `activation_block` replaces `target:`.
+- A passed `target:` is a prompt to re-check, not an error. `verify.py` lists them without
+  failing.
+
+An initiative belongs to the layer it changes. One that changes several, such as a
+validator-key upgrade that also moves the handshake, is entered under each with its own
+`moves:`, because they can ship separately.
+
+`control` needs the most care. The keys are often undisclosed, so record only what a
+contract or the project itself states, and never name an individual signer.
 
 ## Opcodes
 
@@ -1431,10 +1562,9 @@ pq_tx:        # whether a post-quantum key can hold and move an account, keyed b
               # question: tx_format / address_remap / classical_key / pq_verifier
               # (mostly DERIVED, see "The post-quantum axis"), plus initiatives{}
               # with a stage: on each
-pq_tx:        # whether a post-quantum key can hold and move an account, keyed by
-              # question: tx_format / address_remap / classical_key / pq_verifier
-              # (mostly DERIVED, see "The post-quantum axis"), plus initiatives{}
-              # with a stage: on each
+crypto_migration: # what the protocol itself rests on, keyed by layer: consensus /
+              # proofs / data / network / control, each with a verdict, primitives[]
+              # and initiatives{}. Accounts are pq_tx's.
 fee_model:    # metering, fee_market, extra_components
 header_fields: # {added: [], removed: [], modified: []} vs mainnet
 gotchas:      # free text: what surprises integrators

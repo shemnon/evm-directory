@@ -832,6 +832,30 @@ pq_tx:
       code checks one, which is the mechanism this row offers instead of retirement.
     src: "system-contracts/contracts/DefaultAccount.sol:_isValidSignature"
 
+crypto_migration:
+  proofs:
+    verdict: classical
+    primitives: [bn254]
+    note: >-
+      The proofs are hash-based until the last step, where Ethereum checks them inside a
+      SNARK over BN254. `EraDualVerifier` accepts any one of three such verifiers
+      (FFLONK, PLONK, or PLONK around an Airbender proof), so breaking the curve is
+      enough.
+    src: "era-contracts/l1-contracts/contracts/state-transition/verifiers/EraDualVerifier.sol:AIRBENDER_PLONK_VERIFICATION_TYPE, era-contracts/l1-contracts/contracts/state-transition/verifiers/EraVerifierFflonk.sol:BN254_B_COEFF"
+    initiatives:
+      airbender-prime:
+        name: "Airbender Prime second proof"
+        stage: development
+        moves: hybrid
+        to: [bn254, fri]
+        target: "2026"
+        note: >-
+          A fully hash-based proof, in audit, that would be required beside the existing
+          one for every batch. ZKsync aims to offer it to its chains by the end of 2026,
+          and a verifier that requires more than one proof is before governance as
+          ZIP-20.
+        src_doc: "https://cryptonews.net/news/blockchain/33864682/"
+
 fee_model:
   metering: "ergs (EraVM) plus a separate pubdata budget; EVM gas is simulated on top for emulated contracts"
   fee_market: "L1-derived gas price plus an independently quoted pubdata price"

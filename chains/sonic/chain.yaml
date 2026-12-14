@@ -804,6 +804,33 @@ pq_tx:
         place, with post-quantum signatures and revocable old keys.
       src_doc: "https://blog.soniclabs.com/sonics-road-to-quantum-resistance/, https://panews.io/articles/01a26399-387e-71cf-8a4b-feb585cf26e0"
 
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      Validators sign each DAG event with secp256k1, the only validator key type the
+      client defines.
+    src: "inter/validatorpk/pubkey.go:Secp256k1, eventcheck/heavycheck/heavy_check.go:VerifySignature"
+    initiatives:
+      pq-validator-keys:
+        name: "Post-quantum validator keys"
+        stage: roadmap
+        moves: post-quantum
+        target: "2027-Q1"
+        note: >-
+          A roadmap reported 2026-12-11: a network upgrade adds post-quantum validator
+          keys without re-registering or moving stake. Both signature types are accepted
+          during a grace period, so the layer moves only when that ends. No scheme is
+          named.
+        src_doc: "https://panews.io/articles/01a26399-387e-71cf-8a4b-feb585cf26e0"
+  data:
+    verdict: none
+    note: >-
+      The client accepts a type-0x03 transaction only with an empty blob list, so there
+      is no blob to commit to.
+    src: "evmcore/tx_validation.go:ValidateTxForNetwork"
+
 fee_model:
   metering: gas
   fee_market: "time-based exponential on gas-per-second; floor from on-chain MinBaseFee"

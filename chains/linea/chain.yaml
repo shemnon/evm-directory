@@ -500,6 +500,26 @@ proofs:
     src: "linea-besu/package/linea-besu/config/trace-limits.mainnet.toml"
     src_live: "eth_call @ 31744343 -> 0x0000000000000000000000009c1185a5c5e9fc54612808977ee8f548b2258d31 (correct RIPEMD160 of empty input)"
 
+crypto_migration:
+  proofs:
+    verdict: classical
+    primitives: [bn254]
+    note: >-
+      The L1 contract accepts a PLONK proof checked with BN254 pairings. The Ethereum
+      Foundation said on 2026-12-06 to treat BN254 as insecure even against classical
+      attackers.
+    src: "lineth-monorepo/contracts/src/verifiers/PlonkVerifierFull.sol:G2_SRS_0_X_0"
+    src_doc: "https://blog.ethereum.org/2026/12/06/bn254-security-warning"
+    initiatives:
+      risc-v-prover:
+        name: "RISC-V proving system"
+        stage: development
+        note: >-
+          Linea says it began moving to a RISC-V prover in March 2026. What its L1
+          contract would verify is not stated, so this is not recorded as a move off
+          BN254.
+        src_doc: "https://www.briefs.co/news/protocols-migrate-and-patch-after-bn254-warning-some-network/"
+
 fee_model:
   metering: gas
   fee_market: "EIP-1559, but the base fee is inert"

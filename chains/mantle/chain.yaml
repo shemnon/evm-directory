@@ -66,6 +66,10 @@ client:
      version: v1.6.3, commit: 8df5df7b871e2a3b8f297221cb860852f343893e,
      pinned_by: {how: release-pair},
      provides: "op-node/op-batcher fork, Mantle fork registry (op-core/forks/mantle_forks.go), predeploy definitions (Predeploys.sol)"}
+  - {name: op-succinct, repo: "https://github.com/mantle-xyz/op-succinct",
+     version: mantle-v1.6.5, commit: e3ac2b18140930ae836ccabe067f0c420d765499,
+     pinned_by: {how: release-pair},
+     provides: "the settlement oracle and the SP1 prover. Each release publishes two verification keys, and the release mainnet runs is the one whose keys the oracle on Ethereum holds: at Ethereum block 26629042 that was v1.6.5 (aggregationVkey 0x00ad69c4..., rangeVkeyCommitment 0x070da401...), although v1.7.0 was already out. Read the oracle before moving this pin"}
 
 live_probe:
   endpoint: https://rpc.mantle.xyz
@@ -74,7 +78,8 @@ live_probe:
 
 consensus:
   engine: OP Stack (single sequencer), with a preconfirmation path in the EL
-  finality: inherits L1 finality after challenge window
+  finality: >-
+    L1 finality of the batch; withdrawals also wait for a validity proof and then 12 hours (see proofs)
   note: >-
     The client carries a `preconf/` package (FIFO tx set, preconf deposit sources,
     a preconf miner config and a separate preconf_checker in miner/) that upstream
@@ -570,7 +575,58 @@ block_metrics:
     note: >-
       2s, inherited from OP Stack's `l2BlockTime`.
 
+proofs:
+  state_transition:
+    verdict: validity
+    severity: high
+    note: >-
+      OVERRIDE of op-stack's `fault`. Mantle has no dispute game: its contracts tree has no
+      `dispute` directory, and its portal still reads an L2OutputOracle. On Ethereum that
+      oracle's proxy now runs OP Succinct's OPSuccinctL2OutputOracle, whose
+      `proposeL2Output` reverts unless an SP1 proof of the new output root verifies. The
+      plain L2OutputOracle in mantle-v2 is not what is deployed.
+
+
+      TWO KEYS CAN STILL OVERRIDE THE PROOF. The contract's owner can switch on
+      `optimisticMode`, which accepts roots with no proof at all; it was off when read. The
+      challenger can delete any root younger than the finalization period, with no proof
+      that it was wrong. That period was 12 hours, so a withdrawal still waits after its
+      root has been proven.
+    src: "op-succinct/contracts/src/validity/OPSuccinctL2OutputOracle.sol:verifyProof, op-succinct/contracts/src/validity/OPSuccinctL2OutputOracle.sol:optimisticMode, op-succinct/contracts/src/validity/OPSuccinctL2OutputOracle.sol:deleteL2Outputs, mantle-v2/packages/contracts-bedrock/src/L1/OptimismPortal.sol:L2_ORACLE"
+    src_live: "Ethereum eth_call 0x31d543e7BE1dA6eFDc2206Ef7822879045B9f481 @ 26629042 -> version() 2.0.1, optimisticMode() false, finalizationPeriodSeconds() 43200"
+  proving_live:
+    verdict: permissioned
+    note: >-
+      Proofs are verified on Ethereum roughly once an hour, one per 1800 L2 blocks. Only
+      approved addresses may submit one. Approving the zero address would open submission to
+      anyone, and it is not approved.
+    src: "op-succinct/contracts/src/validity/OPSuccinctL2OutputOracle.sol:approvedProposers"
+    src_live: "Ethereum tx 0x10dcd96dbc88808b470e522f7848ec250ac359e7d1f4349794c6759a84c31e68 @ 26629042 -> proposeL2Output with a 964-byte proof, output 24105 for L2 block 104562746; approvedProposers(0x0) false"
+  settlement:
+    verdict: ethereum
+    note: "output roots and their proofs are submitted to the L2OutputOracle proxy on Ethereum"
+    src: "mantle-v2/packages/contracts-bedrock/deployments/mantle-mainnet/L2OutputOracleProxy.json:address"
+  prover_constraints:
+    verdict: none
+    note: >-
+      OVERRIDE of op-stack's `binding`. The four input caps that keep an OP fault proof
+      small enough for Ethereum are gone from the client, as the precompile entries below
+      record, and the prover does not bring them back: under Mantle's Arsia spec it accepts
+      a BN254 pairing longer than Jovian's cap. Pairing-heavy blocks were slow to prepare
+      for proving in a November 2026 load test, but that was fixed in the prover and not by
+      limiting blocks.
+    src: "op-geth/core/vm/contracts.go:PrecompiledContractsMantleArsia, op-succinct/utils/client/src/precompiles/mod.rs:test_jovian_family_uses_canonical_bn254_pairing_limits"
+
 crypto_migration:
+  proofs:
+    verdict: classical
+    primitives: [bn254]
+    note: >-
+      SP1's proofs are hash-based until the last step, where Ethereum checks them inside a
+      PLONK SNARK over BN254. The oracle calls Succinct's verifier gateway, which routes the
+      live proof to its SP1 v6.1.0 PLONK verifier.
+    src: "op-succinct/contracts/src/validity/OPSuccinctL2OutputOracle.sol:ISP1Verifier"
+    src_live: "Ethereum eth_call 0x3B6041173B80E77f038f3F2C0f9744f04837185e routes(0x5a093a2f) @ 26629042 -> 0xc3c6dDDAc8829b233Dc6536Ec024775a57b0AF2A, VERSION() v6.1.0, BN254 field modulus in its code"
   control:
     initiatives:
       upgrade-multisig:

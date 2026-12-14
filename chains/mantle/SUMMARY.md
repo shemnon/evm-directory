@@ -3,7 +3,8 @@
 Chain id 5000. Client **`mantle-xyz/op-geth` v1.6.3** (`e33cd26c…`), a rebase of
 op-geth onto go-ethereum **v1.17.3**, with **`mantle-xyz/mantle-v2` v1.6.3**
 (`8df5df7b…`) as the companion for the consensus client, the fork registry and the
-predeploy list. Baseline fork **osaka**. Live probes at block **99672064**
+predeploy list, and **`mantle-xyz/op-succinct` mantle-v1.6.5** (`e3ac2b18…`) for the
+settlement oracle and prover. Baseline fork **osaka**. Live probes at block **99672064**
 (`0x5f16800`) on `https://rpc.mantle.xyz`.
 
 The prediction going in was: an OP Stack fork where MNT replaces ETH as the gas
@@ -219,9 +220,31 @@ thirty. `0x42…0020` (SchemaRegistry), `0x42…0021` (EAS) and `0x42…0022`
 address returns success with empty output, these revert. For `0x42…0022` the fork
 registry says why in one line: `Interop → MantleNoSupport`.
 
+## 9. Mantle settles by validity proof, not by fault proof
+
+This row used to inherit OP Stack's `fault`. Mantle ships no dispute game. Its portal
+reads the `L2OutputOracle` proxy at `0x31d543e7BE1dA6eFDc2206Ef7822879045B9f481`, and on
+Ethereum that proxy runs OP Succinct's `OPSuccinctL2OutputOracle` 2.0.1. Each output root
+needs an SP1 proof, and one lands about once an hour.
+
+Three limits on that claim:
+
+* **Submission is permissioned.** Only approved addresses may propose.
+* **The owner can turn proofs off.** `optimisticMode` accepts roots without one. It was
+  `false` at Ethereum block 26629042.
+* **There is still a wait.** The challenger can delete a root for 12 hours after it is
+  posted, without proving it wrong.
+
+OP Stack's prover caps go too: neither the client nor the prover limits the inputs OP
+Stack limits. The proof's last step is a PLONK SNARK over BN254, so the layer is `classical`
+on the crypto-migration axis.
+
 ---
 
 ## Not established here
+
+* **When the proofs went live.** L2BEAT dates the switch to 2025-09-16. The upgrade event
+  was not read, because the public endpoints tried refuse archive queries.
 
 * **`eips.7702`** — `unrecorded`. `SetCodeTx` `0x04` is decoded and
   `applyAuthorization` runs under `rules.IsPrague`, but no source read was done on
@@ -326,6 +349,14 @@ sed -n '1345,1380p' $G/core/state_transition.go
 # 8 — EigenDA fields are dead; predeploy list is 20 long
 grep -rn 'MantleDaSwitch\|DataLayrServiceManagerAddr' $V --include='*.go'   # declared, never read
 grep -c 'address internal constant' $V/packages/contracts-bedrock/src/libraries/Predeploys.sol   # 20
+
+# 9 — validity proofs (Ethereum, not Mantle; needs archive access once 26629042 ages out)
+ORACLE=0x31d543e7BE1dA6eFDc2206Ef7822879045B9f481
+L1=https://ethereum-rpc.publicnode.com
+ls $V/packages/contracts-bedrock/src/dispute             # no such directory
+cast call --rpc-url $L1 $ORACLE 'optimisticMode()(bool)'               # false
+cast call --rpc-url $L1 $ORACLE 'finalizationPeriodSeconds()(uint256)' # 43200
+cast call --rpc-url $L1 $ORACLE 'aggregationVkey()(bytes32)'           # match to a release
 
 # --- live, all at block 0x5f16800 (99672064) --------------------------------
 RPC=https://rpc.mantle.xyz

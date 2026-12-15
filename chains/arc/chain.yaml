@@ -33,35 +33,39 @@ lineage:
   ancestry: [ethereum]
   fork_of: reth
   note: >-
-    An SDK consumer, not a source fork: `Cargo.toml` pins every `reth-*` crate to
-    `https://github.com/paradigmxyz/reth` TAG `v1.11.3` and builds an
+    An SDK consumer, not a source fork: `Cargo.toml` pins every `reth-*` crate to one
+    tag, `v2.8.1-arc.3` of `https://github.com/circlefin/arc-reth`, and builds an
     `ArcEvmFactory` / `ArcPrecompileProvider` / `ArcEvmHandler` on top. Deltas are
     overrides — a replaced SELFDESTRUCT instruction, an inserted precompile map, a
     pre-execution hook — rather than patches. Consensus is Malachite (Tendermint
     BFT, Ed25519 validator keys), vendored as a git submodule and maintained by
     Circle. Apache-2.0.
   sync_point: >-
-    arc-node v0.8.1 moved the SDK pin from reth v1.11.3 to RETH v2.2.0, crossing the
-    same major-version boundary the plasma row faces. It is still a released tag, not
-    a floating rev — a stronger pin than
-    tempo's. The Ethereum fork ladder is declared explicitly in `BASE_FORKS`
+    arc-node v0.9.0 moved the SDK pin from paradigmxyz/reth v2.2.0 to CIRCLE'S OWN MIRROR,
+    circlefin/arc-reth tag v2.8.1-arc.3. That tag's tree is upstream reth v2.8.1 plus
+    three upstream fixes backported ahead of a reth release (#28316 history-overlay view,
+    #28148 execution-cache account state, #28264 trie iterator seek), four files in all
+    and nothing Arc-specific. So Circle now controls when a reth fix reaches Arc, but the
+    SDK is still stock. Earlier, v0.8.1 had moved reth v1.11.3 to v2.2.0. It is still a
+    released tag, not a floating rev — a stronger pin than tempo's. The Ethereum fork ladder is declared explicitly in `BASE_FORKS`
     (Frontier..Prague, all at block/timestamp 0) with Osaka inserted per network
     and PAIRED with the Arc Zero5 fork.
 
 client:
   name: arc-node (reth execution + Malachite consensus)
   repo: https://github.com/circlefin/arc-node
-  version: v0.8.2
-  commit: 0f0be9fad975a2fe16546323b060d7b070617936
+  version: v0.9.0
+  commit: 69280c041718ae59a638fb4dd5744e70a12cf5b0
   language: rust
-  built_on: reth v2.2.0 / revm
+  built_on: reth v2.8.1 (circlefin/arc-reth v2.8.1-arc.3) / revm
   note: >-
     One repo, both halves: `crates/evm`, `crates/precompiles`,
     `crates/execution-*` are the EL; `crates/malachite-app`, `crates/quake`,
     `crates/types` are the CL. A `contracts/` Foundry tree ships the Solidity
     system contracts. Mainnet and testnet RPCs both report only `arc/v1`, so the
     running version CANNOT be matched to this tag — unlike tempo, where it could.
-    v0.8.2 is the newest release. Its fork tables and reth v2.2.0 SDK pin are unchanged from v0.8.1.
+    v0.9.0 (2026-12-03) is the newest release and the first to carry Zero9. v0.8.3 to v0.8.6
+    were sync-only releases with no fork change.
     The repo README calls this "alpha software currently undergoing audits".
 
 live_probe:
@@ -110,7 +114,8 @@ forks:
     Zero5 and Zero6 at genesis, then took Zero7 and Zero8 together at 1789052400
     (2026-09-10 15:00 UTC), on a chain already past block 20 million. Testnet (5042002)
     took each fork separately, reaching Zero7 in June and Zero8 on 2026-09-03. Both
-    networks now run the same fork set, so testnet is earlier rather than different.
+    networks ran the same fork set from 2026-09-10 until testnet took Zero9 on 2026-12-07;
+    mainnet follows on 2026-12-15, so testnet is earlier rather than different.
 
     The activation mechanism is also mixed: Zero3/Zero4 by BLOCK, Zero5/Zero6 by
     block on mainnet but by TIMESTAMP on testnet, Zero7+ by timestamp
@@ -165,6 +170,24 @@ forks:
       shows the same three flips at its own boundary.
     src: "crates/execution-config/src/hardforks.rs:ARC_ZERO8_HARDFORK_TIMESTAMP_ACTIVATION_MAINNET, crates/evm/src/opcode.rs:arc_network_selfdestruct_zero8, crates/evm/src/handler.rs:reward_beneficiary, crates/precompiles/src/helpers.rs:check_delegatecall"
     src_live: "eth_call with state override, wrapper warms the target with BALANCE then CALLs a child with 5100 gas whose code is PUSH20 target SELFDESTRUCT: child success 0 @ 20156409, 1 @ 20156410, 1 @ 29537893; testnet 0 @ 60260873, 1 @ 60260874. Controls at all those heights: unwarmed target with 5100 gas -> 0; warmed target with 8000 gas -> 1. Delegatecall: from 0xff…fe (the system caller), a state-override wrapper DELEGATECALLs storeGasValues on 0x1800…0002 and measures GAS around it -> 'Delegate call not allowed' and 2619 gas @ 20156409, 2819 @ 20156410 and @ 29537893; testnet 2619 @ 60260873, 2819 @ 60260874. Control from a non-system caller -> 'Invalid caller' and 2819 at every height. Beneficiary: eth_call to a factory that CREATEs a child running PUSH1 0 SELFDESTRUCT, with blockOverrides coinbase = that child -> success @ 20156409 and testnet 60260873; error 'Cannot increase the balance of selfdestructed account' @ 20156410, @ 29537893 and testnet 60260874"
+
+  - name: Zero9
+    status: pending
+    activation_time: 1797346800
+    mainnet_equivalent: osaka
+    note: >-
+      MAINNET 2026-12-15 15:00 UTC, NOT YET ACTIVE: mainnet's finalized block 36418067 is
+      dated 1797302170, about 12 hours before. Testnet took it at 1796655600 (2026-12-07
+      15:00 UTC), first block 76096618. Three changes, none to the envelope or the jump
+      table. (1) An Ed25519 verifier precompile at 0x1800…0006, the first EVM-visible
+      check of the curve Arc's validators sign with (see precompiles). (2) The SLH-DSA
+      precompile checks key and signature lengths before charging its 230,000 base gas,
+      so a wrong-length call reverts for the 200-gas early penalty instead of paying base
+      gas first. (3) A value-bearing CREATE whose new address is blocklisted is rejected
+      before execution, making the transaction invalid; before Zero9 it was included and
+      the CREATE frame reverted.
+    src: "crates/execution-config/src/hardforks.rs:ARC_ZERO9_HARDFORK_TIMESTAMP_ACTIVATION_MAINNET, crates/precompiles/src/ed25519.rs:ed25519_enabled, crates/pq-precompile/src/lib.rs:ensure_args_length_matches, crates/evm/src/handler.rs:check_blocklist"
+    src_live: "testnet eth_call(0x1800…0006, verifyEd25519(RFC 8032 test 1 key, empty message, its signature)) @ 76096617 -> revert StackUnderflow (the reserved 0x01 byte executing); @ 76096618 and @ 77388730 -> true; with a 1-byte message @ 77388730 -> false. Mainnet the same call @ 36418067 -> revert OpcodeNotFound (the reserved 0xef byte). verifySlhDsaSha2128s with a 31-byte key and 30000 gas: testnet @ 76096617 -> out of gas, @ 76096618 -> revert 'Invalid verifying key length'; mainnet @ 36418067 -> out of gas. With 300000 gas all three -> 'Invalid verifying key length'"
 
 eips:
   1559:
@@ -279,11 +302,20 @@ tx_types:
   "0x03": {name: EIP-4844 blob, status: removed, note: "rejected by the txpool validator, not by the envelope — see eips.4844", src: "crates/execution-txpool/src/pool.rs:no_eip4844"}
   "0x04": {name: EIP-7702 set-code, status: inherited, note: "supported; rare, one in about 1,550 transactions over the 430 blocks before the pin", src: "crates/evm/src/evm.rs:eip7702_address", src_live: "eth_getBlockByNumber @ 29537695 -> tx 0x35d428fa642dd7b6… type 0x4"}
   note: >-
-    NO ARC-SPECIFIC TRANSACTION TYPE EXISTS. This is a real finding for a chain
+    NO ARC-SPECIFIC TRANSACTION TYPE IS ACCEPTED. This is a real finding for a chain
     whose pitch is stablecoin payments: no fee-payer type, no sponsored type, no
     batch type at the envelope. Batching and sender-spoofing are done with
     ordinary transactions to the Multicall3From contract, which then calls the
     CallFrom precompile — application-layer, not protocol-layer.
+
+    v0.9.0 RESERVES 0x77 FOR A PROTOCOL "SYSTEM TRANSACTION" AND REJECTS IT EVERYWHERE.
+    `ArcTxEnvelope` is now Ethereum's envelope plus a `System` variant at type 0x77
+    (unsigned, sender carried in the body, 10,000,000 gas). Nothing outside tests builds
+    one: the txpool refuses it ("System transactions cannot be submitted to the txpool")
+    and the EVM handler fails it as "system transactions are not supported", with no fork
+    gate on either. It is groundwork, decodable and storable, so it is not listed as a
+    type this chain accepts. It is also not EIP-8141: no 8141 variant exists, and the
+    `alloy-eip8141` crate in the lockfile arrives only as a dependency of `alloy-eips`.
 
 tx_authorization:
   key_binding: derived
@@ -338,8 +370,13 @@ tx_authorization:
       status: added
       authorizes: never
       precompile: none
-      note: "Malachite validator keys only; no EVM-visible verifier and no transaction path"
-      src: crates/types/src/signing.rs:Ed25519
+      note: >-
+        Malachite validator keys, with no transaction path. Until Zero9 there is no
+        EVM-visible verifier either. From Zero9 (mainnet 2026-12-15) contracts can check
+        Ed25519 at 0x1800…0006, under the same ZIP-215 rules and small-order-key rejection
+        the consensus verifier applies. Still `authorizes: never`. The precompile stays
+        `none` here until the fork activates.
+      src: "crates/types/src/signing.rs:Ed25519, crates/precompiles/src/ed25519.rs:ED25519_ADDRESS"
 
 precompiles:
   base_map:
@@ -401,9 +438,30 @@ precompiles:
     name: PQ (SLH-DSA-SHA2-128s verifier)
     status: added
     activation_condition: "ArcHardfork::Zero6"
-    note: "FIPS 205 post-quantum signature verification. Reverts with an ABI-encoded string on malformed input rather than returning empty."
-    src: crates/pq-precompile/src/lib.rs:PQ_ADDRESS
+    note: >-
+      FIPS 205 post-quantum signature verification, 230,000 base gas plus a per-word
+      message charge. Reverts with an ABI-encoded string on malformed input rather than
+      returning empty. From Zero9 a wrong key or signature length reverts for the 200-gas
+      early penalty, before base gas is charged; before Zero9 the base gas is charged
+      first. Its doc comment says "Zero6-gated", but the provider registers it whatever
+      the fork, at v0.8.2 and at v0.9.0 (open PR #389 would add the gate back). Mainnet
+      has had Zero6 since genesis, so this changes nothing there.
+    src: "crates/pq-precompile/src/lib.rs:PQ_ADDRESS, crates/pq-precompile/src/lib.rs:VERIFY_BASE_GAS, crates/precompiles/src/precompile_provider.rs:build_precompiles_map"
     src_live: "eth_call(0x1800…0004, empty calldata) @ 29537893 -> revert 'Input too short'; eth_getCode -> 0xef"
+  "0x1800000000000000000000000000000000000006":
+    name: Ed25519 verifier
+    status: pending
+    activation_condition: "ArcHardfork::Zero9 — mainnet 1797346800 (2026-12-15 15:00 UTC); testnet since block 76096618"
+    note: >-
+      `verifyEd25519(bytes vk, bytes message, bytes sig) returns (bool)`, checked with
+      ZIP-215 via `ed25519-consensus`, the crate Malachite uses for validator signatures.
+      Keys must also pass the consensus key-admission policy, a canonical encoding of a
+      prime-order point, so small-order keys (for which signatures can be forged) revert.
+      25,000 base gas plus 22 per message word. An invalid signature returns false; a
+      malformed key or a wrong length reverts. Not post-quantum: Ed25519 is classical.
+      This is the first time contracts can check the curve Arc's own validators sign with.
+    src: "crates/precompiles/src/ed25519.rs:ED25519_ADDRESS, crates/precompiles/src/ed25519.rs:VERIFY_BASE_GAS, crates/precompiles/src/ed25519.rs:ed25519_enabled"
+    src_live: "testnet eth_call(verifyEd25519, RFC 8032 test 1) @ 76096617 -> revert StackUnderflow; @ 76096618 and @ 77388730 -> true. Mainnet @ 36418067 -> revert OpcodeNotFound"
   "0x000000000000000000000000000000000000000a":
     name: KZG point evaluation
     status: inherited
@@ -623,8 +681,14 @@ pq_tx:
       stage: roadmap
       moves: {tx_format: account-code}
       note: >-
-        Arc's post-quantum page lists native wallet signing as a future milestone,
-        expected through EIP-8141 frame transactions once that EIP is final.
+        Arc's post-quantum page lists native wallet signing as a future milestone, and
+        says it "will likely implement EIP-8141 frame transactions once the EIP is
+        finalized"; its roadmap table marks the row "In progress". NO CODE FOR IT IS
+        PUBLIC as of 2026-12-14. arc-node v0.9.0 and main have no 8141 envelope variant
+        (the only new type, 0x77, is a rejected system transaction), opcodes 0xaa and
+        0xb0-0xb3 are invalid on both networks, and no open or closed PR or branch in
+        arc-node, arc-reth or arc-foundry mentions 8141 or frame transactions. Zero9 adds
+        an Ed25519 verifier, not a post-quantum one.
       src_doc: "https://docs.arc.io/arc/concepts/post-quantum-security"
 
 crypto_migration:
@@ -729,7 +793,9 @@ gotchas: >-
   A BLOCKLISTED ADDRESS FAILS BEFORE EXECUTION, AND A BLOCKLISTED VALIDATOR
   CANNOT BUILD BLOCKS. `check_blocklist` runs pre-execution on the caller always
   and on the recipient when value is non-zero; the block executor separately
-  rejects any block whose beneficiary is blocklisted. Blocklist SLOADs are
+  rejects any block whose beneficiary is blocklisted. From Zero9 a value-bearing CREATE
+  counts its new address as the recipient, so CREATE to a blocklisted address becomes an
+  invalid transaction rather than an included one whose frame reverts. Blocklist SLOADs are
   UNMETERED — they cost the transaction no gas, which is a deliberate choice worth
   knowing when modelling worst-case block validation cost.
 
@@ -741,6 +807,11 @@ gotchas: >-
   the Memo and Multicall3From contracts execute a call with any `sender` they
   choose. The allow-list is two hardcoded addresses in the client, not an on-chain
   registry, so it cannot be inspected or changed from the chain.
+
+  ZERO9 CHANGES TWO THINGS A CALLER CAN SEE (mainnet 2026-12-15 15:00 UTC). A call to
+  0x1800…0006 stops reverting and starts verifying Ed25519, and a wrong-length call to the
+  SLH-DSA precompile costs 200 gas instead of more than 230,000. Code that probed either
+  before the fork sees different results after it.
 
   `eth_getCode` AT AN ARC PRECOMPILE RETURNS ONE BYTE, AND MAINNET AND TESTNET DISAGREE.
   Mainnet returns `0xef` and testnet `0x01`, while the inherited Ethereum precompiles

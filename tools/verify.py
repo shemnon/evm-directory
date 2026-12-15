@@ -946,18 +946,27 @@ def ex_injective():
 
 # --- rust --------------------------------------------------------------------------
 def ex_arc():
-    """Stock revm table, four lookup arms, and CallFrom through the subcall registry
-    rather than the map. Only production code is read: `handle_unknown_precompile` and the
-    panicking 0xdead address are cfg(test)/integration. Zero7 gates CallFrom and is live."""
+    """Stock revm table, lookup arms, and CallFrom through the subcall registry rather than
+    the map. Only production code is read: `handle_unknown_precompile` and the panicking
+    0xdead address are cfg(test)/integration. Zero7 gates CallFrom and is live. An arm
+    guarded by `if <x>_enabled(hardfork_flags)` counts only once the fork its helper names
+    is active in this row's timeline (v0.9.0's Ed25519 arm waits on Zero9)."""
     r = repo("arc") / "crates"
-    b = block((r / "precompiles/src/precompile_provider.rs").read_text(errors="replace"),
-              "pub fn create_precompiles_map(", "\n    }")
+    pr = r / "precompiles/src"
+    b = block((pr / "precompile_provider.rs").read_text(errors="replace"),
+              "fn build_precompiles_map(", "\n    }")
     if "Precompiles::new(PrecompileSpecId::from_spec_id(spec))" not in b:
         raise ExtractError("arc: no longer built from the stock revm table")
     sub = block((r / "evm/src/evm.rs").read_text(errors="replace"), "fn build_subcall_registry(", "\n    }")
     arms = re.findall(r"^\s*(\w+_ADDRESS) => Some", b, re.M) + re.findall(r"registry\.register\(\s*(\w+),", sub)
     if not arms: raise ExtractError("arc: no precompile arms found")
-    return named(arms, rust_addr_consts(r / "precompiles/src", r / "pq-precompile/src",
+    live = {f["name"] for f in row("arc")["forks"]["timeline"] if f.get("status") != "pending"}
+    for name, helper in re.findall(r"^\s*(\w+_ADDRESS) if (\w+)\(hardfork_flags\) => Some", b, re.M):
+        src = "\n".join(f.read_text(errors="replace") for f in pr.glob("*.rs"))
+        m = re.search(r"fn " + helper + r"\([^)]*\)[^{]*\{\s*hardfork_flags\.is_active\(ArcHardfork::(\w+)\)\s*\}", src)
+        if not m: raise ExtractError(f"arc: cannot read the fork behind {helper}")
+        if m.group(1) in live: arms.append(name)
+    return named(arms, rust_addr_consts(pr, r / "pq-precompile/src",
                                        r / "execution-config/src"), "arc")
 
 def ex_rollkit():

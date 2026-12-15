@@ -1,9 +1,13 @@
 # Arc — the same brief as Tempo, the opposite answer
 
-Client pinned: `circlefin/arc-node` **v0.8.2**, commit
-`0f0be9fad975a2fe16546323b060d7b070617936`, Rust, built on `paradigmxyz/reth`
-**tag v2.2.0** (a released tag, not a floating rev — and a major-version move up from
-v1.11.3 at the previous pin). Apache-2.0.
+Client pinned: `circlefin/arc-node` **v0.9.0**, commit
+`69280c041718ae59a638fb4dd5744e70a12cf5b0`, Rust, built on reth **v2.8.1** through
+Circle's mirror `circlefin/arc-reth` **tag v2.8.1-arc.3**. That tag is upstream v2.8.1
+plus three backported upstream fixes and nothing Arc-specific; the previous pin used
+`paradigmxyz/reth` v2.2.0 directly. Apache-2.0.
+
+**Zero9 activates on mainnet on 2026-12-15 at 15:00 UTC** and is recorded as pending; the
+facts below describe Zero8 unless they say otherwise. See section 10.
 
 **Mainnet (5042) is live, and has been since May 2026.** `https://rpc.mainnet.arc.io`
 answers for chain 5042, with genesis dated 2026-05-12 and block 1 dated 2026-05-15. Circle
@@ -195,10 +199,12 @@ not on chain, so it cannot be inspected or changed from the chain.
 
 ## 7. The first post-quantum precompile in the dataset
 
-`0x1800…0004`, gated on Zero6: `verifySlhDsaSha2128s(bytes vk, bytes message,
-bytes sig)` — FIPS 205 SLH-DSA-SHA2-128s, hash-based post-quantum signatures. Gas
-is priced against the hash count the scheme implies rather than as a flat fee, and
-the doc comment calls it experimental. It is `authorizes: never`, which is the
+`0x1800…0004`: `verifySlhDsaSha2128s(bytes vk, bytes message, bytes sig)` — FIPS 205
+SLH-DSA-SHA2-128s, hash-based post-quantum signatures. It costs 230,000 base gas plus a
+per-word message charge, and the doc comment calls it experimental. That comment also
+says "Zero6-gated", but the provider registers it whatever the fork, at v0.8.2 and v0.9.0
+(open PR #389 would add the gate back). Mainnet has had Zero6 since genesis, so nothing
+there depends on it. It is `authorizes: never`, which is the
 ordinary state of a verifier precompile — and worth stating precisely because the
 Tempo row, written from the same brief, shows the *opposite* pairing on the same
 axis (a scheme that authorizes with no verifier to match).
@@ -229,8 +235,9 @@ selfdestructed account". Testnet took Zero8 alone at block 60260874, and shows a
 flips there. Two controls held at every height: an unwarmed target with 5,100 gas fails, and a
 warmed target with 8,000 gas succeeds.
 
-Both networks now run the same fork set. Testnet reached Zero7 in June and Zero8 on
-2026-09-03, so it is earlier rather than different.
+Both networks ran the same fork set from 2026-09-10 until testnet took Zero9 on
+2026-12-07. Testnet reached Zero7 in June and Zero8 on 2026-09-03, so it is earlier rather
+than different.
 
 The activation *mechanism* is mixed too: Zero3/Zero4 by block; Zero5/Zero6 by block
 on mainnet but by **timestamp** on testnet; Zero7+ by timestamp everywhere. The
@@ -250,6 +257,39 @@ EIP-7951 empty-on-invalid semantics, and the client asserts the negative case to
 (`test_p256_precompile_not_available_with_prague`).
 
 Source over comment, as usual.
+
+## 10. Zero9: an Ed25519 verifier, and no EIP-8141
+
+v0.9.0 adds Zero9: testnet at `1796655600` (2026-12-07 15:00 UTC, first block 76096618),
+mainnet at `1797346800` (**2026-12-15 15:00 UTC**). Mainnet's finalized block 36418067 is
+about 12 hours short of it, so the row records Zero9 as `pending`. It changes three
+things, none of them the envelope or the jump table:
+
+| Change | Testnet 76096617 | Testnet 76096618 | Mainnet 36418067 |
+|---|---|---|---|
+| `verifyEd25519` at 0x1800…0006, RFC 8032 test 1 | `StackUnderflow` | `true` | `OpcodeNotFound` |
+| SLH-DSA call with a 31-byte key, 30,000 gas | out of gas | `Invalid verifying key length` | out of gas |
+| value-bearing CREATE to a blocklisted address | included, frame reverts | invalid tx | included, frame reverts (source only) |
+
+The Ed25519 precompile uses ZIP-215 through `ed25519-consensus`, the crate Malachite uses
+for validator signatures, and adds the consensus key-admission rule, so small-order keys
+revert. It costs 25,000 base gas plus 22 per message word. It is the first time contracts
+can check the curve Arc's validators sign with. It is classical, not post-quantum.
+
+**EIP-8141 is not in the code.** Arc's post-quantum page says native wallet signing "will
+likely implement EIP-8141 frame transactions once the EIP is finalized", with the roadmap
+row marked "In progress". As of 2026-12-14:
+
+- arc-node v0.9.0 and main have no 8141 transaction variant.
+- `alloy-eip8141` appears in the lockfile only as a dependency of `alloy-eips`.
+- Opcodes 0xaa and 0xb0–0xb3 are invalid on both networks.
+- No PR or branch in arc-node, arc-reth or arc-foundry mentions 8141 or frame
+  transactions; GitHub code search across `circlefin` finds only hex strings that happen
+  to contain "8141".
+
+The one new envelope type is **0x77, a protocol "system transaction"** that decodes but is
+refused by both the txpool and the EVM handler, with no fork gate. It is groundwork for
+something unannounced, and it is not a frame transaction.
 
 ## Smaller findings worth the line
 
@@ -314,9 +354,9 @@ Source over comment, as usual.
 
 ```sh
 cd /Volumes/TendiesTown/EVM-Directory/chains/arc/repos/arc-node
-git rev-parse HEAD          # 0f0be9fad975a2fe16546323b060d7b070617936
-git describe --tags         # v0.8.2
-grep -n 'reth-chainspec' Cargo.toml    # tag = "v2.2.0"
+git rev-parse HEAD          # 69280c041718ae59a638fb4dd5744e70a12cf5b0
+git describe --tags         # v0.9.0
+grep -n 'reth-chainspec' Cargo.toml    # circlefin/arc-reth, tag = "v2.8.1-arc.3"
 
 # 1/2. the native coin is 18-decimal; the ERC-20 view is a separate contract
 grep -n -A3 'NATIVE_FIAT_TOKEN_ADDRESS' crates/precompiles/src/helpers.rs
@@ -355,7 +395,15 @@ cat crates/execution-config/src/call_from.rs | tail -10
 
 # 7. the post-quantum precompile
 grep -n -A10 'interface IPQ' crates/pq-precompile/src/lib.rs   # moved crate in v0.8.0
-grep -n -A6 'PQ_ADDRESS =>' crates/precompiles/src/precompile_provider.rs
+grep -n -A6 'PQ_ADDRESS =>' crates/precompiles/src/precompile_provider.rs   # no Zero6 guard
+
+# 10. Zero9: Ed25519 verifier, PQ length check first, CREATE blocklist; 0x77 refused
+grep -n 'ZERO9' crates/execution-config/src/hardforks.rs
+grep -n -A3 'fn ed25519_enabled' crates/precompiles/src/ed25519.rs
+grep -n -B2 -A8 'zero9_active' crates/pq-precompile/src/lib.rs
+grep -n -A4 'TxKind::Create if' crates/evm/src/handler.rs
+grep -n 'system transactions are not supported' crates/evm/src/handler.rs
+grep -rn -i 'eip8141' crates/ || echo 'no 8141 code'
 
 # 8/9. two fork schedules; Osaka despite the "Prague" comments
 sed -n '/pub static ARC_MAINNET_HARDFORKS/,/^});/p' crates/execution-config/src/hardforks.rs
@@ -490,6 +538,18 @@ call eth_getCode '["0x000F3df6D732807Ef1319fB7B8bB8522d0Beac02","0x1c2b665"]'   
 call eth_getCode '["0x0000F90827F1C53a10cb7A02335B175320002935","0x1c2b665"]'   # -> standard runtime
 call eth_getCode '["0x00000961Ef480Eb55e80D19ad83579A64c007002","0x1c2b665"]'   # -> 0x
 call eth_getCode '["0x0000BBdDc7CE488642fb579F8B00f3a590007251","0x1c2b665"]'   # -> 0x
+
+# Zero9 (mainnet 2026-12-15 15:00 UTC); testnet first Zero9 block 76096618
+T=https://rpc.testnet.arc.io
+ED=$(cast calldata 'verifyEd25519(bytes,bytes,bytes)' \
+  0xd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a 0x \
+  0xe5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b)
+cast call 0x1800000000000000000000000000000000000006 $ED --rpc-url $T --block 76096617   # StackUnderflow
+cast call 0x1800000000000000000000000000000000000006 $ED --rpc-url $T --block 76096618   # true
+cast call 0x1800000000000000000000000000000000000006 $ED --rpc-url $RPC --block 36418067 # OpcodeNotFound; true after Zero9
+PQ=$(cast calldata 'verifySlhDsaSha2128s(bytes,bytes,bytes)' 0x$(printf '11%.0s' $(seq 31)) 0x 0x22)
+cast call 0x1800000000000000000000000000000000000004 $PQ --gas-limit 30000 --rpc-url $T --block 76096617  # out of gas
+cast call 0x1800000000000000000000000000000000000004 $PQ --gas-limit 30000 --rpc-url $T --block 76096618  # Invalid verifying key length
 
 # tx type census: 29537844..29537893 -> 209 txs, {0x0: 61, 0x2: 148}
 for n in 1c2b65c 1c2b65d 1c2b65e 1c2b65f; do call eth_getBlockByNumber "[\"0x$n\",true]"; done

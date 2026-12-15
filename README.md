@@ -58,7 +58,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [ZK Stack (ZKsync Elastic Network)](chains/zk-stack/SUMMARY.md) *(template)* | zksync-era | `core-v31.5.0` | osaka |
 | [zkSync Era](chains/zksync-era/SUMMARY.md) | zksync-era | `core-v31.5.0` | cancun |
 | [Polygon zkEVM](chains/polygon-zkevm/SUMMARY.md) *(dead: shutdown)* | cdk-erigon | `v2.64.2` | berlin |
-| [Arc](chains/arc/SUMMARY.md) | arc-node (reth execution + Malachite consensus) | `v0.8.2` | osaka |
+| [Arc](chains/arc/SUMMARY.md) | arc-node (reth execution + Malachite consensus) | `v0.9.0` | osaka |
 | [Autonomys Auto EVM](chains/autonomys/SUMMARY.md) | subspace (Auto EVM domain runtime) | `runtime-mainnet-2026-jul-29` | osaka |
 | [Avalanche C-Chain](chains/avalanche-c/SUMMARY.md) | avalanchego (C-Chain VM) | `v1.15.3` | cancun |
 | [Avalanche subnet-evm (L1s / Subnets)](chains/avalanche-subnet/SUMMARY.md) *(template)* | subnet-evm (avalanchego graft/subnet-evm) | `v1.15.3` | cancun |

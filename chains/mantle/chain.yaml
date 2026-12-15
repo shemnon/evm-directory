@@ -21,7 +21,7 @@ lineage:
   ancestry: [ethereum, op-stack]
   fork_of: op-geth
   sync_point: >-
-    op-geth v1.6.1 is a rebase onto go-ethereum v1.17.3 (version/version.go: Major
+    op-geth v1.6.4 is a rebase onto go-ethereum v1.17.3 (version/version.go: Major
     1, Minor 17, Patch 3) against the op-stack row's op-geth v1.101702.3 (geth
     v1.17.5) — two geth patch releases, not fork generations. Mantle therefore
     BREAKS the pattern opBNB and Celo established: it does not lag the stack row,
@@ -49,23 +49,31 @@ lineage:
 client:
   name: op-geth (Mantle fork)
   repo: https://github.com/mantle-xyz/op-geth
-  version: v1.6.3
-  commit: e33cd26cda583e42196b1be82a79b70258be49af
+  version: v1.6.4
+  commit: a45c5d3f59d6ae31470e5ebb8db1be8830c119ef
   language: go
   built_on: op-geth / go-ethereum v1.17.3
   note: >-
-    v1.6.1 is a TAG with no GitHub Release attached — the newest published Release
-    is v1.5.5 (2026-04-21, "Patch for Arsia"). It is pinned anyway because the
-    public RPC identifies itself as exactly this commit: web3_clientVersion returns
-    "Geth/v1.17.3-stable-11fa8109/linux-amd64/go1.26.6". That is the strongest pin
-    evidence in this dataset — the running network and the pinned tree are the same
-    build, so no gap between "what a client would do" and "what validators run"
-    needs to be assumed.
+    THE PUBLIC RPC NO LONGER RUNS THIS CLIENT. On 2026-12-14 `web3_clientVersion` returned
+    "mantle-reth/op-reth-v2.2.1-mantle-arsia.2-dev", where in October it returned op-geth.
+    That string does not identify a build: mantle-reth v1.6.3's release notes say the binary
+    still reports it. Mantle maintains both clients, and v1.7.0's notes describe reth as
+    taking over the RPC duties op-geth serves. The row stays on op-geth because it holds
+    every fork since genesis, while reth starts from a post-Skadi state.
+
+
+    v1.6.4 is a tag with no GitHub Release. Its only state change is for the Hoodi testnet
+    (chain 50002), where a fork on 2026-11-11 rewrote the code of two predeploys. Mainnet's
+    schedule is unchanged from v1.6.3.
   companion_repos:
   - {name: mantle-v2, repo: "https://github.com/mantle-xyz/mantle-v2",
-     version: v1.6.3, commit: 8df5df7b871e2a3b8f297221cb860852f343893e,
+     version: v1.7.0, commit: 95c43e684c727366988a209ff614aa7225764842,
      pinned_by: {how: release-pair},
      provides: "op-node/op-batcher fork, Mantle fork registry (op-core/forks/mantle_forks.go), predeploy definitions (Predeploys.sol)"}
+  - {name: reth, repo: "https://github.com/mantle-xyz/reth",
+     version: mantle-v1.7.0, commit: d04d67d0ca660d1b7af4f21bc9f688262f964534,
+     pinned_by: {how: release-pair},
+     provides: "the second execution client, and the one the public RPC runs. Its fork times come from mantle-v2's alloy-op-hardforks crate"}
   - {name: op-succinct, repo: "https://github.com/mantle-xyz/op-succinct",
      version: mantle-v1.6.5, commit: e3ac2b18140930ae836ccabe067f0c420d765499,
      pinned_by: {how: release-pair},
@@ -74,7 +82,7 @@ client:
 live_probe:
   endpoint: https://rpc.mantle.xyz
   chain_id: 5000
-  observed_at_block: 99672064      # 0x5f16800
+  observed_at_block: 99706880      # 0x5f16800
 
 consensus:
   engine: OP Stack (single sequencer), with a preconfirmation path in the EL
@@ -84,11 +92,16 @@ consensus:
     The client carries a `preconf/` package (FIFO tx set, preconf deposit sources,
     a preconf miner config and a separate preconf_checker in miner/) that upstream
     op-geth does not have. Not exercised here; its consensus effect is unrecorded.
+    mantle-reth has its own version, reached through
+    `eth_sendRawTransactionWithPreconf`. From v1.7.0 its sequencer reads the list of
+    eligible senders and recipients from a contract, PreconfWhitelist, instead of
+    command-line flags. No mainnet address for that contract was found in the source.
+  src: "reth/mantle-reth/crates/rpc-ext/src/lib.rs:sendRawTransactionWithPreconf, mantle-v2/packages/contracts-bedrock/src/L2/PreconfWhitelist.sol:PreconfWhitelist"
 
 baseline_fork: osaka
 baseline_note: >-
   Established behaviourally, not from a blog post. CLZ (EIP-7939, Osaka) returns
-  0xf8 for CLZ(0xff) in eth_call at block 99672064, while an undefined opcode in
+  0xf8 for CLZ(0xff) in eth_call at block 99706880, while an undefined opcode in
   the same probe fails with "invalid opcode". The source ladder agrees: the
   MantleLimb fork's comment in params/mantle.go reads "ensuring osaka upgrade",
   and PrecompiledContractsMantleLimb is mainnet Osaka's map.
@@ -151,12 +164,12 @@ eips:
       the check is enforced, the 1559 parameters move into extraData (denominator,
       elasticity, minBaseFee — a MinBaseFee-versioned Holocene encoding), and the
       base fee is metered against max(gasUsed, blobGasUsed) where blobGasUsed is the
-      DA footprint. Live at block 99672064: extraData
+      DA footprint. Live at block 99706880: extraData
       0x0100000032000000040000000ba43b7400 decodes to denominator 50, elasticity 4,
       minBaseFee 50 gwei — and baseFeePerGas is exactly 50 gwei, i.e. pinned at its
       floor.
     src: "consensus/misc/eip1559/eip1559.go:CalcBaseFee, consensus/misc/eip1559/eip1559.go:VerifyEIP1559Header, consensus/misc/eip1559/eip1559_optimism.go:ValidateOptimismExtraData"
-    src_live: "eth_getBlockByNumber @ 99672064 -> extraData 0x0100000032000000040000000ba43b7400, baseFeePerGas 0xba43b7400"
+    src_live: "eth_getBlockByNumber @ 99706880 -> extraData 0x0100000032000000040000000ba43b7400, baseFeePerGas 0xba43b7400"
   2718:
     status: modified
     severity: high
@@ -169,6 +182,17 @@ eips:
       0x00-0x04 envelopes carry MNT unchanged, because MNT simply IS the native
       balance.
     src: core/types/deposit_tx.go:DepositTx
+  7825:
+    status: removed
+    severity: high
+    note: >-
+      MANTLE RUNS OSAKA WITHOUT OSAKA'S TRANSACTION GAS CAP. Mainnet rejects any transaction
+      with a gas limit above 16,777,216. OP Stack's op-geth keeps that check; Mantle's skips
+      it, and mantle-v2's Rust crates lift it for Limb and Arsia explicitly. The only limit
+      left is the block's 60,000,000. A transaction that is ordinary here can be impossible to
+      send on mainnet.
+    src: "op-geth/core/state_transition.go:MaxTxGas, op-geth/core/txpool/validation.go:MaxTxGas, mantle-v2/rust/alloy-op-evm/src/env.rs:TX_GAS_LIMIT_CAP"
+    src_live: "eth_getTransactionByHash 0xa5609c9563b5b85a91f7988717e1a9570f49c8aa898ecb6075c5eb0c134fc580 @ 104579349 -> gas 54000000"
   7823:
     status: inherited
     note: >-
@@ -198,10 +222,10 @@ eips:
       Inherits op-stack's removal — the txpool rejects BlobTxType outright for any
       chain with Optimism config, and CheckConfigForkOrder rejects a non-nil
       BlobScheduleConfig. The blobGasUsed repurposing arrives at ARSIA rather than
-      at Jovian; see header_fields. Live at block 99672064: blobGasUsed 0xa0f0 in a
+      at Jovian; see header_fields. Live at block 99706880: blobGasUsed 0xa0f0 in a
       two-transaction block, excessBlobGas 0x0.
     src: "core/txpool/validation.go:ValidateTransaction, params/config.go:CheckConfigForkOrder"
-    src_live: "eth_getBlockByNumber @ 99672064 -> blobGasUsed 0xa0f0, excessBlobGas 0x0"
+    src_live: "eth_getBlockByNumber @ 99706880 -> blobGasUsed 0xa0f0, excessBlobGas 0x0"
   2028:
     status: modified
     note: >-
@@ -226,8 +250,8 @@ non_eip_specs:
     adoption: withdrawn
     fork: everest
     severity: high
-    src: "core/types/meta_transaction.go:DecodeAndVerifyMetaTxParams, core/types/meta_transaction.go:MetaTxCheck"
-    src_live: "eth_estimateGas @ 99672064 with calldata beginning 0x...4D616E746C654D65746154785072656669780 -> error 'meta tx is disabled'; same call with the last prefix byte changed -> ordinary execution revert"
+    src: "core/types/meta_transaction.go:DecodeAndVerifyMetaTxParams, core/types/meta_transaction.go:MetaTxCheck, reth/mantle-reth/crates/cli/src/txpool.rs:MetaTxDisabled"
+    src_live: "eth_estimateGas @ 104580320 with calldata beginning 0x...4D616E746C654D6574615478507265666978 -> error 'meta tx is disabled' from an op-geth node (mantle-rpc.publicnode.com), ordinary execution revert from mantle-reth (rpc.mantle.xyz)"
     note: >-
       Withdrawn, and it left a permanent scar on the calldata space. See
       tx_authorization.sponsor_secp256k1 and gotchas.
@@ -247,7 +271,7 @@ tx_types:
     inherited_from: op-stack
     severity: high
     src: core/types/deposit_tx.go:DepositTx
-    src_live: "eth_getBlockByNumber @ 99672064 -> tx 0 of type 0x7e carries a JSON field `ethValue: 0x0` that no OP Stack deposit has"
+    src_live: "eth_getBlockByNumber @ 99706880 -> tx 0 of type 0x7e carries a JSON field `ethValue: 0x0` that no OP Stack deposit has"
     fields: [SourceHash, From, To, Mint, Value, Gas, IsSystemTransaction, EthValue, Data, EthTxValue]
     note: >-
       OVERRIDE of the op-stack entry per SCHEMA.md's override-by-key rule. OP's
@@ -338,8 +362,13 @@ tx_authorization:
         both call MetaTxCheck) it applies to EVERY transaction type, on the raw
         calldata, forever. So those 32 bytes are a permanently forbidden calldata
         prefix on Mantle: a contract call that legitimately starts with them cannot
-        be estimated, cannot enter the pool, and cannot be sent — and the error is
-        "meta tx is disabled", which will mean nothing to whoever hits it.
+        enter the pool or be sent — and the error is "meta tx is disabled", which
+        will mean nothing to whoever hits it.
+
+        MANTLE-RETH WARNS LATER. It has the pool check for every type and no check in
+        eth_estimateGas, so on the public RPC such a call estimates normally and fails
+        only when it is sent. No counterpart of op-geth's check during execution was
+        found in mantle-reth or in mantle-v2's Rust crates.
 
 precompiles:
   # verified against core/vm/contracts.go:PrecompiledContractsMantleArsia,
@@ -395,7 +424,7 @@ precompiles:
     status: inherited
     inherited_from: op-stack
     src: "core/vm/contracts.go:PrecompiledContractsMantleLimb, params/protocol_params.go:P256VerifyGas"
-    src_live: "eth_getCode @ 99672064 -> 0x (native precompile, not a predeploy)"
+    src_live: "eth_getCode @ 99706880 -> 0x (native precompile, not a predeploy)"
     note: >-
       OVERRIDE of op-stack's `modified`. 6900 gas (P256VerifyGas), mainnet's
       EIP-7951 value, from Limb onward; 3450 (P256VerifyGasEverest) between Everest
@@ -417,7 +446,7 @@ system_contracts:
     status: added
     severity: high
     src: "core/state_transition.go:BVM_ETH_ADDR, mantle-v2/packages/contracts-bedrock/src/libraries/Predeploys.sol:BVM_ETH"
-    src_live: "eth_getCode @ 99672064 -> 3.5KB of bytecode; eth_call symbol() -> \"WETH\""
+    src_live: "eth_getCode @ 99706880 -> 5.5KB of bytecode; eth_call symbol() -> \"WETH\""
     note: >-
       ETH's demotion made concrete. Because MNT is the native asset, bridged ETH is
       an ordinary ERC-20 living at this address — and the client MUTATES IT WITHOUT
@@ -435,7 +464,7 @@ system_contracts:
     inherited_from: op-stack
     severity: high
     src: "core/types/rollup_cost.go:TokenRatioSlot, core/types/rollup_cost.go:GasOracleAddr"
-    src_live: "eth_getStorageAt(0x42..0F, 0x0) @ 99672064 -> 0x12b5 (4789)"
+    src_live: "eth_getStorageAt(0x42..0F, 0x0) @ 99706880 -> 0x12aa (4778)"
     note: >-
       SAME ADDRESS, DIFFERENT SLOT MEANING. Storage slot 0 of the OP GasPriceOracle
       holds `tokenRatio`, the MNT-per-ETH multiplier, and the client reads it from
@@ -443,9 +472,9 @@ system_contracts:
       appears in the state transition, the state processor, the txpool validator,
       the simulator and the preconf checker. It is not config and not a fork
       constant: it is contract storage, so the fee schedule moves when governance
-      moves it, with no client release and no fork. It was 4789 at the probed block
-      and 4778 (0x12aa) in the receipt of a transaction 0x100 blocks earlier — it
-      moves continuously.
+      moves it, with no client release and no fork. It was 4778 at the probed block,
+      matching the `tokenRatio` on that block's receipt, and 4794 (0x12ba) 120 blocks
+      later.
   "0x4200000000000000000000000000000000000018":
     name: ProxyAdmin
     status: modified
@@ -471,7 +500,7 @@ system_contracts:
     status: tombstoned
     inherited_from: op-stack
     src: "mantle-v2/packages/contracts-bedrock/src/libraries/Predeploys.sol:PREDEPLOY_COUNT"
-    src_live: "eth_call version() @ 99672064 -> reverts 'Proxy: implementation not initialized'"
+    src_live: "eth_call version() @ 99706880 -> reverts 'Proxy: implementation not initialized'"
     note: >-
       Mantle's Predeploys.sol declares TWENTY predeploys and stops at
       GOVERNANCE_TOKEN; op-stack's list has thirty. The proxy at this address exists
@@ -483,7 +512,7 @@ system_contracts:
     status: tombstoned
     inherited_from: op-stack
     src: "mantle-v2/op-core/forks/mantle_forks.go:MantleNoSupport"
-    src_live: "eth_call version() @ 99672064 -> reverts 'Proxy: implementation not initialized'"
+    src_live: "eth_call version() @ 99706880 -> reverts 'Proxy: implementation not initialized'"
     note: >-
       The interop predeploy, uninitialised. The companion repo says why in one line:
       ForkToMantleFork maps Interop to MantleNoSupport — the only OP fork Mantle's
@@ -651,7 +680,7 @@ fee_model:
         native balance, so buyGas, CanTransfer, refunds and the 1559 burn are
         upstream's code operating on a different asset. Nothing in the client names
         MNT. The visible consequence is arithmetic, not structural: with MNT worth
-        ~1/4789 of ETH, gas prices are ~4 orders of magnitude larger than on an
+        ~1/4778 of ETH, gas prices are ~4 orders of magnitude larger than on an
         ETH-denominated chain, which is what tokenRatio exists to reconcile.
     - name: tokenRatio (L1 data fee multiplier)
       severity: high
@@ -682,7 +711,7 @@ fee_model:
     - name: operator fee
       fork: arsia
       src: core/types/rollup_cost.go:NewOperatorCostFunc
-      src_live: "eth_getTransactionReceipt @ 99672064 -> operatorFeeScalar 0x5f5e100, operatorFeeConstant 0x0"
+      src_live: "eth_getTransactionReceipt @ 99706880 -> operatorFeeScalar 0x5f5e100, operatorFeeConstant 0x0"
       note: >-
         OP's Isthmus operator fee, switched on at Arsia and returning zero before
         it. Mantle carries only the post-fix formula (gas * scalar * 100 +
@@ -699,7 +728,7 @@ fee_model:
         (MantleArsiaL1AttributesSelector 0x49e72383, setL1BlockValuesArsia()), and
         ExtractDAFootprintGasScalar REJECTS any other selector — so an OP Jovian
         attributes transaction is not decodable here and vice versa.
-      src_live: "eth_getBlockByNumber @ 99672064 -> L1 attributes calldata begins 0x49e72383 and ends 0x0190 (scalar 400); receipt reports daFootprintGasScalar 0x190"
+      src_live: "eth_getBlockByNumber @ 99706880 -> L1 attributes calldata begins 0x49e72383 and ends 0x0190 (scalar 400); receipt reports daFootprintGasScalar 0x190"
   note: >-
     Four components where op-stack has three, and a fifth (the gas-unit multiplier)
     that existed until 2026-04-22. eth_estimateGas covers the L2 execution gas only;
@@ -715,7 +744,7 @@ header_fields:
       severity: high
       inherited_from: op-stack
       src: "core/types/rollup_cost.go:CalcDAFootprint, consensus/misc/eip1559/eip1559.go:CalcBaseFee"
-      src_live: "eth_getBlockByNumber @ 99672064 -> blobGasUsed 0xa0f0 with two transactions; excessBlobGas 0x0"
+      src_live: "eth_getBlockByNumber @ 99706880 -> blobGasUsed 0xa0f0 with two transactions; excessBlobGas 0x0"
       note: >-
         Same repurposing op-stack records at Jovian, but gated on IsMantleArsia and
         therefore live from a different date. It also does MORE here than the field
@@ -725,7 +754,7 @@ header_fields:
     - name: extraData
       fork: arsia
       src: consensus/misc/eip1559/eip1559_optimism.go:ValidateOptimismExtraData
-      src_live: "eth_getBlockByNumber @ 99672064 -> extraData 0x0100000032000000040000000ba43b7400 (17 bytes)"
+      src_live: "eth_getBlockByNumber @ 99706880 -> extraData 0x0100000032000000040000000ba43b7400 (17 bytes)"
       note: >-
         REQUIRED EMPTY before Arsia ("extraData must be empty before Arsia") and
         required to be a 17-byte MinBaseFee-versioned record after it: version byte
@@ -771,10 +800,11 @@ gotchas:
     validating it only at Arsia.
   - >-
     A 32-BYTE CALLDATA PREFIX IS PERMANENTLY BANNED. Any transaction whose `data`
-    begins with MetaTxPrefix is rejected by the txpool and by eth_estimateGas — for
+    begins with MetaTxPrefix is rejected by the txpool, in both clients — for
     EVERY type byte, not just the 0x02 the retired MetaTx feature used — with the
     error "meta tx is disabled". A legitimate contract call that happens to start
-    with those bytes cannot be estimated, pooled or sent.
+    with those bytes cannot be pooled or sent. An op-geth node says so in
+    eth_estimateGas; the public RPC, which runs mantle-reth, does not.
   - >-
     BVM_ETH's BALANCES CHANGE WITHOUT ITS CODE RUNNING. The client writes the
     balanceOf and totalSupply slots of 0xdEAd..1111 with SetState and fabricates

@@ -6,14 +6,15 @@ Circle's mirror `circlefin/arc-reth` **tag v2.8.1-arc.3**. That tag is upstream 
 plus three backported upstream fixes and nothing Arc-specific; the previous pin used
 `paradigmxyz/reth` v2.2.0 directly. Apache-2.0.
 
-**Zero9 activates on mainnet on 2026-12-15 at 15:00 UTC** and is recorded as pending; the
-facts below describe Zero8 unless they say otherwise. See section 10.
+**Zero9 activated on mainnet at block 36507326 (2026-12-15 15:00 UTC).** See section 10.
 
 **Mainnet (5042) is live, and has been since May 2026.** `https://rpc.mainnet.arc.io`
 answers for chain 5042, with genesis dated 2026-05-12 and block 1 dated 2026-05-15. Circle
 described a private mainnet in August and announced the public launch for 2026-09-16.
-Every live fact below is from mainnet at block **29537893** (`0x1c2b665`, `finalized`,
-2026-11-04), unless it names the testnet, 5042002.
+Live facts are from mainnet at block **36507326** (`0x22d0ebe`, the first Zero9 block,
+2026-12-15), re-read there after the fork, unless they name another block or the testnet,
+5042002. Measurements tied to particular accounts and transactions (the balance floor, the
+two-log transfer, the miner payout) keep the 2026-11-04 blocks they were taken at.
 
 **This row called itself prelaunch until 2026-11-04.** It watched
 `https://rpc.arc.network`, a hostname that never resolved, and read that as a chain that
@@ -261,15 +262,18 @@ Source over comment, as usual.
 ## 10. Zero9: an Ed25519 verifier, and no EIP-8141
 
 v0.9.0 adds Zero9: testnet at `1796655600` (2026-12-07 15:00 UTC, first block 76096618),
-mainnet at `1797346800` (**2026-12-15 15:00 UTC**). Mainnet's finalized block 36418067 is
-about 12 hours short of it, so the row records Zero9 as `pending`. It changes three
+mainnet at `1797346800` (2026-12-15 15:00 UTC, **first block 36507326**). It changes three
 things, none of them the envelope or the jump table:
 
-| Change | Testnet 76096617 | Testnet 76096618 | Mainnet 36418067 |
+| Change | Mainnet 36507325 | Mainnet 36507326 | Testnet 76096617 / 76096618 |
 |---|---|---|---|
-| `verifyEd25519` at 0x1800…0006, RFC 8032 test 1 | `StackUnderflow` | `true` | `OpcodeNotFound` |
-| SLH-DSA call with a 31-byte key, 30,000 gas | out of gas | `Invalid verifying key length` | out of gas |
-| value-bearing CREATE to a blocklisted address | included, frame reverts | invalid tx | included, frame reverts (source only) |
+| `verifyEd25519` at 0x1800…0006, RFC 8032 test 1 | `OpcodeNotFound` | `true` | `StackUnderflow` / `true` |
+| the same, identity-point key | — | `Small-order verifying key` | — |
+| SLH-DSA call with a 31-byte key, 30,000 gas | out of gas | `Invalid verifying key length` | out of gas / `Invalid verifying key length` |
+| value-bearing CREATE to a blocklisted address | included, frame reverts | invalid tx | source only |
+
+`eth_getCode` at 0x1800…0006 returns `0xef` on both sides of the fork, since genesis
+reserved the byte, so the code does not mark the activation.
 
 The Ed25519 precompile uses ZIP-215 through `ed25519-consensus`, the crate Malachite uses
 for validator signatures, and adds the consensus key-admission rule, so small-order keys
@@ -546,7 +550,8 @@ ED=$(cast calldata 'verifyEd25519(bytes,bytes,bytes)' \
   0xe5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b)
 cast call 0x1800000000000000000000000000000000000006 $ED --rpc-url $T --block 76096617   # StackUnderflow
 cast call 0x1800000000000000000000000000000000000006 $ED --rpc-url $T --block 76096618   # true
-cast call 0x1800000000000000000000000000000000000006 $ED --rpc-url $RPC --block 36418067 # OpcodeNotFound; true after Zero9
+cast call 0x1800000000000000000000000000000000000006 $ED --rpc-url $RPC --block 36507325 # OpcodeNotFound
+cast call 0x1800000000000000000000000000000000000006 $ED --rpc-url $RPC --block 36507326 # true (mainnet Zero9)
 PQ=$(cast calldata 'verifySlhDsaSha2128s(bytes,bytes,bytes)' 0x$(printf '11%.0s' $(seq 31)) 0x 0x22)
 cast call 0x1800000000000000000000000000000000000004 $PQ --gas-limit 30000 --rpc-url $T --block 76096617  # out of gas
 cast call 0x1800000000000000000000000000000000000004 $PQ --gas-limit 30000 --rpc-url $T --block 76096618  # Invalid verifying key length

@@ -71,10 +71,10 @@ client:
 live_probe:
   endpoint: https://rpc.mainnet.arc.io
   chain_id: 5042
-  observed_at_block: 29537893      # 0x1c2b665, `finalized` at probe time
-  observed_at: 2026-11-04
-  chain_id_src_live: "eth_chainId @ 29537893 -> 0x13b2 (5042); web3_clientVersion -> arc/v1 (no version detail)"
-  block_scan_range: 29537844-29537893
+  observed_at_block: 36507326      # 0x22d0ebe, the first Zero9 block (timestamp 1797346800)
+  observed_at: 2026-12-15
+  chain_id_src_live: "eth_chainId @ 36507326 -> 0x13b2 (5042); web3_clientVersion -> arc/v1 (no version detail)"
+  block_scan_range: 36507277-36507326
   src_doc: https://docs.arc.io/arc/references/connect-to-arc
   caveat: >-
     The testnet (5042002, https://rpc.testnet.arc.io) is cited only where a fact needs a
@@ -93,7 +93,7 @@ consensus:
     nulled. The EIP-4788 ring-buffer contract holds no code, so nothing consumes
     it.
   src: crates/types/src/signing.rs:Ed25519
-  src_live: "eth_getBlockByNumber(0x1c2b665) @ 29537893 -> parentBeaconBlockRoot 0x2853d1b30d893fe9243884ae6fa8750106b92bf0a2d8076369f113388cd37bdb == parentHash; eth_getCode(0x000F3df6…Beac02) -> 0x"
+  src_live: "eth_getBlockByNumber(0x22d0ebe) @ 36507326 -> parentBeaconBlockRoot 0xc595f6c5248f932bb2f7f479365a63ea2b869331a162d3e39f3e97441385f38a == parentHash; eth_getCode(0x000F3df6…Beac02) -> 0x"
 
 baseline_fork: osaka
 baseline_note: >-
@@ -114,8 +114,8 @@ forks:
     Zero5 and Zero6 at genesis, then took Zero7 and Zero8 together at 1789052400
     (2026-09-10 15:00 UTC), on a chain already past block 20 million. Testnet (5042002)
     took each fork separately, reaching Zero7 in June and Zero8 on 2026-09-03. Both
-    networks ran the same fork set from 2026-09-10 until testnet took Zero9 on 2026-12-07;
-    mainnet follows on 2026-12-15, so testnet is earlier rather than different.
+    networks ran the same fork set from 2026-09-10; testnet took Zero9 on 2026-12-07 and
+    mainnet on 2026-12-15, so testnet is earlier rather than different.
 
     The activation mechanism is also mixed: Zero3/Zero4 by BLOCK, Zero5/Zero6 by
     block on mainnet but by TIMESTAMP on testnet, Zero7+ by timestamp
@@ -172,22 +172,22 @@ forks:
     src_live: "eth_call with state override, wrapper warms the target with BALANCE then CALLs a child with 5100 gas whose code is PUSH20 target SELFDESTRUCT: child success 0 @ 20156409, 1 @ 20156410, 1 @ 29537893; testnet 0 @ 60260873, 1 @ 60260874. Controls at all those heights: unwarmed target with 5100 gas -> 0; warmed target with 8000 gas -> 1. Delegatecall: from 0xff…fe (the system caller), a state-override wrapper DELEGATECALLs storeGasValues on 0x1800…0002 and measures GAS around it -> 'Delegate call not allowed' and 2619 gas @ 20156409, 2819 @ 20156410 and @ 29537893; testnet 2619 @ 60260873, 2819 @ 60260874. Control from a non-system caller -> 'Invalid caller' and 2819 at every height. Beneficiary: eth_call to a factory that CREATEs a child running PUSH1 0 SELFDESTRUCT, with blockOverrides coinbase = that child -> success @ 20156409 and testnet 60260873; error 'Cannot increase the balance of selfdestructed account' @ 20156410, @ 29537893 and testnet 60260874"
 
   - name: Zero9
-    status: pending
     activation_time: 1797346800
     mainnet_equivalent: osaka
     note: >-
-      MAINNET 2026-12-15 15:00 UTC, NOT YET ACTIVE: mainnet's finalized block 36418067 is
-      dated 1797302170, about 12 hours before. Testnet took it at 1796655600 (2026-12-07
-      15:00 UTC), first block 76096618. Three changes, none to the envelope or the jump
-      table. (1) An Ed25519 verifier precompile at 0x1800…0006, the first EVM-visible
-      check of the curve Arc's validators sign with (see precompiles). (2) The SLH-DSA
-      precompile checks key and signature lengths before charging its 230,000 base gas,
-      so a wrong-length call reverts for the 200-gas early penalty instead of paying base
-      gas first. (3) A value-bearing CREATE whose new address is blocklisted is rejected
+      ACTIVATED ON MAINNET AT BLOCK 36507326 on 2026-12-15 at 15:00:00 UTC; the block
+      before is dated 1797346799. Testnet took it at 1796655600 (2026-12-07 15:00 UTC),
+      first block 76096618. Three changes, none to the envelope or the jump table.
+      (1) An Ed25519 verifier precompile at 0x1800…0006, the first EVM-visible check of
+      the curve Arc's validators sign with (see precompiles). (2) The SLH-DSA precompile
+      checks key and signature lengths before charging its 230,000 base gas, so a
+      wrong-length call reverts for the 200-gas early penalty instead of paying base gas
+      first. (3) A value-bearing CREATE whose new address is blocklisted is rejected
       before execution, making the transaction invalid; before Zero9 it was included and
-      the CREATE frame reverted.
+      the CREATE frame reverted. The first two flip at block 36507326; the third is read
+      from source only.
     src: "crates/execution-config/src/hardforks.rs:ARC_ZERO9_HARDFORK_TIMESTAMP_ACTIVATION_MAINNET, crates/precompiles/src/ed25519.rs:ed25519_enabled, crates/pq-precompile/src/lib.rs:ensure_args_length_matches, crates/evm/src/handler.rs:check_blocklist"
-    src_live: "testnet eth_call(0x1800…0006, verifyEd25519(RFC 8032 test 1 key, empty message, its signature)) @ 76096617 -> revert StackUnderflow (the reserved 0x01 byte executing); @ 76096618 and @ 77388730 -> true; with a 1-byte message @ 77388730 -> false. Mainnet the same call @ 36418067 -> revert OpcodeNotFound (the reserved 0xef byte). verifySlhDsaSha2128s with a 31-byte key and 30000 gas: testnet @ 76096617 -> out of gas, @ 76096618 -> revert 'Invalid verifying key length'; mainnet @ 36418067 -> out of gas. With 300000 gas all three -> 'Invalid verifying key length'"
+    src_live: "eth_call(0x1800…0006, verifyEd25519(RFC 8032 test 1 key, empty message, its signature)) @ 36507325 -> revert OpcodeNotFound; @ 36507326 -> true; 1-byte message -> false; identity-point key -> revert 'Small-order verifying key'. verifySlhDsaSha2128s with a 31-byte key and 30000 gas @ 36507325 -> out of gas; @ 36507326 -> revert 'Invalid verifying key length'. eth_getBlockByNumber -> timestamps 1797346799 and 1797346800. Testnet: the Ed25519 call @ 76096617 -> revert StackUnderflow, @ 76096618 -> true; the SLH-DSA call @ 76096617 -> out of gas, @ 76096618 -> 'Invalid verifying key length'"
 
 eips:
   1559:
@@ -204,7 +204,7 @@ eips:
       of 20,000 gwei. The mainnet and testnet BaseFeeConfigs are identical at this
       tag.
     src: crates/execution-config/src/gas_fee.rs:determine_ema_parent_gas_used, crates/execution-config/src/gas_fee.rs:arc_calc_next_block_base_fee, crates/execution-config/src/chainspec.rs:BASE_FEE_CONFIG_MAINNET
-    src_live: "eth_feeHistory 4 blocks from 0x1c2b665 @ 29537893 -> baseFeePerGas flat at 0x4a817c800 (20 gwei) across all five entries, gasUsedRatio 0.034, 0.009, 0.008, 0.023"
+    src_live: "eth_feeHistory 4 blocks from 0x22d0ebe @ 36507326 -> baseFeePerGas flat at 0x4a817c800 (20 gwei) across all five entries, gasUsedRatio 0.0, 0.005, 0.0, 0.004"
   7708:
     status: added
     note: >-
@@ -230,7 +230,7 @@ eips:
       not answer. Header keeps `blobGasUsed`/`excessBlobGas` (zero) and
       `eth_feeHistory` still reports `baseFeePerBlobGas`.
     src: crates/execution-txpool/src/pool.rs:no_eip4844
-    src_live: "eth_getBlockByNumber(0x1c2b665) @ 29537893 -> blobGasUsed 0x0, excessBlobGas 0x0; eth_feeHistory -> baseFeePerBlobGas [0x1 x5]"
+    src_live: "eth_getBlockByNumber(0x22d0ebe) @ 36507326 -> blobGasUsed 0x0, excessBlobGas 0x0; eth_feeHistory -> baseFeePerBlobGas [0x1 x5]"
   4788:
     status: modified
     note: >-
@@ -240,26 +240,26 @@ eips:
       nothing can read the value back on chain. A contract expecting a beacon
       root gets empty output; a client validating the field against a beacon
       chain would reject every block.
-    src_live: "eth_getBlockByNumber(0x1c2b665) @ 29537893 -> parentBeaconBlockRoot == parentHash == 0x2853d1b3…37bdb; eth_getCode(0x000F3df6D732807Ef1319fB7B8bB8522d0Beac02) -> 0x"
+    src_live: "eth_getBlockByNumber(0x1c2b665) @ 36507326 -> parentBeaconBlockRoot == parentHash == 0xc595f6c5…85f38a; eth_getCode(0x000F3df6D732807Ef1319fB7B8bB8522d0Beac02) -> 0x"
   2935:
     status: inherited
     note: "history-storage contract deployed with the standard runtime"
-    src_live: "eth_getCode(0x0000F90827F1C53a10cb7A02335B175320002935) @ 29537893 -> 0x3373fffffffffffffffffffffffffffffffffffffffe14604657602036036042575f… (83 bytes, identical to testnet)"
+    src_live: "eth_getCode(0x0000F90827F1C53a10cb7A02335B175320002935) @ 36507326 -> 0x3373fffffffffffffffffffffffffffffffffffffffe14604657602036036042575f… (83 bytes, identical to testnet)"
   4895:
     status: removed
     note: "withdrawals list is empty with the empty-trie root; no beacon chain to withdraw from. Not probed for active rejection, unlike tempo."
-    src_live: "eth_getBlockByNumber(0x1c2b665) @ 29537893 -> withdrawals [], withdrawalsRoot 0x56e81f17…363b421"
+    src_live: "eth_getBlockByNumber(0x22d0ebe) @ 36507326 -> withdrawals [], withdrawalsRoot 0x56e81f17…363b421"
   7002:
     status: removed
-    src_live: "eth_getCode(0x00000961Ef480Eb55e80D19ad83579A64c007002) @ 29537893 -> 0x; requestsHash 0xe3b0c442…7852b855"
+    src_live: "eth_getCode(0x00000961Ef480Eb55e80D19ad83579A64c007002) @ 36507326 -> 0x; requestsHash 0xe3b0c442…7852b855"
   7251:
     status: removed
-    src_live: "eth_getCode(0x0000BBdDc7CE488642fb579F8B00f3a590007251) @ 29537893 -> 0x"
+    src_live: "eth_getCode(0x0000BBdDc7CE488642fb579F8B00f3a590007251) @ 36507326 -> 0x"
   7951:
     status: inherited
     note: "P256VERIFY at 0x0100, registered only when Osaka is active — the client asserts both directions in `test_p256_precompile_not_available_with_prague`."
     src: crates/precompiles/src/precompile_provider.rs:P256_PRECOMPILE_ADDRESS
-    src_live: "eth_call(0x…0100, 160 zero bytes) @ 29537893 -> 0x (empty, EIP-7951 invalid-signature semantics); eth_getCode -> 0x"
+    src_live: "eth_call(0x…0100, 160 zero bytes) @ 36507326 -> 0x (empty, EIP-7951 invalid-signature semantics); eth_getCode -> 0x"
   6780:
     status: modified
     note: >-
@@ -296,9 +296,9 @@ tx_types:
       The EIP-2718 envelope this chain accepts in mainnet shape; no blob transactions
       (EIP-4844), no EIP-2930 access-list transactions. Derived from the eips map
       (2930/1559/4844/7702); per-type divergences and their evidence are on the rows below.
-  "0x00": {name: Legacy, status: inherited, note: "29% of transactions in the scanned range", src_live: "blocks 29537844-29537893 @ 29537893 -> 61 of 209"}
+  "0x00": {name: Legacy, status: inherited, note: "39% of transactions in the scanned range", src_live: "blocks 36507277-36507326 @ 36507326 -> 28 of 72"}
   "0x01": {name: EIP-2930, status: unrecorded, note: "not observed in the scanned range; nothing in the client excludes it"}
-  "0x02": {name: EIP-1559, status: inherited, src_live: "blocks 29537844-29537893 @ 29537893 -> 148 of 209"}
+  "0x02": {name: EIP-1559, status: inherited, src_live: "blocks 36507277-36507326 @ 36507326 -> 43 of 72"}
   "0x03": {name: EIP-4844 blob, status: removed, note: "rejected by the txpool validator, not by the envelope — see eips.4844", src: "crates/execution-txpool/src/pool.rs:no_eip4844"}
   "0x04": {name: EIP-7702 set-code, status: inherited, note: "supported; rare, one in about 1,550 transactions over the 430 blocks before the pin", src: "crates/evm/src/evm.rs:eip7702_address", src_live: "eth_getBlockByNumber @ 29537695 -> tx 0x35d428fa642dd7b6… type 0x4"}
   note: >-
@@ -369,13 +369,12 @@ tx_authorization:
     ed25519:
       status: added
       authorizes: never
-      precompile: none
+      precompile: "0x1800000000000000000000000000000000000006"
       note: >-
-        Malachite validator keys, with no transaction path. Until Zero9 there is no
-        EVM-visible verifier either. From Zero9 (mainnet 2026-12-15) contracts can check
-        Ed25519 at 0x1800…0006, under the same ZIP-215 rules and small-order-key rejection
-        the consensus verifier applies. Still `authorizes: never`. The precompile stays
-        `none` here until the fork activates.
+        Malachite validator keys, with no transaction path. From Zero9 (mainnet block
+        36507326, 2026-12-15) contracts can check Ed25519 at 0x1800…0006, under the same
+        ZIP-215 rules and small-order-key rejection the consensus verifier applies. Before
+        it there was no EVM-visible verifier. Still `authorizes: never`.
       src: "crates/types/src/signing.rs:Ed25519, crates/precompiles/src/ed25519.rs:ED25519_ADDRESS"
 
 precompiles:
@@ -399,7 +398,7 @@ precompiles:
       behind a proxy. Emits EIP-7708 Transfer logs from the system address on
       every path.
     src: crates/precompiles/src/native_coin_authority.rs:NATIVE_COIN_AUTHORITY_ADDRESS
-    src_live: "eth_call(totalSupply()) @ 29537893 -> 1183563569272467000000000000; eth_getCode -> 0xef"
+    src_live: "eth_call(totalSupply()) @ 36507326 -> 1910917297928325000000000000; eth_getCode -> 0xef"
   "0x1800000000000000000000000000000000000001":
     name: NativeCoinControl
     status: added
@@ -410,7 +409,7 @@ precompiles:
       sender or (for value-bearing calls) recipient fails PRE-EXECUTION, and a
       block whose beneficiary is blocklisted is INVALID.
     src: crates/precompiles/src/native_coin_control.rs:NATIVE_COIN_CONTROL_ADDRESS
-    src_live: "eth_call(isBlocklisted(0x0)) @ 29537893 -> false; eth_getCode -> 0xef"
+    src_live: "eth_call(isBlocklisted(0x0)) @ 36507326 -> false; eth_getCode -> 0xef"
   "0x1800000000000000000000000000000000000002":
     name: SystemAccounting
     status: added
@@ -420,7 +419,7 @@ precompiles:
       figure and the base fee are carried across blocks in state as well as in
       extraData.
     src: crates/precompiles/src/system_accounting.rs:SYSTEM_ACCOUNTING_ADDRESS
-    src_live: "eth_call(getGasValues(29537892)) @ 29537893 -> (0x38a32, 0xbd206, 0x4a817c800) — the last word is the 20 gwei base fee; eth_getCode -> 0xef"
+    src_live: "eth_call(getGasValues(36507325)) @ 36507326 -> (0x0, 0x1b93e, 0x4a817c800) — the last word is the 20 gwei base fee; eth_getCode -> 0xef"
   "0x1800000000000000000000000000000000000003":
     name: CallFrom
     status: added
@@ -433,7 +432,7 @@ precompiles:
       `msg.sender == sender`. Callers are restricted to two hardcoded CREATE2
       addresses.
     src: crates/precompiles/src/call_from.rs:CALL_FROM_ADDRESS, crates/evm/src/evm.rs:build_subcall_registry
-    src_live: "eth_call(empty calldata) @ 29537893 -> revert 'unauthorized caller'; eth_getCode -> 0xef"
+    src_live: "eth_call(empty calldata) @ 36507326 -> revert 'unauthorized caller'; eth_getCode -> 0xef"
   "0x1800000000000000000000000000000000000004":
     name: PQ (SLH-DSA-SHA2-128s verifier)
     status: added
@@ -447,11 +446,11 @@ precompiles:
       the fork, at v0.8.2 and at v0.9.0 (open PR #389 would add the gate back). Mainnet
       has had Zero6 since genesis, so this changes nothing there.
     src: "crates/pq-precompile/src/lib.rs:PQ_ADDRESS, crates/pq-precompile/src/lib.rs:VERIFY_BASE_GAS, crates/precompiles/src/precompile_provider.rs:build_precompiles_map"
-    src_live: "eth_call(0x1800…0004, empty calldata) @ 29537893 -> revert 'Input too short'; eth_getCode -> 0xef"
+    src_live: "eth_call(0x1800…0004, empty calldata) @ 36507326 -> revert 'Input too short'; eth_getCode -> 0xef"
   "0x1800000000000000000000000000000000000006":
     name: Ed25519 verifier
-    status: pending
-    activation_condition: "ArcHardfork::Zero9 — mainnet 1797346800 (2026-12-15 15:00 UTC); testnet since block 76096618"
+    status: added
+    activation_condition: "ArcHardfork::Zero9 — active on mainnet since block 36507326, testnet since block 76096618"
     note: >-
       `verifyEd25519(bytes vk, bytes message, bytes sig) returns (bool)`, checked with
       ZIP-215 via `ed25519-consensus`, the crate Malachite uses for validator signatures.
@@ -461,12 +460,12 @@ precompiles:
       malformed key or a wrong length reverts. Not post-quantum: Ed25519 is classical.
       This is the first time contracts can check the curve Arc's own validators sign with.
     src: "crates/precompiles/src/ed25519.rs:ED25519_ADDRESS, crates/precompiles/src/ed25519.rs:VERIFY_BASE_GAS, crates/precompiles/src/ed25519.rs:ed25519_enabled"
-    src_live: "testnet eth_call(verifyEd25519, RFC 8032 test 1) @ 76096617 -> revert StackUnderflow; @ 76096618 and @ 77388730 -> true. Mainnet @ 36418067 -> revert OpcodeNotFound"
+    src_live: "eth_call(verifyEd25519, RFC 8032 test 1) @ 36507325 -> revert OpcodeNotFound; @ 36507326 -> true; tampered message -> false; identity-point key -> revert 'Small-order verifying key'; eth_getCode @ 36507326 -> 0xef. Testnet @ 76096617 -> revert StackUnderflow; @ 76096618 -> true"
   "0x000000000000000000000000000000000000000a":
     name: KZG point evaluation
     status: inherited
     note: "present and functioning although blob transactions are rejected by the pool — the same verifier-without-payload pattern as tempo."
-    src_live: "eth_call(0x…0a, 192 zero bytes) @ 29537893 -> revert PrecompileError"
+    src_live: "eth_call(0x…0a, 192 zero bytes) @ 36507326 -> revert PrecompileError"
   note: >-
     ARC PRECOMPILES CARRY ONE BYTE OF CODE, AND THE BYTE DEPENDS ON THE NETWORK. On mainnet
     each address in the 0x1800…000{0..4} family returns `0xef` from `eth_getCode`, with
@@ -477,7 +476,7 @@ precompiles:
     way `eth_getCode` alone misclassifies these addresses in both directions, and the
     source map is the only reliable enumeration.
   src: crates/precompiles/src/precompile_provider.rs:create_precompiles_map, assets/mainnet/genesis.json
-  src_live: "eth_getCode @ 29537893: 0x1800…0000/0001/0002/0003/0004 all -> 0xef; 0x…01 and 0x…0100 -> 0x. EXTCODESIZE(0x1800…0000) via eth_call state override -> 1. Testnet eth_getCode @ latest on 2026-11-04: the same five -> 0x01"
+  src_live: "eth_getCode @ 36507326: 0x1800…0000 through 0006 all -> 0xef, including the unused 0005 and the Zero9 Ed25519 verifier at 0006, which answers calls at this block; 0x…01 and 0x…0100 -> 0x. EXTCODESIZE(0x1800…0000) via eth_call state override -> 1. Testnet eth_getCode @ latest on 2026-11-04: the same five -> 0x01"
 
 system_contracts:
   "0x3600000000000000000000000000000000000000":
@@ -493,7 +492,7 @@ system_contracts:
       precompiles compare against. Its implementation is read through
       `implementation()`; the standard ERC-1967 and older ZeppelinOS slots are both empty.
     src: crates/precompiles/src/helpers.rs:NATIVE_FIAT_TOKEN_ADDRESS
-    src_live: "eth_getCode @ 29537893 -> 1798 bytes; decimals() -> 6; symbol()/name() -> \"USDC\"; totalSupply() -> 1183563569272467; implementation() -> 0xc6ad664ac6679f4ce74e10e91449c93ec1ae3ca6; ERC-1967 slot -> 0"
+    src_live: "eth_getCode @ 36507326 -> 1798 bytes; decimals() -> 6; symbol()/name() -> \"USDC\"; totalSupply() -> 1910917297928325; implementation() -> 0xc6ad664ac6679f4ce74e10e91449c93ec1ae3ca6; ERC-1967 slot -> 0"
   "0x3600000000000000000000000000000000000001":
     name: ProtocolConfig (proxy)
     status: added
@@ -501,25 +500,25 @@ system_contracts:
       CONSENSUS PARAMETERS LIVE IN A CONTRACT'S STORAGE. The block gas limit and
       the base-fee `FeeParams` are read out of this contract by the protocol via a
       call from the system address, then enforced on the header. Probing the
-      ERC-7201 gas-limit slot at the pinned block returns 0x1c9c380 = 30,000,000,
+      ERC-7201 gas-limit slot at the pinned block (36507326) returns 0x1c9c380 = 30,000,000,
       which is exactly the header's `gasLimit`. It is an ERC-1967 proxy, so those
       parameters are upgradeable by whoever holds the proxy admin.
     src: crates/execution-config/src/protocol_config.rs:PROTOCOL_CONFIG_ADDRESS, crates/execution-config/src/protocol_config.rs:retrieve_fee_params
-    src_live: "eth_getStorageAt(0x3600…0001, 0x668f09ce…385203) @ 29537893 -> 0x1c9c380 == header gasLimit; ERC-1967 impl slot -> 0x695d85e3437daa1f8f6de97c5aedf75b82dea80a"
+    src_live: "eth_getStorageAt(0x3600…0001, 0x668f09ce…385203) @ 36507326 -> 0x1c9c380 == header gasLimit; ERC-1967 impl slot -> 0x695d85e3437daa1f8f6de97c5aedf75b82dea80a"
   "0x522fAf9A91c41c443c66765030741e4AaCe147D0":
     name: Multicall3From
     status: added
     activation_condition: "ArcHardfork::Zero7"
     note: "one of exactly two contracts the client permits to call the CallFrom precompile. Address is a CREATE2 constant compiled into the node."
     src: crates/execution-config/src/call_from.rs:MULTICALL3_FROM_ADDRESS
-    src_live: "eth_getCode @ 29537893 -> 3180 bytes, first present at block 3087090"
+    src_live: "eth_getCode @ 36507326 -> 3180 bytes, first present at block 3087090"
   "0x5294E9927c3306DcBaDb03fe70b92e01cCede505":
     name: Memo
     status: added
     activation_condition: "ArcHardfork::Zero7"
     note: "the other permitted CallFrom caller — attaches a memo to a payment."
     src: crates/execution-config/src/call_from.rs:MEMO_ADDRESS
-    src_live: "eth_getCode @ 29537893 -> 1228 bytes, first present at block 3087061"
+    src_live: "eth_getCode @ 36507326 -> 1228 bytes, first present at block 3087061"
   "0x3600000000000000000000000000000000000004":
     name: Denylist
     status: added
@@ -539,11 +538,11 @@ system_contracts:
       and unavoidable instead of per-operator. This entry is therefore re-keyed from
       the old localdev default to Arc's mainnet address.
     src: crates/execution-config/src/chainspec.rs:denylist_address, crates/execution-config/src/addresses_denylist.rs:compute_denylist_storage_slot
-    src_live: "eth_getCode(0x3600…0004) @ 0 and @ 29537893 -> 1494 bytes; the testnet's address 0x360b451b…777757 @ 29537893 -> 0x"
+    src_live: "eth_getCode(0x3600…0004) @ 0 and @ 36507326 -> 1494 bytes; the testnet's address 0x360b451b…777757 @ 29537893 -> 0x"
   "0x0000F90827F1C53a10cb7A02335B175320002935":
     name: EIP-2935 history storage
     status: inherited
-    src_live: "eth_getCode @ 29537893 -> standard 2935 runtime (83 bytes)"
+    src_live: "eth_getCode @ 36507326 -> standard 2935 runtime (83 bytes)"
 
 system_transactions:
   - name: SystemAccounting gas-value write
@@ -577,7 +576,7 @@ opcodes:
       arc-node/crates/malachite-app/src/finalize.rs:168,
       arc-node/crates/malachite-app/src/payload.rs:377,
       arc-node/crates/malachite-app/src/handlers/decided.rs:391
-    src_live: "eth_call 0x445f5260205ff3 @ 29537893 -> 0x00..00, header mixHash 0x00..00"
+    src_live: "eth_call 0x445f5260205ff3 @ 36507326 -> 0x00..00, header mixHash 0x00..00"
   added: []
   removed: []
   modified:
@@ -630,20 +629,20 @@ block_metrics:
   block_gas_limit:
     verdict: ~
     observed: 30000000
-    observed_at_block: 29537893
-    observed_at: 2026-11-04
+    observed_at_block: 36507326
+    observed_at: 2026-12-15
     mutability: config
-    src_live: "eth_getBlockByNumber @ 29537893 -> gasLimit 0x1c9c380"
+    src_live: "eth_getBlockByNumber @ 36507326 -> gasLimit 0x1c9c380"
   block_time:
     verdict: ~
-    observed: 506.7
-    observed_at_block: 29537893
-    observed_at: 2026-11-04
+    observed: 500.0
+    observed_at_block: 36507326
+    observed_at: 2026-12-15
     mutability: config
-    src_live: "eth_getBlockByNumber @ 29537893 vs 29527893 -> 5067s / 10000 blocks"
+    src_live: "eth_getBlockByNumber @ 36507326 vs 36497326 -> 5000s / 10000 blocks"
     note: >-
-      About 0.5s on mainnet under Malachite BFT, the same as the 508.9ms the testnet
-      showed on 2026-10-01.
+      Exactly 0.5s on mainnet under Malachite BFT; it was 506.7ms over the 10,000 blocks
+      to 29537893 on 2026-11-04, and the testnet showed 508.9ms on 2026-10-01.
 
 proofs:
   state_transition:
@@ -714,7 +713,7 @@ fee_model:
     THE COST IS A DUPLICATED UNIT. The ERC-20 view at 0x3600…0000 reports SIX
     decimals. The relationship is a FLOOR, not a conversion:
     `USDC.balanceOf(a) == eth_getBalance(a) / 10^12`, integer division. Measured on
-    three unrelated accounts at the pinned block, exactly. Because minting happens
+    three unrelated accounts at block 29537893, exactly. Because minting happens
     in whole microdollars but gas refunds and priority fees are arbitrary wei, live
     balances carry sub-microdollar DUST that the ERC-20 view cannot see and cannot
     move: 92672261265336915910 wei displays as 92672261 (92.672261 USDC), and the
@@ -754,17 +753,17 @@ header_fields:
       extraData 0x00000004a817c800 = 20,000,000,000, matching the block's own
       baseFeePerGas.
     src: crates/execution-validation/src/consensus.rs:arc_validate_extra_data_format
-    src_live: "eth_getBlockByNumber(0x1c2b665) @ 29537893 -> extraData 0x00000004a817c800, baseFeePerGas 0x4a817c800"
+    src_live: "eth_getBlockByNumber(0x22d0ebe) @ 36507326 -> extraData 0x00000004a817c800, baseFeePerGas 0x4a817c800"
   - name: parentBeaconBlockRoot
     note: "set to the parent block hash, not to zero and not to a beacon root. See eips.4788."
-    src_live: "eth_getBlockByNumber(0x1c2b665) @ 29537893 -> equals parentHash"
+    src_live: "eth_getBlockByNumber(0x22d0ebe) @ 36507326 -> equals parentHash"
   - name: gasLimit
     note: "not chosen by the proposer within the usual 1/1024 band — read from ProtocolConfig storage and validated against it, bounded to [10,000,000, 200,000,000] for mainnet and testnet."
     src: crates/execution-config/src/chainspec.rs:BlockGasLimitProvider
-    src_live: "eth_getBlockByNumber(0x1c2b665) @ 29537893 -> gasLimit 0x1c9c380 == ProtocolConfig slot value"
+    src_live: "eth_getBlockByNumber(0x22d0ebe) @ 36507326 -> gasLimit 0x1c9c380 == ProtocolConfig slot value"
   - name: baseFeePerGas
     note: "18-decimal units of native USDC; must equal the parent's extraData."
-    src_live: "eth_getBlockByNumber(0x1c2b665) @ 29537893 -> 0x4a817c800 (20 gwei)"
+    src_live: "eth_getBlockByNumber(0x22d0ebe) @ 36507326 -> 0x4a817c800 (20 gwei)"
   note: >-
     Receipts are stock — no added fields, unlike tempo's feeToken/feePayer.
   receipts_src_live: "eth_getTransactionReceipt(0xfec9562d…) @ 29537465 -> keys are exactly the mainnet set (type, status, cumulativeGasUsed, logs, logsBloom, transactionHash, transactionIndex, blockHash, blockNumber, gasUsed, effectiveGasPrice, from, to, contractAddress)"
@@ -808,10 +807,10 @@ gotchas: >-
   choose. The allow-list is two hardcoded addresses in the client, not an on-chain
   registry, so it cannot be inspected or changed from the chain.
 
-  ZERO9 CHANGES TWO THINGS A CALLER CAN SEE (mainnet 2026-12-15 15:00 UTC). A call to
-  0x1800…0006 stops reverting and starts verifying Ed25519, and a wrong-length call to the
-  SLH-DSA precompile costs 200 gas instead of more than 230,000. Code that probed either
-  before the fork sees different results after it.
+  ZERO9 CHANGED TWO THINGS A CALLER CAN SEE, AT BLOCK 36507326 (2026-12-15 15:00 UTC). A
+  call to 0x1800…0006 stopped reverting and started verifying Ed25519, and a wrong-length
+  call to the SLH-DSA precompile costs 200 gas instead of more than 230,000. A replay
+  across that block has to account for both.
 
   `eth_getCode` AT AN ARC PRECOMPILE RETURNS ONE BYTE, AND MAINNET AND TESTNET DISAGREE.
   Mainnet returns `0xef` and testnet `0x01`, while the inherited Ethereum precompiles

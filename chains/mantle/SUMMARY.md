@@ -1,10 +1,11 @@
 # Mantle — findings
 
-Chain id 5000. Client **`mantle-xyz/op-geth` v1.6.3** (`e33cd26c…`), a rebase of
-op-geth onto go-ethereum **v1.17.3**, with **`mantle-xyz/mantle-v2` v1.6.3**
-(`8df5df7b…`) as the companion for the consensus client, the fork registry and the
+Chain id 5000. Client **`mantle-xyz/op-geth` v1.6.4** (`a45c5d3f…`), a rebase of
+op-geth onto go-ethereum **v1.17.3**, with **`mantle-xyz/mantle-v2` v1.7.0**
+(`95c43e68…`) as the companion for the consensus client, the fork registry and the
 predeploy list, and **`mantle-xyz/op-succinct` mantle-v1.6.5** (`e3ac2b18…`) for the
-settlement oracle and prover. Baseline fork **osaka**. Live probes at block **99672064**
+settlement oracle and prover. The public RPC runs a second client, **`mantle-xyz/reth`**
+(pinned at mantle-v1.7.0, `d04d67d0…`). Baseline fork **osaka**. Live probes at block **99706880**
 (`0x5f16800`) on `https://rpc.mantle.xyz`.
 
 The prediction going in was: an OP Stack fork where MNT replaces ETH as the gas
@@ -56,8 +57,8 @@ Stack uses for something else entirely. It is read with `GetState` in six places
 the state transition, the state processor, the txpool validator, `simulate.go`, the
 preconf checker and the L1 cost function. It is not config and not a fork constant:
 **governance can move Mantle's fee schedule with no client release and no fork.**
-Live value `0x12b5` (4789) at the probed block; `0x12aa` (4778) in the receipt of a
-transaction 0x100 blocks earlier. It moves continuously.
+Live value `0x12aa` (4778) at the probed block, matching that block's receipt;
+`0x12ba` (4794) 120 blocks later.
 
 Where it enters depends on the era, and the brief's premise describes the era that
 just ended:
@@ -169,15 +170,18 @@ Everest (2025-03-19) disabled it. But the ban is enforced at **two different sco
   `internal/ethapi/api.go` both call `MetaTxCheck(tx.Data())`, which checks **every
   type byte**, on raw calldata, forever.
 
-Confirmed live: `eth_estimateGas` with calldata beginning with the prefix returns
+Confirmed live on an op-geth node: `eth_estimateGas` with calldata beginning with the prefix returns
 `meta tx is disabled`; the same call with the **last prefix byte changed** proceeds
 to an ordinary execution revert. Those 32 bytes are unusable as a calldata prefix on
 Mantle for all time, and the error message will mean nothing to whoever hits it.
 
+`mantle-reth`, which the public RPC now runs, keeps the mempool check and drops the one in
+`eth_estimateGas`. The same call there estimates normally and fails only when it is sent.
+
 ## 7. BVM_ETH's balances change without its code running
 
 ETH lives at `0xdEAddEaDdeadDEadDEADDEAddEADDEAddead1111` as an ERC-20 (`symbol()`
-returns `"WETH"`, 3.5 KB of bytecode). The client **does not call it**.
+returns `"WETH"`, 5.5 KB of bytecode). The client **does not call it**.
 `mintBVMETH`/`transferBVMETH` compute `keccak(pad32(addr) ‖ pad32(0))` for the
 `balanceOf` mapping and slot 2 for `totalSupply`, write them with
 `st.state.SetState`, and then **fabricate** the matching
@@ -239,6 +243,13 @@ OP Stack's prover caps go too: neither the client nor the prover limits the inpu
 Stack limits. The proof's last step is a PLONK SNARK over BN254, so the layer is `classical`
 on the crypto-migration axis.
 
+## 10. Osaka without Osaka's transaction gas cap
+
+EIP-7825 limits a mainnet transaction to 16,777,216 gas from Osaka on. Mantle runs Osaka's
+rules and skips this one. OP Stack's own op-geth enforces the cap; Mantle's fork exempts OP
+chains from it, and the Rust crates do the same for Limb and Arsia. It is in use: block
+104579349 holds transactions with gas limits of 54,000,000.
+
 ---
 
 ## Not established here
@@ -258,14 +269,10 @@ on the crypto-migration axis.
   preconf deposit sources, a preconf miner config and a separate
   `miner/preconf_checker.go` that upstream op-geth does not have. Not exercised; its
   consensus effect is unrecorded.
-* **The release gap closed, and a smaller one opened.** This row used to note that
-  `v1.6.1` had no GitHub Release and the newest published one was `v1.5.5` (2026-04-21).
-  **`v1.6.3` is a published Release** (2026-09-21), so the pin is now an ordinary one.
-  But the running network is no longer exactly the pin: `web3_clientVersion` returns
-  `Geth/v1.17.3-stable-e5fa26ca/…`, and `e5fa26ca` (2026-09-16) is **6 commits behind
-  `v1.6.3`** and an ancestor of it — the `hotfix/failed-bvmeth-deposit-gas` merge. So
-  everything the network runs is in this pin, and the pin carries six commits the
-  network does not. Stated rather than hidden, as before.
+* **What the sequencer runs.** The public RPC switched from op-geth to `mantle-reth`
+  between October and 2026-12-14. Its version string, `op-reth-v2.2.1-mantle-arsia.2-dev`,
+  is shared by several releases, so the exact build is unknown. Which client the sequencer
+  runs was not established.
 * **Pre-Everest history.** Whether any MetaTx transaction is actually present in
   Mantle's chain history was not measured; the scheme is recorded from source and
   from its live rejection, not from a historical census.
@@ -299,12 +306,12 @@ G=chains/mantle/repos/op-geth
 V=chains/mantle/repos/mantle-v2
 
 # --- pins -------------------------------------------------------------------
-git clone --quiet --depth 1 --branch v1.6.1 --single-branch \
+git clone --quiet --depth 1 --branch v1.6.4 --single-branch \
   https://github.com/mantle-xyz/op-geth $G
-git clone --quiet --depth 1 --branch v1.6.0 --single-branch \
+git clone --quiet --depth 1 --branch v1.7.0 --single-branch \
   https://github.com/mantle-xyz/mantle-v2 $V
-git -C $G rev-parse HEAD    # 11fa8109ad7eb177c05c4007f0bd410b93edcbdb
-git -C $V rev-parse HEAD    # 710dbc40b295a93e0c7eb474615faa1c3b8ae368
+git -C $G rev-parse HEAD    # a45c5d3f59d6ae31470e5ebb8db1be8830c119ef
+git -C $V rev-parse HEAD    # 95c43e684c727366988a209ff614aa7225764842
 sed -n '18,25p' $G/version/version.go                  # geth Major 1 Minor 17 Patch 3
 
 # the org moved: mantlenetworkio -> mantle-xyz (301)
@@ -358,13 +365,13 @@ cast call --rpc-url $L1 $ORACLE 'optimisticMode()(bool)'               # false
 cast call --rpc-url $L1 $ORACLE 'finalizationPeriodSeconds()(uint256)' # 43200
 cast call --rpc-url $L1 $ORACLE 'aggregationVkey()(bytes32)'           # match to a release
 
-# --- live, all at block 0x5f16800 (99672064) --------------------------------
+# --- live, all at block 0x5f16800 (99706880) --------------------------------
 RPC=https://rpc.mantle.xyz
 P() { curl -s -X POST $RPC -H 'content-type: application/json' -d "$1"; echo; }
 
-# the pinned tree IS the running build
+# which client the RPC runs (it was op-geth until some point after October 2026)
 P '{"jsonrpc":"2.0","id":1,"method":"web3_clientVersion","params":[]}'
-# -> Geth/v1.17.3-stable-11fa8109/linux-amd64/go1.26.6
+# -> mantle-reth/op-reth-v2.2.1-mantle-arsia.2-dev/x86_64-unknown-linux-gnu
 P '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}'          # 0x1388
 
 # header: DA footprint in blobGasUsed, 17-byte 1559 extraData, ethValue on the 0x7e
@@ -379,11 +386,14 @@ P '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["0x182
 
 # tokenRatio lives in contract storage
 P '{"jsonrpc":"2.0","id":1,"method":"eth_getStorageAt","params":["0x420000000000000000000000000000000000000F","0x0","0x5f16800"]}'
-# -> 0x…12b5 (4789)
+# -> 0x…12aa (4778)
 
 # baseline = Osaka: CLZ (EIP-7939) executes, an undefined opcode does not
 P '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"input":"0x60ff1e60005260206000f3"},"0x5f16800"]}'   # 0x…f8
 P '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"input":"0x60ff0c60005260206000f3"},"0x5f16800"]}'   # invalid opcode
+
+# no EIP-7825 cap: a mined transaction with a 54,000,000 gas limit
+P '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionByHash","params":["0xa5609c9563b5b85a91f7988717e1a9570f49c8aa898ecb6075c5eb0c134fc580"]}'   # gas 0x337f980
 
 # 0x0100 is native, not a predeploy
 P '{"jsonrpc":"2.0","id":1,"method":"eth_getCode","params":["0x0000000000000000000000000000000000000100","0x5f16800"]}'   # 0x
@@ -394,7 +404,7 @@ P '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xdEAddEaDdeadDE
 # the banned calldata prefix, and the control that differs by one byte
 PFX=0x00000000000000000000000000004D616E746C654D6574615478507265666978
 P "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_estimateGas\",\"params\":[{\"to\":\"0x4200000000000000000000000000000000000015\",\"input\":\"${PFX}deadbeef\"},\"0x5f16800\"]}"
-# -> "meta tx is disabled"
+# -> "meta tx is disabled" from an op-geth node; rpc.mantle.xyz (mantle-reth) reverts ordinarily
 P '{"jsonrpc":"2.0","id":1,"method":"eth_estimateGas","params":[{"to":"0x4200000000000000000000000000000000000015","input":"0x00000000000000000000000000004D616E746C654D6574615478507265666979deadbeef"},"0x5f16800"]}'
 # -> ordinary "execution reverted"
 
@@ -408,7 +418,7 @@ done
 
 # --- the row itself ---------------------------------------------------------
 tools/.venv/bin/python tools/verify.py 2>&1 | sed -n '/^mantle/,/^$/p'
-# mantle  (op-geth (Mantle fork) v1.6.1)
-#   pin ok  11fa8109
+# mantle  (op-geth (Mantle fork) v1.6.4)
+#   pin ok  a45c5d3f
 #   citations ok    53 symbol(s) confirmed, 0 line ref(s) in range
 ```

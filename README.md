@@ -46,7 +46,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [Base](chains/base/SUMMARY.md) | base (base-reth-node) | `v1.5.4` | osaka |
 | [Blast](chains/blast/SUMMARY.md) | blast (blast-geth + blast-optimism monorepo) | `v1.8.0` | cancun |
 | [Celo](chains/celo/SUMMARY.md) | op-geth (Celo fork) | `celo-v2.2.5` | prague |
-| [Mantle](chains/mantle/SUMMARY.md) | op-geth (Mantle fork) | `v1.6.3` | osaka |
+| [Mantle](chains/mantle/SUMMARY.md) | op-geth (Mantle fork) | `v1.6.4` | osaka |
 | [MegaETH](chains/megaeth/SUMMARY.md) | mega-evm (MegaEVM) | `v1.7.2` | prague |
 | [opBNB](chains/opbnb/SUMMARY.md) | op-geth (BNB Chain fork) | `v0.5.11` | cancun |
 | [RISE](chains/rise/SUMMARY.md) | rise-node (chain configuration and node distribution) | `v0.6.0` | prague |

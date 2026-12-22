@@ -1,26 +1,33 @@
 # Hedera — what this row teaches
 
 **Client (consensus):** `hiero-ledger/hiero-consensus-node` — the org rename is real, and
-`hashgraph/hedera-services` now redirects here. Pinned at `v0.78.1`, commit
-`ba7a27b6fbc0f0646bc95cb17013efecd4ec491d`. **Mainnet runs a version with no tag:** at block
-101,904,489 the mirror node reported `hapi_version: 0.78.2`. The row pins the newest
-`vX.Y.Z` tag, per its own convention.
+`hashgraph/hedera-services` now redirects here. Pinned at `v0.79.4`, commit
+`6ea33e8c7640eddb9530f2d9bf4708caa39b817c`, and **this time mainnet runs exactly that**: the
+mirror node reports `hapi_version: 0.79.4` at block 103,842,657. (At the previous pin it ran
+an untagged 0.78.2.) v0.79.x leaves the EVM version at `v0.70` and besu-evm at 26.7.1.
 
-v0.78.1 adds four system contracts for CLPR at `0x16e`–`0x171`, recorded as `pending`. They halt
-with `CLPR_NOT_ENABLED` unless `clpr.enabled` is set, which defaults to false, and the mainnet
-property files do not set it.
+**Besu correction, 2026-12-22.** The row said Besu 26.2.0 for one pin after the dependency
+had moved to 26.7.1. That matters for one coupling: max code size follows Besu's
+`EvmSpecVersion.defaultVersion()`, the newest finalized spec, which is Osaka in 26.7.1.
+Amsterdam is already defined there at 64 KiB and marked not finalized. The Besu release
+that finalizes it raises Hedera's code size limit with no Hedera change.
 
-**Companion (the entire `eth_*` API):** `hiero-ledger/hiero-json-rpc-relay` at `v0.80.3`,
-commit `5879eeb39189553a7a6e53b4186400563daab65f`. The old
+v0.78.1 added four system contracts for CLPR at `0x16e`–`0x171`, recorded as `pending`. They halt
+with `CLPR_NOT_ENABLED` unless `clpr.enabled` is set, which still defaults to false at v0.79.4, and
+the mainnet property files do not set it.
+
+**Companion (the entire `eth_*` API):** `hiero-ledger/hiero-json-rpc-relay` at `v0.83.2`,
+commit `8fd6931d9056e87b467f7c6e47d281eab10b7aba` (Hashio answers `relay/0.83.1`). The old
 `hashgraph/hedera-json-rpc-relay` is a 404. This is a **separate process in a separate
 repository, versioned independently**, that synthesises Ethereum JSON-RPC out of Hedera
 record data fetched over HTTP from a third component (the mirror node). The live endpoint
 reports `web3_clientVersion` = `relay/0.79.0` — matching this pin exactly, and still the
 relay's version, from the component that executes nothing.
 
-**EVM:** `org.hyperledger.besu:besu-evm:26.2.0` consumed as an **ordinary Maven dependency**
-(the artifact was `org.hyperledger.besu:evm:25.2.2` at the previous pin — both the version
-and the coordinate changed).
+**EVM:** `org.hyperledger.besu:besu-evm:26.7.1` consumed as an **ordinary Maven dependency**
+(the artifact was `org.hyperledger.besu:evm:25.2.2` two pins ago — both the version and the
+coordinate changed, and this row said 26.2.0 for one pin after the dependency had already
+moved to 26.7.1).
 This is the MegaETH pattern — semantics inherited as a *library*, not as a diff against a
 client — with Besu instead of revm, and with no upstream chain configuration inherited at
 all. `V070Module` — the module for the new default EVM version — builds its registry with
@@ -241,7 +248,7 @@ halts with `INVALID_CONTRACT_ID` instead of creating the account.
 
 **This also settles the P256VERIFY probe.** `eth_call` to `0x0100` with 160 zero bytes
 returned `0x` — which the standard rubric reads as "EIP-7951 semantics present". It is not:
-Besu 26.2.0's Prague map has no `0x0100` entry either (P256VERIFY is Osaka), and the empty
+Besu 26.7.1's Prague map has no `0x0100` entry either (P256VERIFY is Osaka), and the empty
 answer is the sink. Source
 was needed to avoid getting this backwards.
 

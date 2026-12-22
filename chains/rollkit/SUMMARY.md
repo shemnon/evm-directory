@@ -17,8 +17,14 @@ EVM chain that could be identified, and it was found by searching public genesis
 files for the ev-reth-specific chainspec keys `mintAdmin` and `baseFeeSink` — not
 from any evstack ecosystem page, which does not exist.
 
-Baseline fork: **prague** — by chainspec timestamp, in both ev-node's example
-genesis and Eden's. Evidence path: `source` for everything the framework fixes,
+Baseline fork: **osaka** on Eden, by chainspec timestamp (corrected 2026-12-22). Eden's
+`osakaTime: 97000000` is a Unix timestamp in January 1973, earlier than every Eden block,
+so Osaka has applied from block 1. This row first read it as "scheduled, unreached" and
+recorded Prague. A probe at the row's own height (182,440,651) and at head settles it:
+CLZ returns `0xff`, P256VERIFY returns `0x…01` for a **valid** vector, and a 1025-byte
+MODEXP base fails. The earlier P256 probe used 160 zero bytes, and that cannot separate
+an invalid signature from an absent precompile. ev-node's example genesis has no
+osakaTime, so a stock deployment from it is Prague. Evidence path: `source` for everything the framework fixes,
 `src_live` for everything Eden's chainspec chooses, because on a `template` row
 those are different kinds of claim.
 
@@ -266,9 +272,6 @@ block number, plus a one-byte `0xfe` at `0x…F100`.
 - **EIP-3860.** Whether raising `contractSizeLimit` also raises the initcode cap
   (revm normally derives it as 2x the code limit) was not established from
   source. Deploying a >49152-byte initcode against Eden would settle it.
-- **P256VERIFY.** Osaka is scheduled at `osakaTime: 97000000` and unreached.
-  `eth_call` to `0x0100` with 160 zero bytes returned empty output, which does
-  not distinguish EIP-7951-invalid from address-is-empty. Recorded `pending`.
 - **What Eden's operators actually run** for forced inclusion, as distinct from
   what the published `.env` configures.
 - **Whether an ev-node full node exposes a DA-inclusion height publicly.** The

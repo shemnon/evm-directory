@@ -16,7 +16,7 @@ ethereum (baseline — go-ethereum v1.17.8, Osaka)
     └── RISE (rise-node/v0.8.3, prague)
     └── World Chain (v2.6.0, prague)
   └── Linea (releases/linea-besu-package/v2.3.1, osaka)
-  └── Rollkit / Evolve (ev-node + ev-reth) (v1.4.0, prague)
+  └── Rollkit / Evolve (ev-node + ev-reth) (v1.4.0, osaka)
   └── Scroll (scroll-v5.10.11, shanghai)
   └── Taiko Alethia (v2.8.0, osaka)
   └── ZK Stack (ZKsync Elastic Network) (core-v31.5.0, osaka)
@@ -76,7 +76,7 @@ Tron — no upstream (role: independent)
 | RISE | `prague` | There is no RISE fork ladder. Every Ethereum fork through Prague and every OP fork through Jovian is at time 0, and the chain has shipped no named upgrade of its own — a striking contrast wi |
 | World Chain | `prague` | Inherits the OP Stack sequence Bedrock..Karst verbatim — Karst itself activated on 2026-09-21 — then declares two World-Chain-specific forks. Both are ForkCondition::Never in the shipped spe |
 | Linea | `osaka` | Fork schedule read from upstream Besu's bundled linea-mainnet.json, cross-checked against Maru's beacon genesis (maru/app/src/main/resources/beacon-genesis-files/ linea-mainnet-genesis.json, |
-| Rollkit / Evolve (ev-node + ev-reth) | `prague` | A deployment has no named hard forks of its own. Upgrading means restarting every node on a new ev-reth binary and, for the `evolve` stanza, a chainspec edit — which is why each option carri |
+| Rollkit / Evolve (ev-node + ev-reth) | `osaka` | A deployment has no named hard forks of its own. Upgrading means restarting every node on a new ev-reth binary and, for the `evolve` stanza, a chainspec edit — which is why each option carri |
 | Scroll | `shanghai` | THREE activation mechanisms in one config. London and Shanghai are block numbers pinned to 0; Bernoulli and Curie are real block numbers; everything from Darwin on is a timestamp. Nothing ma |
 | Taiko Alethia | `osaka` | Two fork axes with different units. Ontake and Pacaya are BLOCK NUMBERS; Shasta and Unzen are TIMESTAMPS. The Ethereum fork schedule is not configurable per network at all — it is derived fr |
 | ZK Stack (ZKsync Elastic Network) | `osaka` | NO FORK NAMES AND NO TIMESTAMPS — numbered protocol versions, activated by an L1 upgrade transaction that swaps the bootloader / default-account / EVM-emulator bytecode hashes. This is one o |

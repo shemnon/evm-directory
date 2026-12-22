@@ -77,7 +77,7 @@ client:
   - {name: op-succinct, repo: "https://github.com/mantle-xyz/op-succinct",
      version: mantle-v1.6.5, commit: e3ac2b18140930ae836ccabe067f0c420d765499,
      pinned_by: {how: release-pair},
-     provides: "the settlement oracle and the SP1 prover. Each release publishes two verification keys, and the release mainnet runs is the one whose keys the oracle on Ethereum holds: at Ethereum block 26629042 that was v1.6.5 (aggregationVkey 0x00ad69c4..., rangeVkeyCommitment 0x070da401...), although v1.7.0 was already out. Read the oracle before moving this pin"}
+     provides: "the settlement oracle and the SP1 prover. Each release publishes two verification keys, and the release mainnet runs is the one whose keys the oracle on Ethereum holds: at Ethereum block 26629042 that was v1.6.5 (aggregationVkey 0x00ad69c4..., rangeVkeyCommitment 0x070da401...), although v1.7.0 was already out, and it still was at block 26687851 (2026-12-22). v1.7.0 (a Kona v1.8.0 bump) publishes aggregationVkey 0x007241bd... and rangeVkeyCommitment 0x19b3b042..., and its notes say to set both in one Safe transaction before starting its proposer. Read the oracle before moving this pin"}
 
 live_probe:
   endpoint: https://rpc.mantle.xyz

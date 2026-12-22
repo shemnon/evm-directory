@@ -1,6 +1,6 @@
 # Kaia (formerly Klaytn)
 
-**Client:** `kaiachain/kaia` `v2.2.2` (`ac7c81f3`), Go — a go-ethereum fork
+**Client:** `kaiachain/kaia` `v3.0.1` (`d4e82953`), Go — a go-ethereum fork
 **Chain ID:** 8217 · **Baseline:** Osaka (live) · **Live probes:** block `224632605`
 
 Kaia's EVM is one of the most faithful in this dataset: every mainnet precompile
@@ -9,9 +9,21 @@ all true, no input caps, no repricing, no custom opcodes. **Every divergence is 
 the interpreter** — in the transaction envelope, the account model, the header, and a
 second metering axis that has no mainnet analogue.
 
-Note the tag is annotated, so the tag object (`801b68b0`) and the commit (`ac7c81f3`)
-differ. The commit is what is pinned. `v3.0.0-rc.1/rc.2` exist upstream but are
-pre-release.
+Note the tag is annotated, so the tag object (`75158d6b`) and the commit (`d4e82953`)
+differ. The commit is what is pinned.
+
+**Re-pin 2026-12-22: v2.2.2 → v3.0.1, and Permissionless is now scheduled on mainnet at
+block 237081600** (release estimate 2027-01-07 01:52 UTC). v3.0.0 set only Kairos's block
+(233366400, est. 2026-11-18), so the row had held at v2.2.2. v3.0.1 adds the mainnet
+block, P2P fixes and bootnodes, and touches nothing under `blockchain/vm`. Until the fork
+block, mainnet runs the Osaka rules this summary describes. At the fork, KIP-286/227/311
+move validator membership into the AddressBookV2 contract with VRank scoring and retire the
+proxy-node role. At the EVM level the fork adds an Osaka instruction set with CLZ repriced
+in computation cost, refuses before execution any precompile that would exceed the
+computation-cost budget, and tightens weighted-multisig and role-based key validation
+(see `forks.timeline`). The v3 tree moved the precompile maps into
+`blockchain/vm/precompiles.go` and the randao code into `kaiax/randao/impl/header.go`.
+Citations here follow them.
 
 ---
 
@@ -286,7 +298,7 @@ was "Cancun-equivalent" by fork name had no blobs for two fork generations.
 
 ```bash
 # 1. Re-fetch the pinned evidence  (annotated tag: tag object != commit)
-git clone --depth 1 --branch v2.2.2 https://github.com/kaiachain/kaia chains/kaia/repos/kaia
+git clone --depth 1 --branch v3.0.1 https://github.com/kaiachain/kaia chains/kaia/repos/kaia
 git -C chains/kaia/repos/kaia rev-parse HEAD   # ac7c81f3a9759704b5ce77b42ae91851ce45a9c3
 
 # 2. Re-check every citation in chain.yaml

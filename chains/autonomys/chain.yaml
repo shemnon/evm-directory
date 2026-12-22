@@ -319,10 +319,11 @@ eips:
     status: inherited
     name: modexp gas cost increase
     src: "frontier/frame/evm/precompile/modexp/src/lib.rs:MIN_GAS_COST"
+    src_live: "eth_estimateGas to 0x05, lengths 1/32/1, exponent 2^255 @ 5860259 -> 23176 (0x5a88); @ 5860260 -> 26341 (0x66e5)"
     note: >-
-      Live from spec 5 (block 5860260), from source. A live estimate cannot isolate it:
-      a 99-byte call is dominated by the EIP-7623 calldata floor (eth_estimateGas
-      22422 -> 22433 across the boundary).
+      Live from spec 5 (block 5860260). The +3165 step matches 7883's 4080 for this
+      input against 2565's 200, where the old call sat under the EIP-7623 calldata
+      floor (22480). A tiny modexp cannot show it, because the floor dominates both sides.
   7825:
     status: inherited
     name: transaction gas limit cap

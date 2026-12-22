@@ -2,8 +2,30 @@
 
 **Chain ID 137 · role: `fork` · upstream: go-ethereum · baseline: Prague**
 
-Reference: [0xPolygon/bor `v2.11.2`](https://github.com/0xPolygon/bor) @ `a4afe5a9`.
+Reference: [0xPolygon/bor `v2.13.1`](https://github.com/0xPolygon/bor) @ `697f18b4`.
 Heimdall (consensus/checkpointing) is a separate component, not cloned.
+
+## Salvador: a hard fork that took 70.49M POL out of five keys' control
+
+Salvador (mainnet block 99034200, 2026-12-14; Amoy 54483500) changes no EVM rule. Its
+whole content is a `BlockAlloc` entry, and Bor's `changeContractCodeIfNeeded` applies it
+during block processing: five **externally owned accounts** named in the PIP on blocked
+Polymarket/Binance-incident addresses get a 344-byte "Sweeper" runtime. Their balances are
+untouched at the fork block (archive reads either side: 46.63M, 15.33M, 4.30M, 4.24M and
+3.05 POL). Two methods: `RECOVERY()` returns a baked-in address, and `sweep()` sends
+`SELFBALANCE` to it **with no caller check**. Two bytecode variants exist. The largest
+account's points at `0xd9fd39103674cb061d64d9c3b73b878dbe610b80`, which is itself an EOA.
+The other four point at the 171-byte contract `0x4df687032b087e3e922d7cbba38af4fbb026eedc`.
+The largest balance was swept in an ordinary transaction at block 99157038
+(2026-12-16 17:11 UTC). All five are empty now.
+
+So the fork moved no value itself. What it did without a transaction was take spending
+control away from five private keys, by turning their accounts into contracts (EIP-3607).
+This is the same mechanism as Gnosis's Balancer fork, applied to more accounts and far more
+value. The address list sits in chain config, not code, so a balance-write search of the
+client (`tools/balancescan.py`) cannot see it. Re-pin note: v2.12.x and v2.13.1 change
+no other consensus rule (v2.13.1 is explicitly "not a hardfork"); Hampi is still
+unscheduled. No PQ code in this release.
 
 ## PIP-88: a systematic gas surcharge
 
@@ -108,7 +130,7 @@ attributing bridged L1 value to the zero address.
 ## Re-verify
 
 ```
-git clone --depth 1 --branch v2.11.2 https://github.com/0xPolygon/bor
+git clone --depth 1 --branch v2.13.1 https://github.com/0xPolygon/bor
 sed -n '274,295p' core/vm/contracts.go        # Chicago set; note no 0x0a
 sed -n '74,90p;190,206p' params/protocol_params.go   # PIP-88 multipliers
 sed -n '405,440p' params/config.go            # mainnet blocks + system contracts

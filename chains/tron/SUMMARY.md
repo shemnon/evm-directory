@@ -2,7 +2,7 @@
 
 **Chain ID 728126428 · role: `independent` · equivalence: `behavioural` · no upstream**
 
-Reference: [tronprotocol/java-tron `GreatVoyage-v4.8.2.4`](https://github.com/tronprotocol/java-tron) @ `4e8389f1`.
+Reference: [tronprotocol/java-tron `GreatVoyage-v4.8.3`](https://github.com/tronprotocol/java-tron) @ `d0c6f76f`.
 
 Not a fork of any Ethereum client. java-tron reimplements EVM semantics in Java with
 its own resource model, transaction format and address encoding. Every delta below is
@@ -147,10 +147,23 @@ Version-1 contracts hash the slot first and are not exposed. Parameter 99, the s
 change from v4.8.2.3, is still unset. Reachable only with slots that share low 128 bits, so
 ordinary hashed mapping keys will not hit it by chance.
 
+**A flag named Prague, read late.** Proposal 107 (2026-08-28) enacted parameters 95 and 96,
+`ALLOW_TVM_PRAGUE` and `ALLOW_TVM_OSAKA`. This row recorded the Osaka flag (it changes a
+vote-cost tier, nothing from Ethereum's Osaka) and missed the Prague one, whose only effect
+is TIP-2935: at activation the client writes Ethereum's EIP-2935 history contract, same
+address and same bytecode, and feeds it the parent hash before every block. It is live; the
+row said `2935: removed` until 2026-12-22. It is also Tron's first system contract.
+
+GreatVoyage-v4.8.3 (2026-12-21, mandatory) removes SM2/SM3, so secp256k1 is the only
+signature scheme the client can run, and adds proposals 100 (TIP-935 strict ECDSA), 101
+(stepwise closure of the Bancor exchange), 103 and 104 (TVM voting-power and resource
+changes). None is enacted yet. It carries none of TIP-899's post-quantum code, which still
+sits on a release branch.
+
 ## Re-verify
 
 ```
-git clone --depth 1 --branch GreatVoyage-v4.8.2.4 https://github.com/tronprotocol/java-tron
+git clone --depth 1 --branch GreatVoyage-v4.8.3 https://github.com/tronprotocol/java-tron
 F=actuator/src/main/java/org/tron/core/vm/PrecompiledContracts.java
 sed -n '133,213p' $F        # all precompile addresses
 sed -n '552,580p' $F        # 0x03 is not RIPEMD160

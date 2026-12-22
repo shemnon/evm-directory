@@ -25,8 +25,8 @@ lineage:
 client:
   name: java-tron
   repo: https://github.com/tronprotocol/java-tron
-  version: GreatVoyage-v4.8.2.4
-  commit: 4e8389f159d0782f1ebcd9dab2fd88388c0e6fe9
+  version: GreatVoyage-v4.8.3
+  commit: d0c6f76fc811345e82d0567b61f4528156345ab5
   language: java
 
 consensus:
@@ -45,6 +45,11 @@ forks:
     Tron versions its protocol as GreatVoyage releases with proposal-gated features,
     not as named hard forks mapped to Ethereum's. There is no fork-name mapping to
     record; feature activation is by on-chain SR governance proposal.
+    GreatVoyage-v4.8.3 (2026-12-21, mandatory) adds proposals 100, 101, 103 and 104
+    (strict ECDSA recovery, stepwise closure of the Bancor exchange, TVM voting-power
+    and resource optimizations); none is enacted on mainnet as of 2026-12-22, when the
+    public node still reported 4.8.2.4. Proposal 107 (approved, effective at its
+    2026-08-28 06:00 UTC expiry) enacted ALLOW_TVM_PRAGUE (95) and ALLOW_TVM_OSAKA (96).
   timeline: []
 
 eips:
@@ -75,8 +80,19 @@ eips:
          src: "protocol/src/main/protos/core/Tron.proto:Transaction"}
   4788: {status: removed, note: "no beacon chain, and BlockHeader.raw carries no parentBeaconBlockRoot field for a beacon-roots contract to be fed from",
          src: "protocol/src/main/protos/core/Tron.proto:BlockHeader"}
-  2935: {status: removed, note: "BLOCKHASH reads the block store directly through Program.getBlockHash; there is no history-storage system contract to read or to write, and Tron has no predeploys at all — see system_contracts",
-         src: "actuator/src/main/java/org/tron/core/vm/OperationActions.java:blockHashAction"}
+  2935:
+    status: added
+    name: historical block hashes in state
+    note: >-
+      LIVE SINCE PROPOSAL 107 (2026-08-28), which enacted ALLOW_TVM_PRAGUE (95). Its only
+      effect is TIP-2935: at activation the client writes Ethereum's EIP-2935 bytecode,
+      byte for byte, to the same address (0x0000F908…2935, Tron 41-prefixed) with
+      Ethereum's presigned deployer as originAddress, and before every block's
+      transactions it writes the parent hash to slot (n-1) % 8191. BLOCKHASH itself
+      still reads the block store. The row recorded this as removed until 2026-12-22:
+      the Prague flag is live but was never read, while its Osaka sibling was.
+    src: "framework/src/main/java/org/tron/core/db/HistoryBlockHashUtil.java:deploy, framework/src/main/java/org/tron/core/db/HistoryBlockHashUtil.java:HISTORY_SERVE_WINDOW, framework/src/main/java/org/tron/core/consensus/ProposalService.java:ALLOW_TVM_PRAGUE"
+    src_live: "wallet/getchainparameters -> getAllowTvmPrague=1; wallet/listproposals -> proposal 107 APPROVED [(96,1),(95,1)]; eth_getCode 0x0000F90827F1C53a10cb7A02335B175320002935 -> 0x3373fffff…; eth_call with block 89094526 @ 89094536 -> 0x…54f797e1b53f2…8ee5, equal to that block's hash"
   7951:
     status: modified
     note: "P256VERIFY present at 0x0100, matching the address used by mainnet, OP Stack and Avalanche"
@@ -156,13 +172,11 @@ tx_authorization:
   key_binding: declared
   signers_per_tx: 1
   note: >-
-    Two schemes, chosen by NODE CONFIG rather than by consensus. crypto.engine selects
-    ECKey (secp256k1) or SM2, and the switch reaches BOTH the transaction
-    sender-recovery path and the ECRECOVER precompile, so the two stay paired. Mainnet
-    runs the ECKey default; SM2 is a latent property of the codebase, not live mainnet
-    behaviour. Two nodes configured differently would disagree on who signed a
-    transaction AND on what 0x01 returns — a consensus split, not a graceful error.
-    Separately, Tron's permission system (owner/witness/active, weighted keys with
+    ONE SCHEME SINCE v4.8.3. Until v4.8.2.4 crypto.engine could swap secp256k1 for
+    SM2 by node config, a latent property never used on mainnet; v4.8.3 removed SM2/SM3
+    and refuses to start with any engine but eckey. Proposal 100 (TIP-935, in v4.8.3,
+    not enacted) would switch consensus recovery to strict ECDSA: scalar bounds checked,
+    point-at-infinity keys rejected, and each signature 65 to 68 bytes. Separately, Tron's permission system (owner/witness/active, weighted keys with
     thresholds) decouples the signing key from the address, so a signature need not
     come from the account's own key.
   schemes:
@@ -172,21 +186,18 @@ tx_authorization:
       precompile: "0x01"
       availability: optional
       activation_condition: 'node config crypto.engine = "ECKey" (the default)'
-      src: "chainbase/src/main/java/org/tron/core/capsule/TransactionCapsule.java:signatureToAddress, common/src/main/java/org/tron/core/Constant.java:ECKey_ENGINE"
+      src: "chainbase/src/main/java/org/tron/core/capsule/TransactionCapsule.java:signatureToAddress, common/src/main/java/org/tron/core/config/args/MiscConfig.java"
     sm2:
-      status: added
-      authorizes: protocol
-      precompile: "0x01"
-      availability: optional
-      activation_condition: "node config crypto.engine != ECKey"
+      status: removed
+      authorizes: never
+      precompile: none
       note: >-
-        SM2, the Chinese national-standard curve, implements the same SignInterface as
-        secp256k1 and is swapped in wholesale. NOT a per-transaction choice: it
-        replaces the chain's signature algorithm entirely. It has no dedicated
-        precompile of its own — 0x01 becomes SM2 recovery under the same config, which
-        is why this is not an unpaired scheme, but it does mean 0x01's semantics are
-        set by node configuration rather than by a fork rule.
-      src: "crypto/src/main/java/org/tron/common/crypto/SignUtils.java:fromPrivate, crypto/src/main/java/org/tron/common/crypto/sm2/SM2.java"
+        Removed in v4.8.3. SM2, the Chinese national-standard curve, used to implement the
+        same SignInterface as secp256k1 and could replace it chain-wide by node config,
+        turning 0x01 into SM2 recovery as well. No mainnet node ran it. v4.8.3 deletes
+        the implementation and rejects any crypto.engine but eckey at startup.
+      src: "common/src/main/java/org/tron/core/config/args/MiscConfig.java"
+      src_doc: "https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.3"
 
 precompiles:
   # verified: actuator/src/main/java/org/tron/core/vm/PrecompiledContracts.java:133-213
@@ -312,7 +323,15 @@ precompiles:
     fix the collisions, Tron relocated the Ethereum semantics to a parallel map.
 
 system_contracts:
-  note: none — Tron has no predeploy/system-contract concept
+  note: >-
+    One, installed by governance rather than at genesis: Tron had no predeploy concept
+    until proposal 107 enacted ALLOW_TVM_PRAGUE and the client wrote the EIP-2935
+    history contract by direct store writes.
+  "0x0000F90827F1C53a10cb7A02335B175320002935":
+    {name: Historical block hashes, status: added, spec: EIP-2935,
+     note: "installed at proposal 107's activation (2026-08-28) with Ethereum's exact bytecode; fed by the client before each block, not by a system transaction",
+     src: "framework/src/main/java/org/tron/core/db/HistoryBlockHashUtil.java:HISTORY_STORAGE_ADDRESS",
+     src_live: "eth_getCode @ 89094536 -> EIP-2935 runtime bytecode"}
 
 opcodes:
   prevrandao:
@@ -395,10 +414,10 @@ pq_tx:
   tx_format:
     verdict: fixed
     note: >-
-      Transaction.signature is `repeated bytes`, and checkWeight rejects any entry that
-      is not exactly 65 bytes before recovering an address from it, so only a
-      recoverable ECDSA signature can sign mainnet's envelope (secp256k1, or SM2 by
-      node config, which is still one scheme for the whole chain). TIP-899, below,
+      Transaction.signature is `repeated bytes`, and checkWeight rejects any entry
+      shorter than 65 bytes (65 to 68 once proposal 100 is enacted) before recovering an
+      address from it, so only a recoverable secp256k1 signature can sign mainnet's
+      envelope. v4.8.3 removed the SM2 alternative. TIP-899, below,
       adds a typed PQAuthSig field beside it.
     src: "protocol/src/main/protos/core/Tron.proto:Transaction, chainbase/src/main/java/org/tron/core/capsule/TransactionCapsule.java:checkWeight"
   address_remap:
@@ -440,7 +459,7 @@ pq_tx:
         getAllowMlDsa44 unset, so the ML-DSA-44 precompiles (0x02000018, 0x02000019) are
         off there. Mainnet has neither parameter (both read 2026-12-12). The TIP is still
         Draft; the code merged to a release_post_quantum branch on 2026-12-08, and no
-        java-tron release tag up to GreatVoyage-v4.8.2.4 contains it.
+        java-tron release tag up to GreatVoyage-v4.8.3 (2026-12-21) contains it.
       src_doc: "https://github.com/tronprotocol/tips/issues/899, https://github.com/tronprotocol/java-tron/pull/7149"
 
 crypto_migration:

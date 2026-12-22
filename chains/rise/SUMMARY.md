@@ -1,6 +1,6 @@
 # RISE — what this row teaches
 
-Pinned: `risechain/rise-node` **v0.6.0** (`27cd88b1`, released 2026-06-29), with
+Pinned: `risechain/rise-node` **rise-node/v0.8.3** (`4bf0a8f0`, released 2026-12-21), with
 `risechain/risechain` (`2c2c6f2b`, **main, untagged**) and `risechain/pevm`
 (`e94b0e3d`, **main, untagged**) as companions.
 Live probe: `https://rpc.risechain.com` / `wss://rpc.risechain.com/ws`, chain id
@@ -12,7 +12,8 @@ Baseline fork **prague**, reached through OP **Jovian**. Mainnet has been live s
 tested by cloning, not estimated, and the answer splits in a way this dataset has not
 seen before. `rise-node` is a genuine released tag and the *only* tagged repo in the
 org — but it is a **deployment** repo: a docker-compose that pins two prebuilt images
-by digest (`rise-exec/replica:sha-bb10092`, `rise-op-node:sha-b1f242d`), plus the
+by digest (`rise-exec/replica:sha-854162a`, `rise-op-node:sha-4d0ffbc`, set in
+`env.mainnet`), plus the
 canonical mainnet `genesis.json` and `rollup.json`. It is real, verifiable evidence
 for chain *parameters* and for the deployment topology, and no evidence whatsoever
 for the state transition. The execution client is **closed**: the live RPC identifies
@@ -21,6 +22,15 @@ So `evidence: source` here means "a real released tag is pinned and every `src:`
 resolves inside it", **not** "the state transition is auditable". It is not. Every
 claim about the EVM, about shreds, and about block production on this row is
 `src_live:`.
+
+**Re-pin 2026-12-22: v0.6.0 → rise-node/v0.8.3.** The tags were renamed from `v*` to
+`rise-node/v*` at v0.7.0. `chain/mainnet/genesis.json` and `rollup.json` are
+byte-identical between the two tags, so no fork, parameter or gated fact moved. What
+changed is operational: an install script, systemd units, a "vanilla" compose, and new
+image digests, now read from `env.mainnet`. On 2026-12-22 (block ~30353026) the
+public RPC reports `rise-replica/sha-5afb130-risevm-maxperf/linux`, so the closed
+client has moved too. Nothing in this row can say what changed inside it. The live
+observations below stay at block 20239360.
 
 ---
 
@@ -303,8 +313,8 @@ cd /Volumes/TendiesTown/EVM-Directory
 R=https://rpc.risechain.com; B=0x134d400          # 20239360
 
 # --- pins (rise-node is the only TAGGED repo in the org)
-git -C chains/rise/repos/rise-node  rev-parse HEAD   # 27cd88b171000a08a92d2c65358a2d3b84f423d8
-git -C chains/rise/repos/rise-node  describe --tags  # v0.6.0
+git -C chains/rise/repos/rise-node  rev-parse HEAD   # 4bf0a8f033a5a60708d9afdc30325fabdf368cd1
+git -C chains/rise/repos/rise-node  describe --tags  # rise-node/v0.8.3
 git -C chains/rise/repos/risechain  rev-parse HEAD   # 2c2c6f2b...  (main, UNTAGGED)
 git -C chains/rise/repos/pevm       rev-parse HEAD   # e94b0e3d...  (main, UNTAGGED)
 git ls-remote --tags https://github.com/risechain/pevm       # empty
@@ -313,6 +323,7 @@ git ls-remote --tags https://github.com/risechain/reth       # empty
 
 # --- source: the client is two container digests, not code (finding 1)
 grep -n 'image:\|altda.da-server' chains/rise/repos/rise-node/docker-compose.yml
+grep -n '_TAG=' chains/rise/repos/rise-node/env.mainnet   # sha-854162a, sha-4d0ffbc
 # --- source: chain parameters
 python3 -m json.tool chains/rise/repos/rise-node/chain/mainnet/rollup.json \
   | grep -E 'l2_chain_id|block_time|jovian_time|karst|batch_inbox|da_commitment_type|eip1559'

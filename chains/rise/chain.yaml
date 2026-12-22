@@ -53,15 +53,17 @@ lineage:
 client:
   name: rise-node (chain configuration and node distribution)
   repo: https://github.com/risechain/rise-node
-  version: v0.6.0
-  commit: 27cd88b171000a08a92d2c65358a2d3b84f423d8
+  version: rise-node/v0.8.3
+  commit: 4bf0a8f033a5a60708d9afdc30325fabdf368cd1
   language: shell + json
-  released: 2026-06-29
+  released: 2026-12-21
   note: >-
     NOT AN EXECUTION CLIENT, AND THIS IS THE ROW'S CENTRAL CAVEAT. `rise-node` is the
     official "how to run a RISE full node" distribution: a docker-compose that pins two
-    prebuilt images by digest — `rise-exec/replica:sha-bb10092` (the execution client,
-    invoked with reth's CLI grammar) and `rise-op-node:sha-b1f242d` (the op-node fork) —
+    prebuilt images by digest — `rise-exec/replica:sha-854162a` (the execution client,
+    invoked with reth's CLI grammar) and `rise-op-node:sha-4d0ffbc` (the op-node fork),
+    set as RISE_EXEC_TAG / RISE_NODE_TAG in `env.mainnet` since v0.7 (v0.6.0 hard-coded
+    `sha-bb10092` / `sha-b1f242d` in docker-compose.yml) —
     together with the canonical mainnet and testnet `genesis.json` / `rollup.json`. That
     makes it real, pinned, verifiable evidence for chain PARAMETERS and for the
     deployment topology, and no evidence at all for the state transition. Neither image
@@ -107,6 +109,10 @@ live_probe:
   observed_at: 2026-08-27
   client_version_src_live: "web3_clientVersion @ 20239360 -> rise-replica/sha-80d9780/linux"
   note: >-
+    Re-checked 2026-12-22 at the rise-node/v0.8.3 re-pin: the RPC then reported
+    `rise-replica/sha-5afb130-risevm-maxperf/linux` at block ~30353026. The closed client
+    was rebuilt, but the chain config in the pinned repo did not change, so the
+    observations below were not re-taken.
     Block 20239360 (0x134d400) has timestamp 1787845119 (2026-08-27 15:38:39 UTC).
     Historical state IS served: `eth_call` and `eth_getCode` honour the block parameter
     at that height. Shred-stream observations necessarily carry their own, later block

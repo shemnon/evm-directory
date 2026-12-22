@@ -46,7 +46,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -98,7 +98,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -150,7 +150,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -202,7 +202,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -254,7 +254,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -306,7 +306,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -358,7 +358,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -410,7 +410,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -462,7 +462,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -514,7 +514,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -566,7 +566,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -618,7 +618,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -670,7 +670,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -722,7 +722,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -937,7 +937,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7"
    }
@@ -1142,8 +1142,8 @@
   "chains/worldchain.html": {
    "inputs": {
     "chains/op-stack/chain.yaml": "c64bcd0ae54fa80a",
-    "chains/worldchain/SUMMARY.md": "4f6b0944f3b68d5b",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/SUMMARY.md": "73f1fda28d784343",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "findings.yaml": "a341cedf2b11abe8",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
@@ -1211,7 +1211,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
@@ -1263,7 +1263,7 @@
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
+    "chains/worldchain/chain.yaml": "a43700a488445ceb",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7"
    }

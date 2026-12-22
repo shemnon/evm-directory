@@ -623,30 +623,43 @@ def ex_gnosis():
     2026-04-14 and long since live."""
     n = repo("gnosis") / "src/Nethermind"
     impl = (n / "Nethermind.Blockchain/EthereumPrecompileProvider.cs").read_text(errors="replace")
+    # `AddressAsKey X = Address.FromNumber(n)` through 2.2.x, `Address X = Precompile(n)` at 2.3.0
+    addrs = {m.group(1): int(m.group(2), 0) for m in re.finditer(
+        r"public static readonly (?:AddressAsKey|Address) (\w+) = (?:Address\.FromNumber|Precompile)\(([\dxa-fA-F]+)\)",
+        (n / "Nethermind.Core/Precompiles/PrecompiledAddresses.cs").read_text(errors="replace"))}
     names = {}
     # TWO DIRECTORIES: Nethermind 2.x left most precompiles in `Nethermind.Evm.Precompiles`
     # but moved IdentityPrecompile (0x04) into `Nethermind.Evm/Precompiles`. Scanning only
     # the first dropped a Frontier precompile out of the active set and reported it as a
     # base-map mismatch, which is the one way this extractor can be wrong and look right.
+    # 2.3.0 split each precompile into a partial class with build-variant files (`X.std.cs`,
+    # `X.zkevm.cs`, some under `std/`), each declaring Address either as `{ get; } =` or
+    # `=> field ??=`. So key on the declared class name, not the file stem, and walk
+    # subdirectories.
     for d in ("Nethermind.Evm.Precompiles", "Nethermind.Evm/Precompiles"):
-        for f in sorted((n / d).glob("*.cs")):
-            m = re.search(r"public static Address Address \{ get; \} = Address\.FromNumber\(([\dxa-fA-F]+)\)",
-                          f.read_text(errors="replace"))
-            if m: names[f.stem] = int(m.group(1), 0)
+        for f in sorted((n / d).rglob("*.cs")):
+            t = f.read_text(errors="replace")
+            c = re.search(r"\bclass (\w+)", t)
+            m = re.search(r"public static Address Address (?:\{ get; \} =|=> field \?\?=) Address\.FromNumber\(([\dxa-fA-F]+)\)", t)
+            if m and c: names.setdefault(c.group(1), int(m.group(1), 0))
+            # or by reference into the shared table (IdentityPrecompile at 2.3.0)
+            r = re.search(r"public static Address Address (?:\{ get; \} =|=> field \?\?=) PrecompiledAddresses\.(\w+);", t)
+            if r and c and r.group(1) in addrs: names.setdefault(c.group(1), addrs[r.group(1)])
     runnable = {names[c] for c in re.findall(r"\[(\w+)\.Address\]", impl) if c in names}
     if not runnable: raise ExtractError("gnosis: EthereumPrecompileProvider resolved to nothing")
 
     spec = (n / "Nethermind.Specs/GnosisSpecProvider.cs").read_text(errors="replace")
-    sched = re.findall(r"\]\s*=\s*(\w+)\.Instance", block(spec, "new ForkSchedule", "\n        },"))
+    # `[T] = X.Instance` through 2.2.x; 2.3.0 writes Prague/Osaka as `[T] = new X { ... }`.
+    # Missing the second form would silently pick Cancun as the newest rung.
+    sched = re.findall(r"\]\s*=\s*(?:new\s+(\w+)|(\w+)\.Instance)", block(spec, "new ForkSchedule", "\n        },"))
+    sched = [a or b for a, b in sched]
     if not sched: raise ExtractError("gnosis: no fork schedule")
     gf = n / "Nethermind.Specs/GnosisForks"
     rung = next((i for i, name, _ in cs_ladder(gf) if name == sched[-1]), None)
     if rung is None: raise ExtractError(f"gnosis: {sched[-1]} is not on the ladder")
     flags = cs_flags([n / "Nethermind.Specs/Forks", gf], rung)
 
-    addrs = {m.group(1): int(m.group(2), 0) for m in re.finditer(
-        r"public static readonly AddressAsKey (\w+) = Address\.FromNumber\(([\dxa-fA-F]+)\)",
-        (n / "Nethermind.Core/Precompiles/PrecompiledAddresses.cs").read_text(errors="replace"))}
+    # `AddressAsKey X = Address.FromNumber(n)` through 2.2.x, `Address X = Precompile(n)` at 2.3.0
     body = block((n / "Nethermind.Specs/ReleaseSpec.cs").read_text(errors="replace"),
                  "public virtual FrozenSet<AddressAsKey> BuildPrecompilesCache()", "\n    }")
     def named(t): return {addrs[x] for x in re.findall(r"PrecompiledAddresses\.(\w+)", t) if x in addrs}

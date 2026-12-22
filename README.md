@@ -71,7 +71,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [Cronos](chains/cronos/SUMMARY.md) | cronos (cronosd) | `v1.8.2` | osaka |
 | [Injective](chains/injective/SUMMARY.md) | injective-core (injectived) | `v1.20.3` | prague |
 | [Flare](chains/flare/SUMMARY.md) | go-flare | `v1.15.1` | cancun |
-| [Gnosis Chain](chains/gnosis/SUMMARY.md) | Nethermind | `2.2.2` | osaka |
+| [Gnosis Chain](chains/gnosis/SUMMARY.md) | Nethermind | `2.3.0` | osaka |
 | [Hedera](chains/hedera/SUMMARY.md) | hiero-consensus-node (Hedera Services) | `v0.78.1` | prague |
 | [Hyperliquid (HyperEVM)](chains/hyperliquid/SUMMARY.md) *(documented)* | *none public* | — | cancun |
 | [IOTA EVM](chains/iota-evm/SUMMARY.md) | wasp | `v2.0.3` | cancun |

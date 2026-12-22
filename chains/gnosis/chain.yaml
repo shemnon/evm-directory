@@ -40,7 +40,10 @@ lineage:
     new `IsEip*Enabled` flags appeared on IReleaseSpec between the two tags (3298,
     7906, 7979, 8131, 8141, 8250, 8253, 8272, 8279). ALL OF IT IS GATED OFF HERE: no
     Amsterdam timestamp is set for chain 100 in GnosisSpecProvider or gnosis.json, and
-    gnosischain/specs' glamsterdam.md still carries an empty schedule table.
+    gnosischain/specs' glamsterdam.md still carries an empty schedule table. Still true
+    at 2.3.0 (2026-12-02): its GnosisSpecProvider change only builds the Prague and
+    Osaka specs with the Gnosis deposit contract set as an initializer, and the newest
+    transition in gnosis.json is still Osaka's 0x69de2dbc.
   note: >-
     Gnosis descends from the OpenEthereum/Parity AuRa lineage (xDai, 2018), not from
     go-ethereum, which is why its chainspec is still in Parity format and why POSDAO
@@ -54,8 +57,8 @@ lineage:
 client:
   name: Nethermind
   repo: https://github.com/NethermindEth/nethermind
-  version: 2.2.2
-  commit: be201120899ea9cdaab1444b89878c56d1a5a4ad
+  version: 2.3.0
+  commit: 8b187c8ce01590ea60cfae0aa6cc0665bb70c74e
   language: c#
   note: >-
     Chosen over the Gnosis-owned config repo because it is the client that produced
@@ -70,7 +73,7 @@ client:
      pinned_by: {how: branch},
      provides: "the normative Gnosis-only specs: modified EIP-4895 withdrawals, POSDAO post-merge, Balancer recovery, and the per-upgrade diff-vs-mainnet tables"}
   - {name: reth_gnosis, repo: "https://github.com/gnosischain/reth_gnosis",
-     version: v2.2.0, commit: 3c783e97a030eb91e88aa91c149004aa07153f3a,
+     version: v2.2.1, commit: 93feca7a67db817302f845a86f47d58966074447,
      pinned_by: {how: release-pair},
      provides: "second, independent implementation — every constant below appears twice, in C# and in Rust. NOT A PAPER CROSS-CHECK: reth_gnosis seals real mainnet blocks, 3 of 40 in this pass's extraData census, at exactly this pinned version (see header_fields.extraData)"}
   - {name: configs, repo: "https://github.com/gnosischain/configs",
@@ -134,7 +137,7 @@ forks:
   - {name: fusaka, activation_time: 1776168380, mainnet_equivalent: osaka,
      note: "2026-04-14, 131.6 days AFTER mainnet Osaka (1764798551). Current fork."}
   - {name: glamsterdam, activation_time: null, status: pending, mainnet_equivalent: amsterdam,
-     note: "AmsterdamGnosis spec class exists in Nethermind and its Amsterdam machinery grew considerably at 2.2.2 (2-D gas on the header, zero-length logs bloom, nine new EIP flags — see lineage.sync_point), but STILL no timestamp for chain 100 in either GnosisSpecProvider.cs or Chains/gnosis.json, and an empty schedule table in specs/network-upgrades/glamsterdam.md. Code presence is not activation."}
+     note: "AmsterdamGnosis spec class exists in Nethermind and its Amsterdam machinery grew considerably at 2.2.2 (2-D gas on the header, zero-length logs bloom, nine new EIP flags — see lineage.sync_point), but STILL no timestamp for chain 100 in either GnosisSpecProvider.cs or Chains/gnosis.json, and an empty schedule table in specs/network-upgrades/glamsterdam.md. Code presence is not activation. Unchanged at 2.3.0 and reth_gnosis v2.2.1."}
 
 eips:
   170:

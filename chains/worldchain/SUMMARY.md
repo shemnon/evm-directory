@@ -2,9 +2,14 @@
 
 **Chain ID 480 · role: `fork` · upstream: [op-stack](../op-stack/SUMMARY.md) → ethereum**
 
-Reference: [worldcoin/world-chain `v2.6.0`](https://github.com/worldcoin/world-chain)
-@ `03435e0c`. Note this repo is a **block builder, not an execution client** —
-World Chain runs stock op-reth/op-geth.
+Reference: [worldcoin/world-chain `v2.8.3`](https://github.com/worldcoin/world-chain)
+@ `97f658ae`. This repo is a **block builder built on op-reth**, and it is also what the
+public RPC runs (`world-chain/v2.8.2`). Its state-transition rules are op-reth's.
+
+**Correction, 2026-12-22: the baseline is Osaka, not Prague.** Karst (the OP Stack fork
+that carries Osaka) has been live since 2026-09-21, and the row already said so in its
+timeline but kept `baseline_fork: prague`. At block 39314806 CLZ answers `0xff` and
+P256VERIFY validates geth's valid vector. Tropo and Strato still have no mainnet time.
 
 ## The finding is the absence
 
@@ -119,7 +124,7 @@ EdDSA precompile address that collides with P256VERIFY. Recorded `pending`.
 ## Re-verify
 
 ```
-git clone --depth 1 --branch v2.6.0 https://github.com/worldcoin/world-chain
+git clone --depth 1 --branch v2.8.3 https://github.com/worldcoin/world-chain
 cat crates/chainspec/src/hardfork.rs                 # Tropo / Strato
 sed -n '570,585p' crates/chainspec/src/spec.rs       # ForkCondition::Never
 sed -n '1,45p' specs/wips/wip-1001.md                # 0x1D

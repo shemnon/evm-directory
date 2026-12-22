@@ -14,7 +14,7 @@ ethereum (baseline — go-ethereum v1.17.8, Osaka)
     └── MegaETH (v1.7.5, prague)
     └── opBNB (v0.5.11, cancun)
     └── RISE (rise-node/v0.8.3, prague)
-    └── World Chain (v2.6.0, prague)
+    └── World Chain (v2.8.3, osaka)
   └── Linea (releases/linea-besu-package/v2.4.0, osaka)
   └── Rollkit / Evolve (ev-node + ev-reth) (v1.4.0, osaka)
   └── Scroll (scroll-v5.10.11, shanghai)
@@ -74,7 +74,7 @@ Tron — no upstream (role: independent)
 | MegaETH | `prague` | Two ladders in one config. The Ethereum and OP ladders are all at time 0 (`shanghaiTime`..`pragueTime`, `bedrockBlock`..`isthmusTime`), so the chain was born at Isthmus/Prague; the MegaETH l |
 | opBNB | `cancun` | THE DUAL-HERITAGE CASE. lineage.upstream is op-stack by code, but two of its precompiles come from BSC — blsSignatureVerify at 0x66 and cometBFTLightBlockValidate at 0x67, at BSC's addresses |
 | RISE | `prague` | There is no RISE fork ladder. Every Ethereum fork through Prague and every OP fork through Jovian is at time 0, and the chain has shipped no named upgrade of its own — a striking contrast wi |
-| World Chain | `prague` | Inherits the OP Stack sequence Bedrock..Karst verbatim — Karst itself activated on 2026-09-21 — then declares two World-Chain-specific forks. Both are ForkCondition::Never in the shipped spe |
+| World Chain | `osaka` | Inherits the OP Stack sequence Bedrock..Karst verbatim — Karst itself activated on 2026-09-21 — then declares two World-Chain-specific forks. Both are ForkCondition::Never in the shipped spe |
 | Linea | `osaka` | Fork schedule read from upstream Besu's bundled linea-mainnet.json, cross-checked against Maru's beacon genesis (maru/app/src/main/resources/beacon-genesis-files/ linea-mainnet-genesis.json, |
 | Rollkit / Evolve (ev-node + ev-reth) | `osaka` | A deployment has no named hard forks of its own. Upgrading means restarting every node on a new ev-reth binary and, for the `evolve` stanza, a chainspec edit — which is why each option carri |
 | Scroll | `shanghai` | THREE activation mechanisms in one config. London and Shanghai are block numbers pinned to 0; Bernoulli and Curie are real block numbers; everything from Darwin on is a timestamp. Nothing ma |

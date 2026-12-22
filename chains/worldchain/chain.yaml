@@ -18,17 +18,23 @@ lineage:
     node. All EVM semantics are inherited unchanged from op-stack; consult that file.
   sync_point: >-
     Follows the OP Stack upgrade sequence through Karst, then diverges to its own
-    schedule (crates/chainspec/src/hardfork.rs). Currently defaulted to Jovian.
+    schedule (crates/chainspec/src/hardfork.rs). Karst is live on mainnet; Tropo and
+    Strato, World Chain's own forks, have no mainnet time.
 
 client:
   name: world-chain (builder)
   repo: https://github.com/worldcoin/world-chain
-  version: v2.6.0
-  commit: 03435e0c28a607ac25b9fba4b2d7a8ef3a6404e2
+  version: v2.8.3
+  commit: 97f658ae0b854412592d37824375f3285d987b1d
   language: rust
   built_on: reth / op-reth
   note: >-
-    A block-building sidecar, not an execution client. Execution is stock OP Stack.
+    Built as a block-building sidecar over op-reth, and also a full node: the binary
+    is assembled with reth's node builder, and the public RPC answers
+    `world-chain/v2.8.2-9596311` (2026-12-22), so at least that endpoint runs this repo,
+    not stock op-reth. Its state-transition rules are still op-reth's (rollup-boost
+    falls back to the default EL's block), which is why the EVM axes inherit from
+    op-stack.
 
 consensus:
   engine: OP Stack (sequencer) + rollup-boost external block production
@@ -38,10 +44,11 @@ consensus:
     returns an invalid block. The builder therefore cannot change state-transition
     rules — only ordering.
 
-# Isthmus (active) is Prague-equivalent and Jovian adds no opcodes; Karst — the
-# OP Stack fork that carries Osaka — is ForkCondition::Never in the pinned spec,
-# and the pinned op-revm (20.0.0) maps Jovian to SpecId::PRAGUE. No Osaka on chain.
-baseline_fork: prague
+# Karst, the OP Stack fork that carries Osaka, has been live since 1789992000
+# (2026-09-21). CORRECTED 2026-12-22: this said prague after the karst entry below
+# was already marked live. Probed @ 39314806: CLZ via state override -> 0xff, and
+# P256VERIFY with geth's valid vector -> 0x..01.
+baseline_fork: osaka
 
 forks:
   src: crates/chainspec/src/hardfork.rs
@@ -68,9 +75,8 @@ forks:
       LIVE SINCE 2026-09-21 12:00 UTC. This entry read "no karst_time in the
       registry" until the superchain-registry pin moved: the mainnet config now
       carries `karst_time = 1789992000`, about two and a half months after OP
-      Mainnet's own Karst (2026-07-08). The client row still pins the v2.4.2
-      builder, so the activation is recorded from the registry it cites and the
-      builder's own axes are re-derived separately.
+      Mainnet's own Karst (2026-07-08). The baseline followed only at the v2.8.3
+      re-pin, after a CLZ probe answered 0xff.
   - {name: tropo,  status: pending, activation_time: null, note: "ForkCondition::Never"}
   - {name: strato, status: pending, activation_time: null, note: "ForkCondition::Never"}
 

@@ -50,7 +50,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [MegaETH](chains/megaeth/SUMMARY.md) | mega-evm (MegaEVM) | `v1.7.5` | prague |
 | [opBNB](chains/opbnb/SUMMARY.md) | op-geth (BNB Chain fork) | `v0.5.11` | cancun |
 | [RISE](chains/rise/SUMMARY.md) | rise-node (chain configuration and node distribution) | `rise-node/v0.8.3` | prague |
-| [World Chain](chains/worldchain/SUMMARY.md) | world-chain (builder) | `v2.6.0` | prague |
+| [World Chain](chains/worldchain/SUMMARY.md) | world-chain (builder) | `v2.8.3` | osaka |
 | [Linea](chains/linea/SUMMARY.md) | lineth-monorepo (Linea Besu package + plugins + tracer) | `releases/linea-besu-package/v2.4.0` | osaka |
 | [Rollkit / Evolve (ev-node + ev-reth)](chains/rollkit/SUMMARY.md) *(template)* | ev-node (Evolve) | `v1.4.0` | osaka |
 | [Scroll](chains/scroll/SUMMARY.md) | scroll-tech/go-ethereum (l2geth) | `scroll-v5.10.11` | shanghai |

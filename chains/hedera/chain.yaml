@@ -17,8 +17,8 @@ chain:
     SEPARATE REPOSITORY (`hiero-json-rpc-relay`, TypeScript) SYNTHESISES an `eth_*` API out
     of Hedera records read from a third component, the mirror node. Three consequences run
     through this whole row and every entry below is marked for which one it rests on:
-    (1) the EVM is Besu's, pinned at 25.2.2 and configured to `EvmSpecVersion.CANCUN`, so
-    opcode and precompile semantics are Besu's Cancun and the deltas are what Hedera
+    (1) the EVM is Besu's, pinned at 26.7.1 and configured to `EvmSpecVersion.PRAGUE`, so
+    opcode and precompile semantics are Besu's Prague and the deltas are what Hedera
     OVERRIDES around it; (2) blocks, block hashes, `parentHash`, roots, `gasLimit` and the
     tag semantics of `latest`/`safe`/`finalized`/`pending` are RELAY ARTEFACTS, computed in
     TypeScript from record-file metadata, and are cited to the relay repo; (3) transaction
@@ -51,7 +51,7 @@ lineage:
   sync_point: >-
     IT NO LONGER STOPS AT CANCUN. This row said "STOPS AT CANCUN, AND STOPPED THERE IN BESU
     25.2.2 … there is no `registerPragueOperations` call anywhere in the tree"; every clause
-    of that is now false. Besu went 25.2.2 -> 26.2.0 (the artifact renamed too,
+    of that is now false. Besu went 25.2.2 -> 26.2.0 -> 26.7.1 (the artifact renamed too,
     `org.hyperledger.besu:evm` -> `besu-evm`), the new `v0.70` EVM version is the DEFAULT,
     and `HederaGasCalculatorImpl` extends Besu's `PragueGasCalculator` where
     `CustomGasCalculator` extended `CancunGasCalculator`. PRAGUE HERE IS THE JUMP TABLE AND
@@ -64,23 +64,27 @@ lineage:
 client:
   name: hiero-consensus-node (Hedera Services)
   repo: https://github.com/hiero-ledger/hiero-consensus-node
-  version: v0.78.1
-  commit: ba7a27b6fbc0f0646bc95cb17013efecd4ec491d
+  version: v0.79.4
+  commit: 6ea33e8c7640eddb9530f2d9bf4708caa39b817c
   language: java
-  built_on: "org.hyperledger.besu:evm:25.2.2 (library, not a fork)"
+  built_on: "org.hyperledger.besu:besu-evm:26.7.1 (library, not a fork)"
   note: >-
     THE ORG RENAMED. `hashgraph/hedera-services` now redirects to
     `hiero-ledger/hiero-consensus-node` and serves an identical tag list; the old
     `hashgraph/hedera-json-rpc-relay` is GONE (HTTP 404) and lives at
     `hiero-ledger/hiero-json-rpc-relay`. Any tooling still pointing at the `hashgraph`
     coordinates resolves for the node and 404s for the relay.
-    MAINNET RUNS A VERSION THAT WAS NEVER RELEASED: the newest
-    `vX.Y.Z` tag is `v0.78.1`, which is what this row pins. The mirror node reported
-    `hapi_version: 0.78.2` at block 101,904,489, with no such tag. The gap recurs: `v0.77.5`
-    ran on mainnet earlier the same way, one patch beyond what this row had pinned.
+    MAINNET HAS RUN VERSIONS THAT WERE NEVER RELEASED: at the previous pin (`v0.78.1`) the
+    mirror node reported `hapi_version: 0.78.2` at block 101,904,489, with no such tag, and
+    `v0.77.5` ran the same way before it. This time the two agree: the mirror node reports
+    `hapi_version: 0.79.4` at block 103,842,657, the pinned tag. v0.79.x changes no EVM
+    version (`contracts.evm.version` still defaults to `v0.70`, besu-evm still 26.7.1); its
+    contract-service changes are a self-relayed upfront-cost check in CustomGasCharging, a
+    4-byte minimum on system-contract input in CustomMessageCallProcessor, and v0.79.4's
+    grandfathering of delegated HTS operations on existing token role keys.
   companion_repos:
   - {name: hiero-json-rpc-relay, repo: "https://github.com/hiero-ledger/hiero-json-rpc-relay",
-     version: v0.80.3, commit: 5879eeb39189553a7a6e53b4186400563daab65f, language: typescript,
+     version: v0.83.2, commit: 8fd6931d9056e87b467f7c6e47d281eab10b7aba, language: typescript,
      pinned_by: {how: release-pair},
      provides: "the entire eth_* JSON-RPC surface: block synthesis, header field fabrication, tag resolution, eth_getCode overrides, gas price conversion, receipt assembly. NOT part of the state transition, and versioned independently of the node."}
   note_relay_is_not_consensus: >-
@@ -136,7 +140,7 @@ baseline_note: >-
   `HederaOperationsRegistry.forVersion(EvmSpecVersion.PRAGUE)`, calls
   `MainnetPrecompiledContracts.populateForPrague`, and constructs the EVM with
   `EvmSpecVersion.PRAGUE`; `contracts.evm.version` defaults to `v0.70`. So the instruction
-  set and precompile map ARE Besu 26.2.0's Prague, minus/plus the overrides listed below.
+  set and precompile map ARE Besu 26.7.1's Prague, minus/plus the overrides listed below.
   CONFIRMED ON MAINNET, not inferred from the default: at block 100,888,551 `eth_call` to
   0x0b returned the 128-byte point at infinity for zero input and 0x0d returned the
   256-byte one, which only a Prague BLS12-381 map does, while 0x0100 and 0x12 returned
@@ -765,7 +769,7 @@ precompiles:
     src_live: "eth_call @ 100888551 -> 0x0b returns 128 zero bytes and 0x0d returns 256 zero bytes (BLS12-381 point at infinity) for zero input; 0x11 returns 256 bytes; 0x0100 and 0x12 return 0x"
     note: >-
       THE RANGE GREW FROM 0x01-0x0a TO 0x01-0x11. `providePrecompileContractRegistry` now
-      calls Besu 26.2.0's `MainnetPrecompiledContracts.populateForPrague` where v0.67
+      calls Besu 26.7.1's `MainnetPrecompiledContracts.populateForPrague` where v0.67
       called `populateForCancun`, so the EIP-2537 BLS12-381 set at 0x0b-0x11 is present
       and live — not merely compiled in. P256VERIFY is STILL absent: it is Osaka, not
       Prague, and the probe at 0x0100 returns empty. The divergence is at every OTHER
@@ -773,7 +777,7 @@ precompiles:
   note: >-
     `V070Module.providePrecompileContractRegistry` (the `evm.version` default is v0.70) calls
     Besu's `MainnetPrecompiledContracts.populateForPrague` and NOTHING ELSE — no address is
-    added, removed or repriced. 0x01-0x11 are stock Besu 26.2.0 Prague. The divergence is not
+    added, removed or repriced. 0x01-0x11 are stock Besu 26.7.1 Prague. The divergence is not
     in the precompiles; it is in what happens at every OTHER address below 0x2EE.
   dynamic_range:
     name: "system-account sink — every address 0x01..0x2EE with no precompile and no system contract"
@@ -794,7 +798,7 @@ precompiles:
       VALUE to any such address halts with `INVALID_CONTRACT_ID` instead of creating the
       account. This also settles the P256VERIFY probe: `eth_call` to 0x0100 returns empty
       output NOT because EIP-7951 semantics are present but because 0x0100 is inside the
-      sink — Besu 26.2.0's Prague map has no 0x0100 entry at all (P256VERIFY is Osaka).
+      sink — Besu 26.7.1's Prague map has no 0x0100 entry at all (P256VERIFY is Osaka).
   "0x0a":
     name: KZG point evaluation
     status: added
@@ -913,7 +917,7 @@ system_contracts:
     name: "code that is invented per account, and per CALL"
     status: added
     severity: high
-    src: "hedera-node/hedera-smart-contract-service-impl/src/main/java/com/hedera/node/app/service/contract/impl/state/TokenEvmAccount.java:CODE, hedera-node/hedera-smart-contract-service-impl/src/main/java/com/hedera/node/app/service/contract/impl/state/ProxyEvmAccount.java:createDelegationIndicator"
+    src: "hedera-node/hedera-smart-contract-service-impl/src/main/java/com/hedera/node/app/service/contract/impl/state/TokenEvmAccount.java:CODE, hedera-node/hedera-smart-contract-service-impl/src/main/java/com/hedera/node/app/service/contract/impl/state/ProxyEvmAccount.java:createDelegationIndicatorPJB"
     src_live: "eth_getCode(0x...06f89a) and eth_getCode(0x...0b2ad5) @ 100888551 -> both 0xef01000000000000000000000000000000000000000167, byte-identical"
     src_doc: https://hips.hedera.com/hip/hip-218
     note: >-
@@ -966,7 +970,7 @@ opcodes:
       hedera-node/hedera-smart-contract-service-impl/src/main/java/com/hedera/node/app/service/contract/impl/state/ProxyWorldUpdater.java:entropy
     src_live: "eth_call 0x445f5260205ff3 @ 0x5f86971 -> 0x2ab047ca755bab1cd7b479d4671e15c5f18877b307003b52eb2f33d08e1e340c, while the same block's mixHash reads 0x00..00"
   note: >-
-    The instruction table is Besu 25.2.2's Cancun set, then nine operation classes are
+    The instruction table is Besu 26.7.1's Prague set, then nine operation classes are
     REPLACED by Hedera versions in the Dagger module. The replacements are listed here,
     expanded to one row per opcode byte (so CALL/CALLCODE/DELEGATECALL/STATICCALL and
     LOG0-LOG4 each get their own row); everything else is stock.
@@ -1150,7 +1154,7 @@ header_fields:
       one header.
   - name: gasLimit
     severity: high
-    src: "hiero-json-rpc-relay/src/relay/lib/config/blockGasLimit.ts:BLOCK_GAS_LIMIT_BY_HAPI_VERSION"
+    src: "hiero-json-rpc-relay/src/relay/lib/config/blockGasLimit.ts:getBlockGasLimitByHapiVersion"
     src_live: "eth_getBlockByNumber @ 99380446 -> 0x8f0d180 (150,000,000); eth_getBlockByNumber earliest @ 99380446 -> 0x1c9c380 (30,000,000)"
     note: >-
       NOT A CONSENSUS VALUE. A lookup table in the relay maps the record file's
@@ -1223,7 +1227,7 @@ forks:
 eips:
   note: >-
     Mainnet-relative. The Prague instruction set and precompile map arrive wholesale from
-    Besu 26.2.0, so most EIPs at or below Prague are `inherited` and are not restated. Listed
+    Besu 26.7.1, so most EIPs at or below Prague are `inherited` and are not restated. Listed
     here are the ones that are NOT what a reader would assume from `baseline_fork: prague`.
   155:
     status: inherited
@@ -1321,10 +1325,12 @@ eips:
       `ProcessorModule.provideContractValidationRules` (renamed from
       `provideMaxCodeSizeRule`) calls `MaxCodeSizeRule.from(EvmSpecVersion.defaultVersion(),
       ...)` — Besu's DEFAULT spec version, not the PRAGUE the rest of the module is pinned
-      to. THE BESU BUMP THIS NOTE WORRIED ABOUT HAS NOW HAPPENED (25.2.2 -> 26.2.0) and the
-      value still agrees at 24576, so there is still no observable divergence — but the
-      coupling is unchanged: max code size is bound to the library's default rather than to
-      this chain's declared spec.
+      to. THE BESU BUMP THIS NOTE WORRIED ABOUT HAS NOW HAPPENED TWICE (25.2.2 -> 26.2.0 ->
+      26.7.1) and the value still agrees at 24576: `defaultVersion()` returns the newest
+      spec whose hardfork is marked finalized, which in 26.7.1 is OSAKA. AMSTERDAM is
+      already defined there with MAX_CODE_SIZE_AMSTERDAM = 0x10000, marked not finalized.
+      The Besu release that marks it finalized will raise this chain's code size limit to
+      64 KiB, and its initcode limit with it, with no Hedera change and no EVM version bump.
   1153:
     status: inherited
     src: "hedera-node/hedera-smart-contract-service-impl/src/main/java/com/hedera/node/app/service/contract/impl/exec/v070/V070Module.java:HederaOperationsRegistry"

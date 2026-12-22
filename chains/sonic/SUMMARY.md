@@ -1,7 +1,34 @@
 # Sonic — findings
 
-Chain ID 146. Client `0xsoniclabs/sonic` **v2.2.6** @ `8bfeb59e34a6883b9ace6362dbaa7eb5a52ea212`,
-with three pinned companions: `0xsoniclabs/go-ethereum` @ `e9dfccd4`, `0xsoniclabs/tosca`
+## CORRECTION (2026-12-22): Brio has been live since 2026-09-22
+
+**Brio, Sonic's Osaka-equivalent, activated at block 79,703,388 (2026-09-22 11:36:09 UTC).**
+Until today this row said it was "not scheduled". The only probe (block 78,050,451) predated
+the switch, and the 2026-11-03 re-pin did not re-probe the fork state. The evidence is
+direct. CLZ fails at 79,703,387 and returns `0xff` at 79,703,388. P256VERIFY returns `0x`
+and then `0x…01` for the same valid vector. `eth_getRules` shows `Upgrades.Brio` and
+`Upgrades.TransactionBundles` turning true between epochs 96,483 and 96,485. So the baseline
+is now **osaka**:
+
+- CLZ is live.
+- P256VERIFY answers at `0x0100` for 6900 gas, so §9 below is history.
+- MODEXP carries EIP-7823/7883, and the 10 MiB block cap applies.
+- Code size is 48 KiB.
+- The per-transaction cap is the on-chain `MaxEventGas`, which `eth_getRules` reads as
+  30,000,000. So §12's "not established" item is settled.
+- Transaction bundles are enabled.
+
+Two traps remain. **`eth_config.current.precompiles` still omits `0x0100`**, so a tool
+that reads the fork level off eth_config gets it wrong. And v2.2.8 (with geth-fork
+`be5ffce0`) separates initcode limits on an already-live fork: 96 KiB for a creation
+transaction, but 48 KiB for CREATE/CREATE2 inside the EVM. Both were 96 KiB at v2.2.6,
+and no changelog entry explains the change.
+
+The sections below were written before this correction. Read "today" in them as "before
+block 79,703,388".
+
+Chain ID 146. Client `0xsoniclabs/sonic` **v2.2.8** @ `5ae49e1579868f925942187912c1125adcfaea53`
+(live RPC reports `Sonic/v2.2.8-5ae49e15`), with three pinned companions: `0xsoniclabs/go-ethereum` @ `be5ffce0`, `0xsoniclabs/tosca`
 @ `3f411928`, `0xsoniclabs/carmen` @ `46335f35`. The geth and tosca pins are **unchanged**
 at v2.2.5 and carmen's moved — all three read from `go.mod`, not from a branch head.
 Baseline fork **prague**. Live probes at block **78050451** (`0x4a6f493`) on

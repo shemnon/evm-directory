@@ -57,12 +57,15 @@ lineage:
 client:
   name: cronos (cronosd)
   repo: https://github.com/crypto-org-chain/cronos
-  version: v1.8.1
-  commit: 616274a74d4f4747e67fad7f895c000e90a3ec6a
+  version: v1.8.2
+  commit: f5ec24a8cacbb74b603c501b6189d5e36314987a
   language: go
   note: >-
-    The chain took the `v1.8` plan at height 101485000; v1.8.1 is a later binary-swap
-    patch with no consensus change. The EVM is NOT in this repo — the interpreter, the ante chain, the JSON-RPC
+    The chain took the `v1.8` plan at height 101485000; v1.8.1 and v1.8.2 are later
+    binary-swap patches with no EVM change. v1.8.2 (2026-11-09) hardens the
+    app-side mempool and stops block tx results depending on a node's local
+    mempool config. The release asks every validator to take it, but as a rolling
+    upgrade with no height. The EVM is NOT in this repo — the interpreter, the ante chain, the JSON-RPC
     shim and `x/evm` all live in the ethermint companion below, pinned at the exact
     pseudo-version commit this tag's go.mod names. Citations are written relative to
     whichever clone holds the file.

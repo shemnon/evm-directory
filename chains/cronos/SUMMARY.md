@@ -1,6 +1,6 @@
 # Cronos — findings
 
-Chain ID 25. Client `crypto-org-chain/cronos` **v1.8.1** @ `616274a7`, with one pinned
+Chain ID 25. Client `crypto-org-chain/cronos` **v1.8.2** @ `f5ec24a8`, with one pinned
 companion, `crypto-org-chain/ethermint` @ `e874216e` — the go.mod replace target that
 holds the EVM. Baseline fork **osaka**. Live probes at block **103699610**
 (`0x589966d`) on `https://evm.cronos.org`.
@@ -8,6 +8,10 @@ holds the EVM. Baseline fork **osaka**. Live probes at block **103699610**
 `web3_clientVersion` returns `Version dev ()` with an empty commit stamp, so the pin
 cannot be confirmed from the RPC. Fork level was established by capability probe
 instead (§4).
+
+Re-pinned 2026-12-22 to v1.8.2, a rolling mempool-hardening patch with the same
+ethermint pin. A CLZ state-override probe at block 113482456 (`0x6c39ad8`) still
+returns `0xff`, so the chain is on Osaka.
 
 ---
 

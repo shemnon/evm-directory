@@ -1,7 +1,7 @@
 # MegaETH — what this row teaches
 
-Pinned: `megaeth-labs/mega-evm` **v1.7.2** (`faf6f2d7`) — the EVM — with
-`megaeth-labs/stateless-validator` **v2.1.0** (`812bff35`) as a companion, which
+Pinned: `megaeth-labs/mega-evm` **v1.7.5** (`01c43ac8`) — the EVM — with
+`megaeth-labs/stateless-validator` **v2.2.2** (`04904663`) as a companion, which
 supplies an independent re-execution client *and* the canonical mainnet genesis.
 Live probe: `https://mainnet.megaeth.com/rpc` / `wss://mainnet.megaeth.com/ws`,
 chain id **4326**, block **24869120** (timestamp 1787666131, 2026-08-25). Baseline
@@ -10,6 +10,13 @@ fork **prague**, reached through OP **Isthmus**. A **second probe session on
 pinned separately: block **25149945** (`0x17fc1f9`, timestamp 1787946956) for the
 admission and `eth_call` probes, and blocks **25048453-25048478** for the mini-block /
 sealed-block comparison. Still Rex6; nothing new is attached to 24869120.
+
+**Re-pin, 2026-12-22:** mega-evm v1.7.5 and stateless-validator v2.2.2 (which itself pins
+mega-evm v1.7.5). No fork is scheduled after Rex6, and Rex7, which this row carried as
+pending, was deleted from mega-evm (#402) and is now `skipped`. Also new: revm 40.0.3, a
+frozen in-tree copy of the Osaka MODEXP that settles EIP-7823 (probe at block 35167390), and
+`discard_tx`, which lets the embedder drop a transaction whose execution panicked. The RPC
+answers `mega-reth/v2.3.1`.
 
 **Evidence path taken: (a), source.** The evidence gate was the first question, and
 the answer is split. The *EVM* is public and released under tags — nine months of
@@ -143,7 +150,8 @@ old rules stayed. Every other fork in this dataset only ever adds.
 ## 10. A descendant re-adding what its stack removed
 
 `mini_rex()` builds the precompile set from op-revm's Isthmus table and extends it
-with `revm::precompile::modexp::OSAKA` — so MODEXP runs the **EIP-7883 (Osaka)** gas
+with an Osaka MODEXP (`modexp::OSAKA_LEGACY`, mega-evm's frozen copy of revm's
+`modexp::OSAKA` since v1.7.3) — so MODEXP runs the **EIP-7883 (Osaka)** gas
 schedule on a Prague-based chain, while the op-stack row records 7883 as *removed* on
 OP Stack's own Jovian client. KZG point evaluation at `0x0a` is wrapped to a flat
 **100,000 gas** (2x mainnet). Those are the only two precompile divergences: **zero
@@ -309,9 +317,10 @@ validator, and nothing observable at the client.
 
 - **Whether the live network runs exactly mega-evm v1.7.0.** `mega-reth` is closed;
   the tag pins what the EVM library does, not what the sequencer binary contains.
-- **EIP-7823 MODEXP input bounds.** revm's `modexp::OSAKA` is the vehicle for both the
-  7883 repricing and the 7823 bounds, but revm 27.1.0 is an external crate not in the
-  pinned tree and the docs mention only the gas schedule. Left `unrecorded` rather
+- ~~**EIP-7823 MODEXP input bounds.**~~ Settled at the v1.7.5 re-pin: the in-tree
+  `run_osaka_legacy` enforces the 1024-byte bound, and at block 35167390 a 1025-byte base
+  fails while 1024 succeeds. Recorded `added`. (Before, revm was an external crate and this
+  was left `unrecorded` rather
   than guessed.
 - **`extraData`.** Nine constant bytes (`0x00000000fa00000001`) in every mainnet block
   sampled, `0x00000000fa00000006` in genesis. Non-empty extraData is itself a
@@ -383,7 +392,7 @@ grep -n 'TX_INTRINSIC_STORAGE_GAS\|SSTORE_SET_STORAGE_GAS_BASE\|BLOCK_ENV_ACCESS
   chains/megaeth/repos/mega-evm/crates/mega-evm/src/constants.rs
 grep -n '98/100' chains/megaeth/repos/mega-evm/crates/mega-evm/src/evm/instructions.rs | head
 # --- source: precompile overrides (Osaka modexp + 100k KZG)
-grep -n 'modexp::OSAKA\|GAS_COST: u64 = 100_000' \
+grep -n 'modexp::OSAKA_LEGACY\|INPUT_SIZE_LIMIT\|GAS_COST: u64 = 100_000' \
   chains/megaeth/repos/mega-evm/crates/mega-evm/src/evm/precompiles.rs
 # --- source: the type-0x00 system transaction
 sed -n '/pub fn check_if_mega_system_transaction/,/^}/p' \

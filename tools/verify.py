@@ -1065,7 +1065,11 @@ def ex_megaeth():
     if "op_revm::precompiles::isthmus().clone()" not in b:
         raise ExtractError("megaeth: mini_rex no longer starts from Isthmus")
     ext = re.findall(r"\.extend\(\s*\[([^\]]*)\]", b)
-    if [" ".join(x.split()) for x in ext] != ["revm::precompile::modexp::OSAKA, kzg_point_evaluation::KZG_POINT_EVALUATION"]:
+    # v1.7.3+ (revm 40) swapped upstream's OSAKA modexp for its own frozen copy,
+    # `modexp::OSAKA_LEGACY`, same address and schedule, so frozen specs keep their semantics.
+    if [" ".join(x.split()) for x in ext] not in (
+            ["revm::precompile::modexp::OSAKA, kzg_point_evaluation::KZG_POINT_EVALUATION"],
+            ["modexp::OSAKA_LEGACY, kzg_point_evaluation::KZG_POINT_EVALUATION"]):
         raise ExtractError(f"megaeth: mini_rex extends something new: {ext}")
     return set(MAINNET_STD)
 

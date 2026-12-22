@@ -37,13 +37,13 @@ lineage:
 client:
   name: taiko-geth
   repo: https://github.com/taikoxyz/taiko-geth
-  version: v2.8.0
-  commit: eab5e67f77744960e2c200ed9bb2bdd5fa37ed88
+  version: v2.9.0
+  commit: c636f1bc5df6c457a455cb78d3baf4ab4014d0bf
   language: go
   built_on: go-ethereum (Osaka-era)
   companion_repos:
   - {name: taiko-mono, repo: "https://github.com/taikoxyz/taiko-mono",
-     version: taiko-alethia-client-v2.8.0, commit: 9468696d42d3f9b5e27fddcc8612828c4abf1da0,
+     version: taiko-alethia-client-v2.9.0, commit: 2fce822294bc98e69f377d80159f75cd7ff1c39d,
      pinned_by: {how: release-pair},
      provides: "the anchor transaction constructor and its fixed-k signer, the golden-touch private key, the Anchor.sol L2 predeploy, the derivation rules (gas-limit clamp, manifest constants), and an independent Rust reimplementation of all of it"}
 

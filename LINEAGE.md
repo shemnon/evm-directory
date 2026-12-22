@@ -42,7 +42,7 @@ ethereum (baseline — go-ethereum v1.17.8, Osaka)
   └── Sei (v6.8.0, prague)
   └── Sonic (v2.2.6, prague)
   └── Taraxa (v1.14.1, constantinople)
-  └── Tempo (tempo/v1.19.3, osaka)
+  └── Tempo (tempo/v1.19.4, osaka)
 
 zkSync Era — no upstream (role: independent)
 

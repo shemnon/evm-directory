@@ -25,10 +25,10 @@ lineage:
   fork_of: reth
   note: >-
     NOT A SOURCE FORK — an SDK consumer. `Cargo.toml` pins every `reth-*` crate to
-    `https://github.com/paradigmxyz/reth` rev `5537d6927c14d0be2d3b1505fd305097014233d0`
+    `https://github.com/paradigmxyz/reth` rev `94cda3c9c353696cee0f924874681818088a494b`
     as a git dependency and builds a node on top of it. THE EVM UNDERNEATH CHANGED
     between v1.16.1 and v1.19.3: `revm` is gone and execution runs on `evm2`
-    (alloy-rs/evm2, rev `7c9f3b6deb23005fc84596ba1b13a6492d942014`). The old
+    (alloy-rs/evm2; a git rev at v1.19.3, the published crates.io 1.0.0 from v1.19.4). The old
     `crates/revm` is deleted and its handler, opcode overrides and fee manager now live
     in `crates/evm`, the gas tables in `crates/hardfork`. Descent is by dependency, not
     by diff, which is why the deltas below are stated as *overrides* (a replaced
@@ -43,10 +43,10 @@ lineage:
 client:
   name: tempo (reth-based execution + Simplex consensus)
   repo: https://github.com/tempoxyz/tempo
-  version: tempo/v1.19.3
-  commit: 372801879c126a520022be91c11f69e9a56b09cf
+  version: tempo/v1.19.4
+  commit: 4483e2a3c7d87cc35847c39718f9dc3caab64337
   language: rust
-  built_on: reth (git rev 5537d6927c14d0be2d3b1505fd305097014233d0) / evm2 (git rev 7c9f3b6deb23005fc84596ba1b13a6492d942014)
+  built_on: reth (git rev 94cda3c9c353696cee0f924874681818088a494b) / evm2 1.0.0 (crates.io)
   note: >-
     The public mainnet RPC reports `tempo/v1.19.3-3728018/x86_64-unknown-linux-gnu`,
     i.e. the pinned tag is the tag that endpoint is running. Upstream renamed its
@@ -949,7 +949,13 @@ pq_tx:
       moves: {tx_format: pq-native, pq_verifier: precompile}
       note: >-
         Both merged to the client's main branch on 2026-12-11, gated on T15,
-        which has no activation on any public network. Signature type 0x06 is
+        which has no activation on any public network. Tempo's TIP index lists
+        TIP-1190 and the T15 meta-TIP (TIP-1158) as Scheduled, but no tag and not
+        main (2026-12-22) sets a T15 timestamp for mainnet or Moderato, so the
+        stage stays `development`. Tempo's stated target is post-quantum accounts
+        by the end of Q1 2027, and on 2026-12-08 it formed a 28-member
+        Post-Quantum Readiness Group (Stripe, Coinbase, Anchorage, Chainlink and
+        others) to migrate payment infrastructure on the same date. Signature type 0x06 is
         SLH-DSA-SHAKE-128s and 0x0a is ML-DSA-65; each signature carries its own
         public key, as the P-256 type does. They
         authorize transactions directly (but not as a fee sponsor, which stays
@@ -959,7 +965,7 @@ pq_tx:
         at 0x5165300000000000000000000000000000000000. The SHAKE parameter set
         is not the SHA-2 one Arc, Monad, BNB and Polygon use, and the two do not
         verify each other's signatures.
-      src_doc: "https://github.com/tempoxyz/tempo/pull/9781, https://github.com/tempoxyz/tempo/pull/9866"
+      src_doc: "https://github.com/tempoxyz/tempo/pull/9781, https://github.com/tempoxyz/tempo/pull/9866, https://tips.sh/, https://tempo.com/blog/tempo-is-going-post-quantum/"
 
 crypto_migration:
   consensus:

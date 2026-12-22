@@ -2,14 +2,14 @@
 
 **No fixed chain ID · role: `fork` · sibling of coreth · baseline: Cancun**
 
-Reference: [ava-labs/avalanchego `v1.15.3`](https://github.com/ava-labs/avalanchego) @ `983815fd`,
+Reference: [ava-labs/avalanchego `v1.15.4`](https://github.com/ava-labs/avalanchego) @ `bcbf7be7`,
 subtree `graft/subnet-evm`. Re-pinned on 2026-11-23 from `ava-labs/subnet-evm` v0.8.0, which was
 archived on 2025-11-25 when subnet-evm moved into avalanchego.
 
 **Helicon left subnet-evm alone.** The source says Helicon "has no effect on Subnet-EVM by
 itself", so subnet-evm L1s keep synchronous execution, while the C-Chain moved to SAE at
 Helicon. One new opt-in precompile, **GasPriceManager** at `0x0200…06`, lets an allowlisted
-caller set the gas-pricing curve. At v1.15.3 nothing reads its config yet, so enabling it
+caller set the gas-pricing curve. At v1.15.4 nothing reads its config yet, so enabling it
 has no effect on pricing.
 
 ## The central caveat
@@ -104,7 +104,7 @@ Two absences worth stating explicitly, because the sibling row has both:
 ## Re-verify
 
 ```
-git clone --depth 1 --branch v1.15.3 https://github.com/ava-labs/avalanchego && cd avalanchego/graft/subnet-evm
+git clone --depth 1 --branch v1.15.4 https://github.com/ava-labs/avalanchego && cd avalanchego/graft/subnet-evm
 grep -rn "ContractAddress = common.HexToAddress" precompile/contracts/*/module.go   # eight, incl. 0x..06
 grep -n "func (r RulesExtra) CanCreateContract" -A18 params/hooks_libevm.go         # deployer allowlist
 grep -n "ShanghaiTime\|CancunTime" params/config_extra.go                           # Shanghai=Durango, Cancun=Etna

@@ -314,10 +314,18 @@ def resolve(blk, names):
 def ex_avalanche_c():
     # avalanchego since the 2026-11-23 re-pin: coreth's surviving params live under
     # graft/coreth, and Warp's address moved from module.go to contract.go.
-    s = text("avalanche-c", "graft/coreth/params/hooks_libevm.go")
+    # v1.15.4 folded graft/coreth/params into vms/evm/imp/cchain/cparams; the map is
+    # now unexported and 0x0100 is a BytesToAddress literal rather than a named const.
+    s = text("avalanche-c", "vms/evm/imp/cchain/cparams/rules.go")
+    if s:
+        granite = block(s, "precompiledContractsGranite = ")
+    else:
+        s = text("avalanche-c", "graft/coreth/params/hooks_libevm.go")
+        granite = block(s, "var PrecompiledContractsGranite = ")
     na = text("avalanche-c", "graft/coreth/nativeasset/contract.go")
     names = consts(s) | consts(na)
-    granite = block(s, "var PrecompiledContractsGranite = ")
+    for nm, hexs in re.findall(r"(\w+)\s*=\s*common\.BytesToAddress\(\[\]byte\{([0-9a-fx, ]+)\}\)", s):
+        names.setdefault(nm, int("".join("%02x" % int(x, 16) for x in hexs.replace(" ", "").split(",")), 16))
     a = resolve(granite, names)
     a |= go_addrs(na)
     a |= go_addrs(text("avalanche-c", "graft/coreth/precompile/contracts/warp/contract.go"))

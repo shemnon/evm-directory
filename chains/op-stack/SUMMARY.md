@@ -56,6 +56,12 @@ have **no** Ethereum counterpart — they
 are pure OP upgrades, and Fjord/Granite/Jovian are where all six precompile
 divergences were introduced.
 
+**Lagoon is scheduled (registry f03068f7, 2026-12-17).** OP Mainnet, Unichain, Ink and
+Soneium set `lagoon_time = 1799683201`, 2027-01-11 16:00:01 UTC. OP Mainnet and Unichain
+also name each other (chains 10 and 130) as interop dependencies and now share one
+DisputeGameFactory. Base and World Chain have no Lagoon time. Companion pins moved with
+this: op-contracts v10.0.0 (which adds `forks.Lagoon` to op-node) and the registry head.
+
 ## `0x7e` DepositTx — the tx type that mints
 
 ```

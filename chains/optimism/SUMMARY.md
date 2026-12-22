@@ -5,6 +5,11 @@
 Reference: op-geth `v1.101702.3` @ `7da4560d` — the same client as the op-stack row.
 Fork times from the superchain registry.
 
+**Next fork: Lagoon (interop), 2027-01-11 16:00:01 UTC** (`lagoon_time = 1799683201`),
+recorded `pending`. op.toml's interop dependency set is {10, 130}: OP Mainnet and Unichain
+form the first interop cluster. They also now share one DisputeGameFactoryProxy,
+0xEAB7DE19…3536.
+
 ## The point of this row is that it is empty
 
 OP Mainnet adds **nothing** to OP Stack. No precompiles, no transaction types, no

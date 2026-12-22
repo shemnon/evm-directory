@@ -46,6 +46,9 @@ forks:
   - {name: isthmus,  activation_time: 1746806401, mainnet_equivalent: prague}
   - {name: jovian,   activation_time: 1764691201, mainnet_equivalent: null}
   - {name: karst,    activation_time: 1783526401, mainnet_equivalent: null}
+  - {name: lagoon,   activation_time: 1799683201, status: pending, mainnet_equivalent: null,
+     note: "the interop fork (renamed from `interop`), 2027-01-11 16:00:01 UTC, the same instant as Unichain, Ink and Soneium. op.toml also declares an interop dependency set of chains 10 and 130 (Unichain); from Lagoon, executing messages from those chains arrive through the CrossL2Inbox predeploy at 0x42..22",
+     src: "superchain-registry/superchain/configs/mainnet/op.toml:lagoon_time"}
 
 eips:
   note: no deltas beyond op-stack's
@@ -123,8 +126,10 @@ proofs:
     verdict: live
     note: >-
       OP Mainnet has a DisputeGameFactoryProxy deployed at
-      0xe5965Ab5962eDc7477C8520243A95517CD252fA9 in the superchain registry's own
-      mainnet config — the template's machinery, instantiated for this chain.
+      0xEAB7DE19B50083C1a7b95e01fF19Ace614C83536 in the superchain registry's own
+      mainnet config — the template's machinery, instantiated for this chain. It is now
+      SHARED with Unichain (registry #1454, "shared dispute contract addresses for OP
+      Mainnet and Unichain"); the per-chain factory it replaced was 0xe5965Ab5…2fA9.
     src: "superchain-registry/superchain/configs/mainnet/op.toml:DisputeGameFactoryProxy"
 
 pq_tx:

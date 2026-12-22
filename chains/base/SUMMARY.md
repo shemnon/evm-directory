@@ -2,7 +2,7 @@
 
 **Chain ID 8453 · role: `fork` · upstream: [op-stack](../op-stack/SUMMARY.md) · baseline: Osaka**
 
-Reference: [base/base `v1.5.4`](https://github.com/base/base) @ `8bb377af` — a
+Reference: [base/base `v1.7.0`](https://github.com/base/base) @ `05586284` — a
 reth/op-reth-based client in Rust.
 
 ## First: the repo trap
@@ -46,7 +46,7 @@ account.
 |---|---|
 | `0x8453…0001` | Activation |
 | `0x8453…0002` | Policy |
-| `0x8130…aa01` | Nonce (2D nonces for EIP-8130) |
+| `0x8130…aa01` | Nonce (2D nonces; EIP-8430's `NONCE_MANAGER_ADDRESS`) |
 | `0x8130…aa02` | TxContext |
 | `0xB20F…0000` | B20Factory |
 
@@ -54,77 +54,44 @@ Base uses **its own chain ID (8453) as the address prefix** — a placement conv
 no other chain here uses. Collision-free by construction, but only if everyone adopts
 it, and BSC/Arbitrum/opBNB demonstrate that nobody has.
 
-## Native account abstraction, enshrined
+## Native account abstraction: EIP-8130 out, EIP-8430 in
 
-`crates/execution/eip8130/` implements **EIP-8130, "Account Abstraction by Account
-Configuration"**. Its README is explicit: *"Enshrined, not a precompile."* It brings
-2D nonces, a **sender/payer split**, an intrinsic gas schedule (`Eip8130GasSchedule`),
-stateful actor authorization and config-change authorization. At the previous pin
-this was gated behind the **Cobalt** upgrade, then **Zenith**. At v1.5.4 it is gated
-behind **Everest**, and that is the single most important fact on this row.
+**At v1.7.0 the EIP-8130 code is deleted.** Until v1.5.4 this section described Base's
+enshrined EIP-8130: a closed set of native authenticators (secp256k1, raw P-256 and
+WebAuthn P-256) behind the `0x79` type, and a Keystore that bound new keys to an existing
+account. Base's docs said in October 2026 that it would ship **EIP-8430, "Base
+Transactions"**, in Everest instead, and v1.7.0 does exactly that. The type byte, `0x79`,
+and the Everest gate are unchanged; what sits behind them is a different transaction.
 
-It has its own transaction type: **`0x79`** (`EIP8130_TX_TYPE_ID = 121`).
+EIP-8430 at v1.7.0 brings 2D nonces with a **nonce-free mode** (replay protection by a
+validity window of at most 30 s on chain), batched **call phases**, an optional **payer**
+with its own signature domain, and one 7702-style **delegation** per transaction. Sender,
+payer and replay-id digests are domain-separated by `0x7900`, `0x7901` and `0x7902`.
 
-**Cobalt went live on mainnet on 2026-09-30 18:00 UTC and did not bring it.** Cobalt
-installs the two EIP-8130 support precompiles — NonceManager at `0x8130…aa01` and
-TxContext at `0x8130…aa02`, both gated `>= Cobalt` in
-`provider.rs:install_with_observer` — so the *infrastructure* for native account
-abstraction is live and callable on Base mainnet today. The transaction type that
-would use it is not submittable, because `EIP8130_REJECTION_MSG` now reads *"gated
-behind Everest"*. The earlier reading of this row was that the type sat behind a gate
-no runtime override could open. That no longer holds: Everest is contract-backed and in
-the execution ladder, though unscheduled on every network. Zenith, which is still
-`ForkCondition::Never`, now holds only the Keystore, so until it activates a `0x79`
-transaction may use only delegation and native secp256k1 keys.
+**It authenticates with secp256k1 only.** `sender_auth` is a bare 65-byte `r||s||v`, or
+`K1_AUTHENTICATOR || r || s || v` for a named sender, and the named address must be the one
+the signature recovers to. Any other authenticator is rejected. So the binding is back to
+mainnet's `derived` on every path, and **the P-256 and WebAuthn signers this row used to
+record are gone** — no longer pending, deleted. Tempo is now the dataset's example of
+P-256 authorizing a transaction in the client.
 
-Base also supports EIP-7702, so **two distinct account-abstraction mechanisms coexist**
-on the same chain, with two different transaction types.
+**Cobalt went live on mainnet on 2026-09-30 18:00 UTC** and installed the two support
+precompiles, NonceManager at `0x8130…aa01` and TxContext at `0x8130…aa02`. Both keep their
+addresses under EIP-8430, so the infrastructure is callable on mainnet while `0x79` is not
+submittable: *"Base transactions are gated behind Everest"*.
 
-### …and it is a CLOSED set, which is the interesting part
+Everest also carries **gas-limit billing**: once it activates, every transaction is charged
+for its full gas limit rather than the gas it used. It has no date.
 
-`sender_auth` is `authenticator(20) || authenticator_data`, and `AuthenticatorDispatch`
-routes that 20-byte selector through a hardcoded if-chain over **four** canonical
-values, falling through to `AuthError::NotCanonical` for anything else:
+**For post-quantum purposes this is a step back.** EIP-8130 had a scheme set its EIP said
+would grow to post-quantum signers, and a key registry. EIP-8430 keeps the 20-byte
+authenticator slot but fills it with secp256k1 alone and has no registry, so it neither
+adds a post-quantum signer nor lets an account retire its key. Base's post-quantum roadmap
+(native NIST verification and account migration targeted for Q1 2027) has not said what
+replaces it. See the `pq_tx` section.
 
-| selector | scheme | verified by |
-|---|---|---|
-| `address(1)` (`K1_AUTHENTICATOR`) | secp256k1 | native `ecrecover` — no deployed contract exists |
-| `0x8130C8…A256` | secp256r1, raw | native Rust |
-| `0x813007…F1d0` | secp256r1 under a WebAuthn envelope (a passkey) | native Rust |
-| `0x81301A…ade1` | *not a scheme* — 1-hop delegation over one of the above | — |
-
-There is **no path by which a user-deployed contract validates a transaction
-signature.** That is the exact opposite of zkSync, where the account's own code *is* the
-authentication rule and the scheme set is open and unbounded. Base's is enshrined and
-finite.
-
-So **on Base a P-256 key can move a wei.** Eleven rows in this dataset carry
-`P256VERIFY` and on almost all of them the precompile is a tool for *contracts* and a
-P-256 key cannot sign anything; here the same curve is a first-class transaction signer,
-verified by the client. Base is the sharpest counter-example to that pattern. Base even
-prices the enshrined authenticators *off* those precompiles deliberately —
-`Eip8130GasSchedule` pins 3,000 for k1 and 6,900 for P-256 to the `ECRECOVER` and
-EIP-7951 costs.
-
-**Not the unpaired finding**, and that is a real result: every scheme here has a
-verifier a contract can reach (`0x01`, `0x0100`, and the WebAuthn construction
-reassembled from `0x0100` + `0x02`).
-
-**Two parties, two different digests** — the same shape Kaia arrived at independently.
-`payer` is an optional second account authorizing over `payer_signature_hash`, which
-substitutes the *resolved* sender into the digest and is domain-separated by its own
-magic byte (`0x7A`), so a payer signature cannot be replayed under a different sender.
-The payer's blob takes the same `authenticator(20) || data` form, so a **sponsor may
-itself be a passkey**.
-
-**Not live on mainnet**, and the reason is two fork gates rather than a deployment gap.
-The canonical contracts are CREATE2 deployments with mined salts sharing a `0x8130…`
-prefix, and any bytecode change moves an address; this row's earlier `0x2403…`/`0x2809…`
-set is gone for that reason. None of the current five has code on mainnet at block
-55270259. The binding constraint at v1.5.4 is two fork gates:
-the only transaction type that reaches `AuthenticatorDispatch` is `0x79`, which sits
-behind Everest, and non-secp256k1 keys also need Zenith's Keystore. The P-256 schemes stay `pending`, and Cobalt's activation did not
-change that — a P-256 key still cannot move a wei on Base mainnet.
+Base also supports EIP-7702, so two account-abstraction mechanisms will coexist once
+Everest activates.
 
 ## Its own fork line
 
@@ -136,10 +103,10 @@ never-activating gate.
 |---|---|---|
 | Azul | 2026-05-28 18:00 UTC | first Base-specific upgrade; Osaka pricing for MODEXP/P256VERIFY |
 | Beryl | 2026-06-25 18:00 UTC | installs the dynamic B-20 precompile lookup |
-| **Cobalt** | **2026-09-30 18:00 UTC** | NonceManager + TxContext precompiles, builder tx extensions. **Not** EIP-8130's type byte |
+| **Cobalt** | **2026-09-30 18:00 UTC** | NonceManager + TxContext precompiles, builder tx extensions. **Not** the `0x79` type |
 | **Denim** | **2026-11-05 18:00 UTC, block 53556127** (Sepolia since 2026-10-21) | 200ms blocks, gas parameters scaled 10×, `BaseTime` predeploy, B-20 V3 |
-| Everest | `None` on every network | declared since v1.5.1, still unscheduled at v1.5.4; holds the EIP-8130 type |
-| Zenith | `Never` | gate for future features; holds the Keystore. Not runtime-activatable |
+| Everest | `None` on every network | declared since v1.5.1, still unscheduled at v1.7.0; holds EIP-8430 (`0x79`) and gas-limit billing |
+| Zenith | `Never` | gate for future features; held EIP-8130's Keystore until v1.7.0 deleted it. Not runtime-activatable |
 
 Base is **absent from the superchain-registry mainnet configs** in this snapshot —
 unlike OP Mainnet and World Chain, whose activation timestamps are published there.
@@ -185,10 +152,10 @@ Stack" constrains a chain far less than it sounds like it does.
 ## Re-verify
 
 ```
-git clone --depth 1 --branch v1.5.4 https://github.com/base/base
+git clone --depth 1 --branch v1.7.0 https://github.com/base/base
 sed -n '60,80p' crates/common/precompiles/src/b20_factory/variant.rs   # the predicate
 sed -n '1,50p'  crates/common/precompiles/src/lookup.rs                # BerylLookup
 grep -rn "pub const ADDRESS: Address" crates/common/precompiles/src/*/storage.rs
 sed -n '1,20p'  crates/common/consensus/src/transaction/tx_type.rs     # 0x79
-head -20 crates/common/eip8130/README.md                               # "enshrined"
+grep -n K1_AUTHENTICATOR crates/common/consensus/src/transaction/base_tx/constants.rs  # the only authenticator
 ```

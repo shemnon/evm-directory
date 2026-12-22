@@ -363,17 +363,24 @@ def ex_base():
     `crates/common/eip8130` crate, and the NonceManager address literal went with it
     while its precompile wrapper kept only an alias (`pub const ADDRESS:
     Address = NonceManagerSlots::ADDRESS`). Scanning the precompiles crate alone
-    reported 0x8130..aa01 as MISSING even though it is both declared and live."""
+    reported 0x8130..aa01 as MISSING even though it is both declared and live.
+
+    v1.7.0 deleted the EIP-8130 crate for EIP-8430: the NonceManager literal now
+    lives in `crates/common/base-tx`, and the Activation registry's address is a
+    crate-level `ACTIVATION_REGISTRY_ADDRESS` in `crates/common/precompile-abi`,
+    written across two lines."""
     p = repo("base", {"client": {"repo": "https://github.com/base/base"}})
     out = set()
     if p:
         roots = [p / "crates" / "common" / "precompiles" / "src",
-                 p / "crates" / "common" / "eip8130" / "src"]
+                 p / "crates" / "common" / "eip8130" / "src",
+                 p / "crates" / "common" / "base-tx" / "src",
+                 p / "crates" / "common" / "precompile-abi" / "src"]
         for root in roots:
             if not root.is_dir():
                 continue
             for f in root.rglob("*.rs"):
-                for m in re.finditer(r'pub const ADDRESS: Address = address!\("(0x)?([0-9a-fA-F]{40})"\)',
+                for m in re.finditer(r'pub const (?:ADDRESS|ACTIVATION_REGISTRY_ADDRESS): Address =\s*address!\("(0x)?([0-9a-fA-F]{40})"\)',
                                      f.read_text(errors="replace")):
                     out.add(int(m.group(2), 16))
     return out

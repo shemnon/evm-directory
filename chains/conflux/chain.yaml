@@ -43,8 +43,8 @@ lineage:
 client:
   name: conflux-rust
   repo: https://github.com/Conflux-Chain/conflux-rust
-  version: v3.1.1
-  commit: f98f6c5e41605288e41d1aa6c02504583c280309
+  version: v3.2.0
+  commit: b4a804d97e8da735cd831e5fb2dcb0cc3c750c9f
   language: rust
   note: >-
     Mainnet runs a build 13 commits past this tag: `web3_clientVersion` answers
@@ -189,6 +189,19 @@ forks:
       delegation in cross-space calls), CIP-176 (merge repeated addresses in an
       access list). Confirmed live: CLZ works, P256VERIFY at 0x0100 returns empty
       output for an invalid signature.
+  - name: "nonce64 (V3.2)"
+    activation_condition: "epoch height 162236200"
+    activation_time: 1797167873
+    mainnet_equivalent: null
+    src: "crates/config/src/configuration.rs:nonce64_transition_height, crates/cfxcore/pow/src/lib.rs:with_nonce64_transition"
+    src_live: "cfx_getBlockByEpochNumber @ 162236200 -> timestamp 1797167873 (2026-12-13 13:17:53 UTC); web3_clientVersion @ epoch 163029775 (2026-12-22) -> conflux-rust/v3.2.0-b4a804d-20261213"
+    note: >-
+      AN EMERGENCY CONSENSUS FIX, ACTIVATED RETROACTIVELY. From this height a PoW nonce
+      must fit in 64 bits. The v3.2.0 tag commit is about two hours AFTER the activation
+      epoch, and the release notes warn that "nodes may reorganize recent blocks during
+      recovery". The notes also tell anyone whose binary reports commit 7601b57 to
+      download again (the build was replaced with b4a804d). No EVM or eSpace rule changed,
+      and the notes say nothing about why the bound was needed.
   - name: align_evm
     status: pending
     activation_condition: "DEVNET ONLY; mainnet default u64::MAX"

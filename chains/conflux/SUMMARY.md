@@ -1,6 +1,12 @@
 # Conflux eSpace — what this row teaches
 
-Pinned: `Conflux-Chain/conflux-rust` **v3.1.1** (`f98f6c5e41605288e41d1aa6c02504583c280309`).
+Pinned: `Conflux-Chain/conflux-rust` **v3.2.0** (`b4a804d97e8da735cd831e5fb2dcb0cc3c750c9f`).
+
+**Re-pin 2026-12-22: v3.2.0 is an emergency hard fork that activated before it was
+released.** From epoch 162,236,200 (2026-12-13 13:17:53 UTC) a PoW nonce must fit in 64
+bits. The tag commit is about two hours later, and the notes warn nodes may reorganize
+recent blocks while catching up. No EVM or eSpace rule changed. The live endpoint reports
+`v3.2.0-b4a804d`. The text below, written at v3.1.1, otherwise still holds.
 No companion repo — consensus, the two-space state transition, the EVM, the transaction
 pool and the RPC layer are all in this one tree. Live probe:
 `https://evm.confluxrpc.com`, chain id **1030**, block **155333000** (timestamp

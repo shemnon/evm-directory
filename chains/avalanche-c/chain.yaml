@@ -485,8 +485,13 @@ pq_tx:
         to be superseded by another design. A Solidity-ABI precompile verifies
         ML-DSA-44, 65 and 87 so that smart-contract wallets can authenticate
         with them; the author argues against adding schemes to raw transactions.
-        No address or ACP is assigned.
-      src_doc: "https://github.com/ava-labs/libevm/pull/329"
+        No address or ACP is assigned. Ava Labs publicized a proof of concept on
+        2026-12-07 for the C-Chain and EVM L1s, with an ERC-1271 interface and
+        optional on-chain public keys, alongside a working-group plan: ML-DSA in
+        TLS, hybrid ML-DSA/SLH-DSA/secp256k1 ownership on the P- and X-Chains, and
+        SLH-DSA precompiles and frame transactions once Ethereum standardizes them.
+        No mainnet date.
+      src_doc: "https://github.com/ava-labs/libevm/pull/329, https://cryptobriefing.com/ava-labs-quantum-resistant-signatures-proof-of-concept/"
 
 crypto_migration:
   consensus:

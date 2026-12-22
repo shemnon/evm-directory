@@ -2,9 +2,14 @@
 
 **Chain ID 59144 · role: `fork` · baseline: Osaka · QBFT (Maru), 1s blocks**
 
-Reference: [LFDT-Lineth/lineth-monorepo `releases/linea-besu-package/v2.3.1`](https://github.com/LFDT-Lineth/lineth-monorepo)
-@ `7d9e0fbd`, with [besu-eth/besu](https://github.com/besu-eth/besu) @ `ee9c64c8` — the
-exact commit that monorepo pins — cloned alongside as the EVM.
+Reference: [LFDT-Lineth/lineth-monorepo `releases/linea-besu-package/v2.4.0`](https://github.com/LFDT-Lineth/lineth-monorepo)
+@ `6467df6c`, with [besu-eth/besu](https://github.com/besu-eth/besu) @ `a243c656` (Besu 26.11.1) —
+the exact commit that monorepo pins — cloned alongside as the EVM.
+
+Re-pinned 2026-12-22. v2.4.0's one feature is the Besu 26.11.1 update. `linea-mainnet.json`
+still stops at Osaka, and the tracer limits are unchanged. The pre-release v3.0.0 (same Besu
+commit) only hardens the Dockerfiles. The public RPC answers `Geth/v1.16.9`, so it fronts
+a geth follower and cannot confirm the Besu pin.
 
 ## The client is not what CANDIDATES.md said, and that is the first finding
 
@@ -254,11 +259,11 @@ per-deployment knob on Linea to opt into.
 ## Re-verify
 
 ```
-git clone --depth 1 --branch releases/linea-besu-package/v2.3.1 \
+git clone --depth 1 --branch releases/linea-besu-package/v2.4.0 \
   https://github.com/LFDT-Lineth/lineth-monorepo
 mkdir besu && cd besu && git init && \
   git remote add origin https://github.com/besu-eth/besu && \
-  git fetch --depth 1 origin efa817c5abc989ef8bb82de14920518ce2a41173 && \
+  git fetch --depth 1 origin a243c656bc128ca65a733f9daaa0cd08151bc78c && \
   git checkout FETCH_HEAD && cd ..
 
 # the prover budget that is the whole story

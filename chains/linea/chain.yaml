@@ -47,8 +47,8 @@ lineage:
 client:
   name: lineth-monorepo (Linea Besu package + plugins + tracer)
   repo: https://github.com/LFDT-Lineth/lineth-monorepo
-  version: releases/linea-besu-package/v2.3.1
-  commit: 7d9e0fbdf830796dcc40e3a3d21ef571af50a825
+  version: releases/linea-besu-package/v2.4.0
+  commit: 6467df6c562826bfb2cae8ed0712baaa33ed6691
   language: kotlin/java
   note: >-
     The execution client is not in this repo. This repo pins the Besu commit, holds
@@ -56,7 +56,7 @@ client:
     plugin. Besu is cloned alongside as a companion at exactly the pinned commit.
   companion_repos:
   - {name: besu, repo: "https://github.com/besu-eth/besu",
-     commit: ee9c64c8ed031cba5c6bcdb502a79c03c3a467c4,
+     commit: a243c656bc128ca65a733f9daaa0cd08151bc78c,
      pinned_by: {how: manifest, path: "gradle/libs.versions.toml"},
      provides: "the EVM itself, and the built-in linea-mainnet genesis/fork schedule"}
 

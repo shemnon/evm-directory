@@ -127,11 +127,16 @@ client:
 live_probe:
   endpoint: https://sentry.evm-rpc.injective.network
   chain_id: 1776
-  observed_at_block: 190068384
-  observed_at: 2026-11-02
+  observed_at_block: 197153000
+  observed_at: 2026-12-22
   observed_at_note: >-
-    the date is the PROBED BLOCK'S OWN TIMESTAMP, not a note of when someone looked:
-    eth_getBlockByNumber(190068384) reports timestamp 1793656421 = 2026-11-02. Recorded
+    the date is the PROBED BLOCK'S OWN TIMESTAMP, not a note of when someone looked.
+    The 2026-12-22 probe pass replayed the row's mechanical src_live facts (opcode
+    overrides, header shape, base fee, gas limit, block time, precompile dispatch,
+    0x0100, 0x0800/0x0803, the EIP-2935 address, the LCD evm and txfees params) at
+    197153000. All matched except the MODEXP bound (eips.7823) and the new 0x69. The
+    individual entries keep the heights they were first observed at. The previous probe
+    was eth_getBlockByNumber(190068384), timestamp 1793656421 = 2026-11-02. Recorded
     because a mothballed row's re-probe cadence is computed from this field (SCHEMA.md
     sets a four-week floor), and deriving it from the block is checkable where a
     remembered date would not be.      # 0xb5436a0
@@ -167,7 +172,7 @@ forks:
      src: injective-chain/modules/evm/types/chain_config.go:DefaultChainConfig,
      src_live: "eth_call @ 190068384 to 0x0b with empty input -> 'invalid input length' (Prague precompile present)"}
   - {name: osaka, status: pending, mainnet_equivalent: osaka,
-     note: "NOT EXPRESSIBLE at the pin — there is no OsakaTime field anywhere in injective-core; grep -r OsakaTime returns nothing. STILL NOT ACTIVE after v1.20.4: CLZ is an invalid opcode, a modexp over EIP-7823's 1024-byte bound still executes, and the live chain_config has shanghai, cancun and prague times and no osaka time (its blob schedule does carry an `osaka` entry, which activates nothing)",
+     note: "PARTIAL SINCE v1.21 — see eips.7823 / 7883: by 2026-12-22 MODEXP enforces the 1024-byte bound and prices at Osaka rates, while CLZ is still an invalid opcode and chain_config still has no osaka_time (re-checked @ 197153000). Original pin reading: NOT EXPRESSIBLE at the pin — there is no OsakaTime field anywhere in injective-core; grep -r OsakaTime returns nothing. STILL NOT ACTIVE after v1.20.4: CLZ is an invalid opcode, a modexp over EIP-7823's 1024-byte bound still executes, and the live chain_config has shanghai, cancun and prague times and no osaka time (its blob schedule does carry an `osaka` entry, which activates nothing)",
      src: injective-chain/modules/evm/types/chain_config.go:DefaultChainConfig,
      src_live: "eth_call with state-override code 0x60011e5f5260205ff3 @ 190068384 -> 'invalid opcode: CLZ'; eth_call to 0x05 with a 1025-byte base @ 190068384 -> 0x00; LCD /injective/evm/v1/params @ 190069031 -> chain_config time keys shanghai_time, cancun_time, prague_time"}
   - {name: "v1.20.3-safeharbor.2", activation_time: 1788371021, activation_block: 181295000, mainnet_equivalent: null,
@@ -178,6 +183,17 @@ forks:
      note: "THE FIRST UPGRADE WITH NO PUBLIC SOURCE, and it changed the EVM surface: a swap precompile at 0x68 and post-transfer hooks that make writable EVM calls. Also moves the SDK to v0.50.15-inj.1, against the v0.50.14-inj.11 in client.built_on. No Ethereum fork level moved",
      src_live: "LCD /cosmos/upgrade/v1beta1/applied_plan/v1.20.4 @ 190069031 -> height 184394000; eth_getBlockByNumber 184394000 -> timestamp 2026-09-24T16:06:48Z",
      src_doc: "https://docs.injective.network/infra/validator-mainnet/canonical-chain-upgrade-v1.20.4"}
+  - {name: "v1.20.4-safeharbor.5", activation_time: 1794400028, activation_block: 191270000, mainnet_equivalent: null,
+     note: "a recovery release with no public source (tree is SOURCE_CODE_IS_PRIVATE), and the rollback target named in the v1.21.0 guide. What it changed is not published",
+     src_live: "LCD /cosmos/upgrade/v1beta1/applied_plan/v1.20.4-safeharbor.5 @ 197153000 -> height 191270000; eth_getBlockByNumber 191270000 -> timestamp 1794400028 (2026-11-11T12:27:08Z)"}
+  - {name: "v1.21.0", activation_time: 1795532247, activation_block: 193145000, mainnet_equivalent: null,
+     note: "governance proposal 717, no public source. Adds the IBC precompile at 0x69 and inbound IBC EVM hooks (per the docs). Osaka's MODEXP changes (EIP-7823 bound, EIP-7883 pricing) are live by 2026-12-22, and this is the likeliest carrier, but the public material does not say so and eth_call cannot date it. The guide lists no other EVM change",
+     src_live: "LCD /cosmos/upgrade/v1beta1/applied_plan/v1.21.0 @ 197153000 -> height 193145000; eth_getBlockByNumber 193145000 -> timestamp 1795532247 (2026-11-24T14:57:27Z)",
+     src_doc: "https://docs.injective.network/infra/validator-mainnet/canonical-chain-upgrade-v1.21.0"}
+  - {name: "v1.21.1", activation_time: 1797520463, activation_block: 196423000, mainnet_equivalent: null,
+     note: "a patch release with no public source; the guide says only that it 'preserves protobuf and Solidity interfaces'. LCD node_info reports v1.21.1 (161d31c) on 2026-12-22",
+     src_live: "LCD /cosmos/upgrade/v1beta1/applied_plan/v1.21.1 @ 197153000 -> height 196423000; eth_getBlockByNumber 196423000 -> timestamp 1797520463 (2026-12-17T15:14:23Z)",
+     src_doc: "https://docs.injective.network/infra/validator-mainnet/canonical-chain-upgrade-v1.21.1"}
 
 eips:
   1559:
@@ -268,6 +284,23 @@ eips:
       Mainnet runs the default: the live evm params read allow_unprotected_txs true.
     src: "injective-chain/modules/evm/types/params.go:DefaultAllowUnprotectedTxs, injective-chain/modules/evm/ante/eth_ante.go:ValidateEthBasic"
     src_live: "LCD /injective/evm/v1/params @ 190069031 -> allow_unprotected_txs true"
+  7823:
+    status: added
+    name: modexp upper bounds
+    src_live: "eth_call to 0x05 with a 1025-byte base @ 197153000 -> 'one or more of base/exponent/modulus length exceeded 1024 bytes'; the same call @ 190068384 (2026-11-02 probe) -> 0x00"
+    note: >-
+      AN OSAKA EIP ON A PRAGUE CHAIN, with no public source. At the 2026-11-02 probe an
+      oversize MODEXP still executed. By 2026-12-22 it fails with go-ethereum's EIP-7823
+      error text, so a vendored-geth bump arrived in v1.20.4-safeharbor.5, v1.21.0 or
+      v1.21.1. eth_call cannot say which: old heights are served by today's binary. CLZ
+      (EIP-7939) is still invalid, so this is an à-la-carte precompile change, not Osaka.
+  7883:
+    status: added
+    name: modexp gas cost increase
+    src_live: "eth_estimateGas to 0x05, lengths 1/32/1, exponent 2^255 @ latest (2026-12-22, ~197153000) -> 25672 (0x6448) = 21592 intrinsic + 4080 (7883; 2565 would charge 200)"
+    note: >-
+      Arrived with eips.7823, and same caveats: no source, and no activation height better
+      than "between the 2026-11-02 probe and 2026-12-22".
   7951:
     status: removed
     severity: high
@@ -648,7 +681,7 @@ precompiles:
     name: swap
     status: added
     severity: high
-    src_live: "eth_getCode @ 190068384 -> 0x; eth_call selector 0xdeadbeef @ 190068384 -> revert 'no method with id: 0xdeadbeef', while 0x69 -> 0x; empty calldata -> revert 'precompile panic'; STATICCALL of swapExactInputV1 from a state-override wrapper @ 190068568 -> revert 'the method is not readonly'; LCD /injective/exchange/v2/exchangeParams @ 190069031 -> swap_params enabled true, 3 allowed_markets, 1 exchange_admin"
+    src_live: "eth_getCode @ 190068384 -> 0x; eth_call selector 0xdeadbeef @ 190068384 -> revert 'no method with id: 0xdeadbeef', while 0x69 -> 0x (0x69 has answered since v1.21.0, see its entry); empty calldata -> revert 'precompile panic'; STATICCALL of swapExactInputV1 from a state-override wrapper @ 190068568 -> revert 'the method is not readonly'; LCD /injective/exchange/v2/exchangeParams @ 190069031 -> swap_params enabled true, 3 allowed_markets, 1 exchange_admin"
     src_doc: https://docs.injective.network/developers-evm/swap-precompile
     note: >-
       A PRECOMPILE WITH NO PUBLIC SOURCE, the first fact on this row that cannot be
@@ -675,6 +708,26 @@ precompiles:
       not what the network executed then. 184394000 is the height the docs and the changelog
       support. ADDRESS HAZARD: three-way with Arbitrum's ArbFunctionTable and BSC's
       verifyDoubleSignEvidence.
+  "0x0000000000000000000000000000000000000069":
+    name: IBC (INJ_IBC)
+    status: added
+    severity: high
+    src_live: "eth_getCode @ 197153000 -> 0x; eth_call selector 0xdeadbeef @ 197153000 -> revert 'no method with id: 0xdeadbeef' while 0x6a -> 0x; empty calldata -> revert 'missing method selector'; selector 0xc10876ab (transfer) with no arguments -> revert 'failed to unpack transfer arguments: invalid or non-canonical ABI calldata'"
+    src_doc: https://docs.injective.network/developers-evm/ibc-precompile.md
+    note: >-
+      THE SECOND PRECOMPILE WITH NO PUBLIC SOURCE, and the one that was the empty control
+      at the 2026-11-02 probe. The docs date it to v1.21.0 (applied at 193145000,
+      2026-11-24): "The IBC precompile and inbound EVM hooks ship in v1.21.0". Interface
+      `IIBCModule` exposes one method, `transfer(string,string,address,uint256,(uint64,uint64),uint64,string)`
+      returning a uint64 packet sequence: an outbound ICS-20 transfer of an EVM-held bank
+      token. The inbound side is a HOOK. On receipt the chain calls
+      `onIBCTransfer(string,string,address,uint256,address,bytes)` on the receiving contract
+      with msg.sender == 0x69, so an IBC packet becomes a writable EVM call that no EVM
+      transaction initiated, like v1.20.4's post-transfer hooks. Gas per the docs: a 200,000
+      floor plus calldata, with native work at 10 native gas per EVM gas. The activation height
+      comes from the docs, not from eth_call, because the endpoint answers old heights with
+      today's binary (see 0x68). ADDRESS HAZARD: three-way with Arbitrum's ArbosTest and
+      BSC's secp256k1SignatureRecover.
   "0x0000000000000000000000000000000000000100":
     name: P256VERIFY
     status: removed

@@ -31,8 +31,8 @@ lineage:
 client:
   name: monad (execution)
   repo: https://github.com/category-labs/monad
-  version: v0.16.6
-  commit: 4a0c81f543ac4ffec043da87dacf7f78c27c6d0e
+  version: v0.17.0
+  commit: 881337fb49cfd4370c5e894cc9ce1604f3c7bc60
   language: c++
   note: >-
     Formerly published as category-labs/monad-execution; that path 404s now.
@@ -41,7 +41,7 @@ client:
     pinned below at the SAME release train (v0.16.0, same-day commit).
   companion_repos:
   - {name: monad-bft, repo: "https://github.com/category-labs/monad-bft",
-     version: v0.16.6, commit: 656435c1594d0026cec4f32f431d6272035aa5e6,
+     version: v0.17.1, commit: d1aa472dc8e5c941640263a0ec383dfd420435cd,
      pinned_by: {how: release-pair},
      language: rust,
      provides: "consensus, deferred-execution delay, the Monad TFM base-fee rule, per-revision chain params"}
@@ -687,8 +687,10 @@ pq_tx:
       note: >-
         In Review, targeted for January 2027 with no network upgrade scheduled.
         SLH-DSA-SHA2-128s at 0x1003 for 30,000 gas plus 12 per word; input is
-        pubkey ++ signature ++ message. Nothing answers there on mainnet or
-        testnet (probed 2026-12-12).
+        pubkey ++ signature ++ message. Not in the v0.17.0 execution client
+        (released 2026-12-08), which has no SLH-DSA code, and nothing answers
+        at 0x1003 on mainnet (eth_call -> 0x @ 133066313). Monad's docs call it a
+        draft whose address and gas may still change.
       src_doc: "https://forum.monad.xyz/t/mip-24-slh-dsa-verification-precompile/608, https://monad.xyz/blog/pqai-readiness-q1-2027"
     mip-27:
       name: "MIP-27 ML-DSA Verification Precompiles"
@@ -699,8 +701,8 @@ pq_tx:
         Draft, with its pull request opened 2026-12-11 and the same January 2027
         target as MIP-24. ML-DSA-44, 65 and 87 at 0x1004, 0x1005 and 0x1006 for
         6,000, 10,000 and 15,000 gas plus 16 per word; input is pubkey ++
-        signature ++ message. Nothing answers there on mainnet or testnet
-        (probed 2026-12-12).
+        signature ++ message. Not in v0.17.0 either; 0x1004-0x1006 return
+        nothing on mainnet (eth_call -> 0x @ 133066313).
       src_doc: "https://forum.monad.xyz/t/mip-27-ml-dsa-verification-precompiles/677, https://github.com/monad-xyz/MIPs/pull/132"
 
 crypto_migration:

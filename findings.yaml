@@ -1410,7 +1410,10 @@
     Upgrades that only install code are a related mechanism and are not counted: OP Stack's Canyon
     create2 deployer, and Base's `IrregularStateChange` hooks, which installed BaseTime's
     implementation at Denim and will stub Everest's system accounts, each keeping the balance it
-    found.
+    found. Two install code in order to take funds. Gnosis's Balancer fork overwrote one account.
+    Polygon's Salvador (block 99034200, 2026-12-14) overwrote five EOAs holding 70.49M POL with a
+    permissionless `sweep()` to baked-in recovery addresses. Its address list sits in the chain
+    config (`BlockAlloc`), which is exactly the case the search above cannot see.
 
 - id: amsterdam-arrived-by-merge
   title: Amsterdam reached the forks by merge, before they could run it

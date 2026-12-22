@@ -12,16 +12,18 @@ lineage:
   ancestry: [ethereum]
   fork_of: go-ethereum
   sync_point: >-
-    Full geth fork, at bor v2.11.2. Latest Bor fork live is Uburu (block 96787900, a
-    StateReceiver code swap); Hampi is still unscheduled. Tracks mainnet through PRAGUE (PragueBlock 73440256); no
+    Full geth fork, at bor v2.13.1. Latest Bor fork live is Salvador (block 99034200,
+    a code overwrite of five blocked EOAs that let their 70.49M POL be swept to a
+    recovery address); before it Uburu (block 96787900, a StateReceiver code swap).
+    Hampi is still unscheduled. Tracks mainnet through PRAGUE (PragueBlock 73440256); no
     OsakaBlock is set for mainnet, yet the Chicago precompile set pulls in several
     Osaka-era precompile changes out of band.
 
 client:
   name: bor
   repo: https://github.com/0xPolygon/bor
-  version: v2.11.2
-  commit: a4afe5a9c854ef07ea383bfa0d4e4ca45c62d157
+  version: v2.13.1
+  commit: 697f18b4d3849eb813581139fe13ac0ad44c0a07
   language: go
   note: >-
     bor is the execution client; heimdall (consensus/checkpointing) is a separate
@@ -82,6 +84,25 @@ forks:
       caller outside the fork id and the banner, so the whole fork is that one alloc.
     src: "params/config.go:BorConfig.UburuBlock, params/config.go:IsUburu, core/forkid/forkid.go:UburuBlock"
     src_live: "eth_getCode 0x..1001 @ 96787899 -> 5052 bytes, @ 96787900 -> 6332 bytes (sha256 77c06e6e81dcbe64, identical to the 96787900 alloc in params/config.go)"
+  - name: salvador
+    activation_time: null
+    activation_condition: "block 99034200"
+    mainnet_equivalent: null
+    note: >-
+      A FUND-RECOVERY FORK. Its whole content is one BlockAlloc entry: at block 99034200
+      the client writes a 344-byte "Sweeper" runtime into five externally owned accounts
+      (PIP: recovery of funds held in blocked addresses after the Polymarket and Binance
+      incidents). Balances are left alone, because changeContractCodeIfNeeded only sets
+      balance on an empty account. The code has two methods. RECOVERY() returns a baked-in
+      address, and sweep() sends SELFBALANCE there with no caller check, so any transaction
+      can move the funds. There are TWO variants: the largest account's points at
+      0xd9fd39103674cb061d64d9c3b73b878dbe610b80, and the other four at
+      0x4df687032b087e3e922d7cbba38af4fbb026eedc. EIP-3607 then stops the
+      keys from spending. Like Uburu, `IsSalvador` gates nothing else. Amoy ran it at
+      54483500 (2026-12-03). The release notes moved the mainnet block from 98803800 to
+      99034200 between the betas and v2.13.0. See system_contracts and gotchas.
+    src: "params/config.go:BorConfig.SalvadorBlock, internal/cli/server/chains/mainnet.go:SalvadorBlock, consensus/bor/bor.go:changeContractCodeIfNeeded"
+    src_live: "eth_getCode 0x5227f603C1eE34CE3C06eFe6477003BDfCCB2f8c @ 99034199 -> 0x, @ 99034200 -> 344 bytes (keccak 0x85d2aee9..0f29; the other four 0xf1be1a0e..d15f); balance @ 99034200 46626826.40 POL, 0 from block 99157038 (2026-12-16T17:11:18Z)"
   - {name: osaka,        activation_time: null, status: pending, note: "no OsakaBlock set for mainnet"}
 
 eips:
@@ -226,6 +247,30 @@ precompiles:
     succeed with identical results and different gas.
 
 system_contracts:
+  "0x5227f603C1eE34CE3C06eFe6477003BDfCCB2f8c":
+    name: "Salvador Sweeper (five blocked EOAs, code-overwritten by hard fork)"
+    status: added
+    severity: high
+    src: "internal/cli/server/chains/mainnet.go:SalvadorBlock, consensus/bor/bor.go:changeContractCodeIfNeeded"
+    src_live: "balances @ 99034199 (POL): 0x5227f603..2f8c 46,626,826.40 (nonce 0); 0xe4C4C39C..1EC6 15,331,308.31 (nonce 2); 0x53925878..962C 4,295,442.03 (nonce 0); 0xc91ee057..9b60 4,235,982.76 (nonce 26); 0x3f701922..1Ffa 3.05 (nonce 4); all 0x code before, a 344-byte Sweeper at 99034200 (0x5227's keccak 0x85d2aee9..0f29 with RECOVERY 0xd9fd3910..0b80; the other four 0xf1be1a0e..d15f with RECOVERY 0x4df68703..eedc), all 0 balance by 2026-12-22"
+    note: >-
+      NOT A PREDEPLOY. Keyed by the largest of the five accounts the Salvador fork
+      overwrote. The others are 0xe4C4C39C1733e1C7c06B79f97ED442B68Df41EC6,
+      0x5392587814Ce8c6af6789764f88e5e9AB0b9962C, 0xc91ee0574a14446DE200923729c349B9CAE19b60
+      and 0x3f7019221a925537dC20767C38e80A7127fb1Ffa. All five were EOAs, three with
+      sent transactions (nonces 2, 26 and 4), holding 70,489,562.55 POL together at the
+      fork block. The installed runtime exposes sweep() (0x35faa416), which sends the whole
+      balance to its RECOVERY() address (0x78ed5d81), and anyone may call it. The largest
+      account's copy sends to 0xd9fd39103674cb061d64d9c3b73b878dbe610b80. The other four
+      share one bytecode that sends to 0x4df687032b087e3e922d7cbba38af4fbb026eedc. The
+      largest balance was swept at block 99157038 (2026-12-16). On 2026-12-22 the first
+      recovery address has no code (an EOA, so a single key now controls the largest share),
+      and the second is a 171-byte contract. Neither still holds the POL. The fork moved no balance itself, so the value moves in an
+      ordinary transaction with a trace frame, unlike Core's CoreRewardFix or Ethereum's
+      DAO refund. What the hard fork did without a transaction is take spending control
+      away from five keys. Same mechanism as Gnosis's Balancer fork, aimed at more
+      accounts and more value. The address list sits in the chain config (BlockAlloc), not
+      in code, which is the case findings' balance search says it cannot see.
   "0x0000000000000000000000000000000000001000":
     name: ValidatorContract
     status: added
@@ -397,6 +442,14 @@ fee_model:
 header_fields: {added: [], removed: [], modified: []}
 
 gotchas:
+  - >-
+    SALVADOR (block 99034200) GAVE FIVE EOAs CODE. From that block,
+    0x5227f603C1eE34CE3C06eFe6477003BDfCCB2f8c, 0xe4C4C39C1733e1C7c06B79f97ED442B68Df41EC6,
+    0x5392587814Ce8c6af6789764f88e5e9AB0b9962C, 0xc91ee0574a14446DE200923729c349B9CAE19b60 and
+    0x3f7019221a925537dC20767C38e80A7127fb1Ffa answer eth_getCode with a Sweeper contract,
+    and their keys can no longer send (EIP-3607). An indexer that classifies an address as
+    EOA or contract once, or treats "code appeared" as a deployment with a creating
+    transaction, is wrong at that block: no transaction created the code.
   - >-
     PIP-88 reprices cryptographic precompiles and cold storage access at mainnet
     addresses with unchanged semantics. Gas benchmarks, DoS models and proof-cost

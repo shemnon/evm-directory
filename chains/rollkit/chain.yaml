@@ -129,13 +129,18 @@ consensus:
     forced-inclusion namespace is configured, a censorship check that full
     nodes apply locally by halting.
 
-baseline_fork: prague
+baseline_fork: osaka
 baseline_note: >-
   The fork level is per-deployment genesis, not a client constant. Both the
   in-repo example genesis (execution/evm/docker/chain/genesis.json) and Eden
   mainnet set every block-numbered fork to 0 and shanghaiTime/cancunTime/
-  pragueTime to 0; Eden sets osakaTime to 97000000, which had not been
-  reached at the probed block. So the OPCODE and GAS rules are Prague.
+  pragueTime to 0. Eden sets osakaTime to 97000000. CORRECTED 2026-12-22: that is a
+  UNIX TIMESTAMP (1973-01-28), earlier than every Eden block, so Osaka has applied
+  from block 1. This row used to read it as unreached and recorded Prague. Probed at
+  the original height 182440651 and at head: CLZ returns 0xff, P256VERIFY returns
+  0x…01 for a valid vector, and a 1025-byte MODEXP base fails with PrecompileError.
+  The 7951 probe the row relied on used 160 zero bytes, which cannot tell an invalid
+  signature from an absent precompile. So the OPCODE and GAS rules are Osaka.
   THREE OF PRAGUE'S FOUR SYSTEM CONTRACTS ARE NOT DEPLOYED, and neither is
   Cancun's — see system_contracts. A chain can claim a fork by chainspec
   timestamp while omitting the state the fork assumes, and Rollkit's
@@ -157,10 +162,12 @@ forks:
     activation_condition: "genesis chainspec: all block forks 0, shanghaiTime/cancunTime/pragueTime 0"
     src: execution/evm/docker/chain/genesis.json:pragueTime
   - name: osaka
-    status: pending
     mainnet_equivalent: osaka
-    activation_condition: "per-deployment osakaTime; Eden sets 97000000, unreached at the probed block"
+    activation_condition: "per-deployment osakaTime; Eden sets 97000000, a 1973 Unix timestamp before block 1, so live from the first block"
     src_doc: https://github.com/celestiaorg/eden-docs/blob/main/public/eden-artifacts/mainnet/ev-reth.genesis.json
+    src_live: "eth_call CLZ state-override 0x60011e5f5260205ff3 @ 1, @ 182440651 and @ 280961832 -> 0xff; P256VERIFY valid vector @ 182440651 -> 0x…01"
+    note: "previously recorded as pending (unreached); corrected 2026-12-22"
+
   - name: amsterdam
     status: pending
     mainnet_equivalent: amsterdam
@@ -275,14 +282,13 @@ eips:
     src: execution/evm/execution.go:derivePrevRandao
     src_live: "eth_getBlockByNumber @ 182440253..182440258 -> mixHash 0x...0adfd13d .. 0x...0adfd142, equal to the block number in each case"
   7951:
-    status: pending
+    status: inherited
     note: >-
-      P256VERIFY arrives with Osaka, which Eden schedules at osakaTime
-      97000000 and had not reached at the probed block. `eth_call` to 0x0100
-      with 160 zero bytes returned empty output, which does not distinguish
-      "EIP-7951 semantics, invalid signature" from "no precompile at this
-      address"; the row does not claim it either way.
-    src_live: "eth_call(0x0100, 160 zero bytes) @ 182440651 -> 0x (ambiguous)"
+      Live since block 1 with Osaka (osakaTime 97000000 is a 1973 timestamp). A VALID
+      P-256 vector returns 0x…01. The row's earlier probe used 160 zero bytes, whose
+      empty answer cannot separate "invalid signature" from "absent precompile".
+    src_live: "eth_call 0x0100 @ 182440651 with geth's valid CallP256Verify vector -> 0x…01; same @ 280961832"
+
   7702:
     status: inherited
     src: "execution/evm/docker/chain/genesis.json:pragueTime"
@@ -403,11 +409,11 @@ precompiles:
   base_map:
     status: inherited
     present: "0x01-0x11"
-    p256verify: pending
-    src: ev-reth (op-revm precompile set; Prague base, no P256VERIFY yet)
+    p256verify: true
+    src: ev-reth (op-revm precompile set at Osaka)
     note: >-
-      Full Prague base range from op-revm. P256VERIFY at 0x0100 is pending (EIP-7951
-      not yet live). Rollkit's two optional precompiles are at 0xf100-0xf101 and do
+      Full base range from op-revm, plus P256VERIFY at 0x0100, live on Eden since block 1
+      (see eips.7951; corrected 2026-12-22). Rollkit's two optional precompiles are at 0xf100-0xf101 and do
       not touch the mainnet range — see below.
   "0x000000000000000000000000000000000000f100":
     name: Native token mint/burn (INativeToken)

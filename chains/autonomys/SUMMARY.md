@@ -1,10 +1,11 @@
 # Autonomys Auto EVM — what this row teaches
 
-**Evidence.** Client `autonomys/subspace` at tag `runtime-mainnet-2026-jul-29`,
-commit `f76e41c2ddcca4828c4a955ac44c7816b1bccd1b` (Rust, Substrate/FRAME). Two
-companion clones supply the EVM itself: `polkadot-evm/frontier` at
-`9d49e36ed5bac38241594f8ba055fdb94991483a` and `rust-ethereum/evm` at
-`a656db9050c65170b050360c3fa66c0fd8bf226a` (crate `evm` 0.43.4) — both pinned to
+**Evidence.** Client `autonomys/subspace` at tag `runtime-mainnet-2026-12-16`,
+commit `23f8dd966400f9b4050b71e48fd0b69bd3632d39` (Rust, Substrate/FRAME). Two
+companion clones supply the EVM itself: `autonomys/frontier` at
+`599bdfa9da79fad8716e61ea14ab54f901981e50` (upstream `f04f155a` plus two build-only
+commits) and `rust-ethereum/evm` at
+`16b84c10b080cc9efa2e855c5b959cef5bd4ec0a` (crate `evm` 0.43.4) — both pinned to
 the exact revisions the workspace `Cargo.toml` names, not to tags, because
 neither dependency is consumed at a tag.
 
@@ -12,15 +13,30 @@ Live probe: `https://auto-evm.mainnet.autonomys.xyz/ws`, `eth_chainId` -> `0x366
 (870), `web3_clientVersion` -> `subspace-evm-domain/v4.0/fc-rpc-2.0.0-dev`. All
 `src_live:` facts are pinned to **block 4,577,685** (`0x45d995`, timestamp
 `1787845102` = 2026-08-27T15:38:22Z) unless the entry names a different height.
+
+**Re-pin 2026-12-22: domain runtime spec 4 → spec 5.** The EVM domain runtime was
+upgraded at block **5,860,260** (2026-12-16 16:15:13 UTC). That runtime is tag
+`runtime-mainnet-2026-12-16`. The month-name-to-number rename in the tag hid it from
+pin_status. The ruleset is still `Config::osaka()`, but three Osaka pieces that were
+missing are now real:
+the **EIP-7825** per-transaction gas cap (2^24, set explicitly, with a
+`TODO(ved): keep the cap or lower it`), and Frontier's **EIP-7823** MODEXP bounds and
+**EIP-7883** MODEXP pricing. The 7823 change is visible live: a 1025-byte base length
+fails with `unreasonably large base length` at 5,860,259 and with `EIP-7823: base
+length exceeds 1024 bytes` at 5,860,260. Before spec 5, an implicit Osaka
+`inherited` reading of 7825 was wrong for this chain. Unprotected (pre-EIP-155)
+legacy transactions stay allowed: Frontier now forbids them by default, and the
+runtime opts back in with `AllowUnprotectedTxs = ConstBool<true>`. The precompile
+set is unchanged, so Frontier's BLS and Ed25519 fixes do not reach this chain.
 Baseline fork **osaka** — `fp_evm::EVM_CONFIG = Config::osaka()`, a compile-time
 constant with no fork schedule of any kind.
 
 Evidence path: `source`. The chain is **live** on mainnet, so this is not a
-`prelaunch` row. The pinned runtime's `spec_version: 4` matches
+`prelaunch` row. The pinned runtime's `spec_version: 5` matches
 `state_getRuntimeVersion` on the running network exactly, which is why the
-*runtime* tag was pinned rather than the newer node tag (the public RPC's
-`system_version` reports node build `0.1.11-b3f2859d528`, i.e.
-`mainnet-2026-jun-14`).
+*runtime* tag was pinned rather than the newer node tag (on 2026-12-22 the public
+RPC's `system_version` reports node build `0.1.16-777d6d1c27e`, i.e.
+`mainnet-2026-12-06`).
 
 Verifier: `citations ok — 62 symbols confirmed`, `src=37 src_live=14`.
 
@@ -193,7 +209,7 @@ can change has two answers, and the intuitive one is wrong:
 There is no early/optimistic receipt with a fake block hash a la MegaETH; the
 receipt looks completely ordinary and the uncertainty is invisible in it.
 
-## 5. Autonomys runs **stock Frontier** — the first row here that does
+## 5. Autonomys runs **stock Frontier code** — the first row here that does
 
 `CANDIDATES.md` records that a Frontier framework row is *not warranted* because
 "Moonbeam forks every Frontier crate and shares the fork with nobody, so a
@@ -207,6 +223,12 @@ plain git dependency on `https://github.com/polkadot-evm/frontier` at
 polkadot-sdk crates underneath** Frontier (to `autonomys/polkadot-sdk`), with the
 in-file comment *"We need to patch substrate dependency of frontier to our fork."*
 Substrate is forked; Frontier is not.
+
+Since spec 5 the git URL is `autonomys/frontier` at `599bdfa9`, which looks like a
+fork. Read the commits and it is not one in substance. It is upstream master
+`f04f155a` (#1931) re-applied on its parent, plus two build-only commits for
+Autonomys' polkadot-sdk stable2609 (a keccak import path and fp-self-contained on
+versioned extensions). No EVM-semantics change lives only in the fork.
 
 That matters for the dataset's framework policy in both directions. Auto EVM's EVM
 semantics genuinely are upstream Frontier's, so a future stock-Frontier chain
@@ -445,12 +467,9 @@ gains a case no other row supplies.
 
 ## Not established here
 
-* **MODEXP bounds and pricing.** `0x05` is Frontier's own
-  `pallet-evm-precompile-modexp`, a separate implementation from geth's. Whether
-  it matches EIP-198, 2565, 7823 or 7883 was not read, and `eips.2565` is
-  `unrecorded` rather than guessed. Settle it by reading
-  `frontier/frame/evm/precompile/modexp/src/lib.rs` and by probing a 1024-byte
-  modulus against a mainnet control.
+* **MODEXP pricing before spec 5.** Settled from spec 5 on (EIP-7823 bounds,
+  EIP-7883 pricing, see above). What the older Frontier modexp charged on blocks
+  below 5,860,260 was not read.
 * **Whether reaping resets an EOA's nonce.** The existential deposit and the dust
   burn are established from source. Whether `frame_system` removing a reaped
   account's `AccountInfo` also zeroes its EVM nonce — which would allow replay of
@@ -487,17 +506,17 @@ gains a case no other row supplies.
 git clone --depth 1 --branch runtime-mainnet-2026-jul-29 --single-branch \
     https://github.com/autonomys/subspace chains/autonomys/repos/subspace
 git -C chains/autonomys/repos/subspace rev-parse HEAD
-# f76e41c2ddcca4828c4a955ac44c7816b1bccd1b
+# 23f8dd966400f9b4050b71e48fd0b69bd3632d39
 
 # companions are pinned to revisions, not tags — fetch the exact rev
 git init chains/autonomys/repos/frontier && \
-  git -C chains/autonomys/repos/frontier remote add origin https://github.com/polkadot-evm/frontier && \
-  git -C chains/autonomys/repos/frontier fetch --depth 1 origin 9d49e36ed5bac38241594f8ba055fdb94991483a && \
+  git -C chains/autonomys/repos/frontier remote add origin https://github.com/autonomys/frontier && \
+  git -C chains/autonomys/repos/frontier fetch --depth 1 origin 599bdfa9da79fad8716e61ea14ab54f901981e50 && \
   git -C chains/autonomys/repos/frontier checkout FETCH_HEAD
 
 git init chains/autonomys/repos/rust-evm && \
   git -C chains/autonomys/repos/rust-evm remote add origin https://github.com/rust-ethereum/evm && \
-  git -C chains/autonomys/repos/rust-evm fetch --depth 1 origin a656db9050c65170b050360c3fa66c0fd8bf226a && \
+  git -C chains/autonomys/repos/rust-evm fetch --depth 1 origin 16b84c10b080cc9efa2e855c5b959cef5bd4ec0a && \
   git -C chains/autonomys/repos/rust-evm checkout FETCH_HEAD
 ```
 
@@ -506,8 +525,8 @@ git init chains/autonomys/repos/rust-evm && \
 ```sh
 cd chains/autonomys/repos
 
-# stock Frontier, not a fork: every crate at one upstream rev, no [patch] for it
-grep -c 'polkadot-evm/frontier' subspace/Cargo.toml
+# stock Frontier code: every crate at one rev (autonomys/frontier = upstream + 2 build-only commits), no [patch] for it
+grep -c 'autonomys/frontier' subspace/Cargo.toml
 sed -n '/paritytech\/polkadot-sdk.git/,+4p' subspace/Cargo.toml
 
 # the whole precompile set — eight entries
@@ -560,9 +579,9 @@ rpc(){ curl -s -X POST -H 'content-type: application/json' \
   --data "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":$2}" $R; echo; }
 
 rpc eth_chainId '[]'                 # 0x366  (870)
-rpc web3_clientVersion '[]'          # subspace-evm-domain/v4.0/fc-rpc-2.0.0-dev
+rpc web3_clientVersion '[]'          # subspace-evm-domain/v5.0/fc-rpc-2.0.0-dev (v4.0 before block 5860260)
 rpc system_chain '[]'                # "Autonomys Mainnet Domain 0"  <- Substrate RPC, same port
-rpc state_getRuntimeVersion '[]'     # specName subspace-evm-domain, specVersion 4
+rpc state_getRuntimeVersion '[]'     # specName subspace-evm-domain, specVersion 5 (4 before block 5860260)
 rpc eth_getProof '["0x0000000000000000000000000000000000000001",[],"latest"]'   # Method not found
 ```
 

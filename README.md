@@ -40,7 +40,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | Chain | Client | Pinned | Baseline |
 |---|---|---|---|
 | [Ethereum Mainnet](chains/ethereum/SUMMARY.md) | go-ethereum | `v1.17.11` | osaka (baseline) |
-| [Arbitrum One](chains/arbitrum/SUMMARY.md) | nitro | `v3.12.2` | osaka |
+| [Arbitrum One](chains/arbitrum/SUMMARY.md) | nitro | `v3.13.0` | osaka |
 | [OP Stack](chains/op-stack/SUMMARY.md) *(stack node)* | op-geth | `v1.101702.3` | osaka |
 | [OP Mainnet](chains/optimism/SUMMARY.md) | op-geth | `v1.101702.3` | osaka |
 | [Base](chains/base/SUMMARY.md) | base (base-reth-node) | `v1.7.0` | osaka |

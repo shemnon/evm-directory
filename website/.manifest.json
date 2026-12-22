@@ -49,7 +49,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/crypto-migration.html": {
@@ -101,7 +101,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/cryptography.html": {
@@ -153,7 +153,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/eips.html": {
@@ -205,7 +205,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/fees-envelope.html": {
@@ -257,7 +257,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/lineage.html": {
@@ -309,7 +309,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/opcodes.html": {
@@ -361,7 +361,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/ordering.html": {
@@ -413,7 +413,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/p2p.html": {
@@ -465,7 +465,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/pq-tx.html": {
@@ -517,7 +517,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/precompiles.html": {
@@ -569,7 +569,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/proofs.html": {
@@ -621,7 +621,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/system-contracts.html": {
@@ -673,7 +673,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "axes/tx-types.html": {
@@ -725,14 +725,14 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "chains/arbitrum.html": {
    "inputs": {
     "chains/arbitrum/SUMMARY.md": "5d19c7da38ffedd9",
     "chains/arbitrum/chain.yaml": "726e40549429ed96",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -740,7 +740,7 @@
    "inputs": {
     "chains/arc/SUMMARY.md": "a30760a4345f50cc",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -748,7 +748,7 @@
    "inputs": {
     "chains/artela/SUMMARY.md": "82e1713021a6e99d",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -756,7 +756,7 @@
    "inputs": {
     "chains/autonomys/SUMMARY.md": "45d6864100e184d8",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -764,7 +764,7 @@
    "inputs": {
     "chains/avalanche-c/SUMMARY.md": "a95bdda704fee15f",
     "chains/avalanche-c/chain.yaml": "d45859bdd391bab2",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -772,7 +772,7 @@
    "inputs": {
     "chains/avalanche-subnet/SUMMARY.md": "08a109151033dc89",
     "chains/avalanche-subnet/chain.yaml": "ae7cbe5f93f42460",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -781,7 +781,7 @@
     "chains/base/SUMMARY.md": "d196830f85202273",
     "chains/base/chain.yaml": "9cbac38654c5ab03",
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -789,7 +789,7 @@
    "inputs": {
     "chains/berachain/SUMMARY.md": "e587f0fbf32d37a3",
     "chains/berachain/chain.yaml": "943109fa7c70761c",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -798,7 +798,7 @@
     "chains/blast/SUMMARY.md": "dd1ddd7ec881e26a",
     "chains/blast/chain.yaml": "9117aae9b9e817b5",
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -806,7 +806,7 @@
    "inputs": {
     "chains/bnb/SUMMARY.md": "5737114364eeac65",
     "chains/bnb/chain.yaml": "bba608d7508a4385",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -815,7 +815,7 @@
     "chains/celo/SUMMARY.md": "682b44bad59a864a",
     "chains/celo/chain.yaml": "f11a327b7ab0db00",
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -823,7 +823,7 @@
    "inputs": {
     "chains/conflux/SUMMARY.md": "267419d7341a0fc9",
     "chains/conflux/chain.yaml": "e2f26eb2325f1e37",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -831,7 +831,7 @@
    "inputs": {
     "chains/core/SUMMARY.md": "a6fd38f8ec37ddee",
     "chains/core/chain.yaml": "dbaa9d6b6d38e152",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -839,7 +839,7 @@
    "inputs": {
     "chains/cosmos-evm/SUMMARY.md": "ed55f70f4b91584b",
     "chains/cosmos-evm/chain.yaml": "72cf596dd7afaa01",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -847,7 +847,7 @@
    "inputs": {
     "chains/cronos/SUMMARY.md": "6ea81cdd727f6644",
     "chains/cronos/chain.yaml": "e118cb135fc3fce5",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -855,7 +855,7 @@
    "inputs": {
     "chains/ethereum/SUMMARY.md": "309e0d4911ba7b79",
     "chains/ethereum/chain.yaml": "7c22e328127d9793",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -863,7 +863,7 @@
    "inputs": {
     "chains/flare/SUMMARY.md": "12181845c2e65629",
     "chains/flare/chain.yaml": "c889f04607f3e9f9",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -871,7 +871,7 @@
    "inputs": {
     "chains/gnosis/SUMMARY.md": "0224d2fa0517b096",
     "chains/gnosis/chain.yaml": "363099df1862a687",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -879,7 +879,7 @@
    "inputs": {
     "chains/hedera/SUMMARY.md": "5b85cf4f03c39b84",
     "chains/hedera/chain.yaml": "77a6941a695faf4e",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -887,7 +887,7 @@
    "inputs": {
     "chains/hyperliquid/SUMMARY.md": "fdf441aa00f0f6c3",
     "chains/hyperliquid/chain.yaml": "b6a191e1f425881c",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -946,7 +946,7 @@
    "inputs": {
     "chains/injective/SUMMARY.md": "01cd25559f11e391",
     "chains/injective/chain.yaml": "9038f0aef2d1f42f",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -954,7 +954,7 @@
    "inputs": {
     "chains/iota-evm/SUMMARY.md": "743ca0cd68eb93ff",
     "chains/iota-evm/chain.yaml": "35ef7f752f3dc609",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -962,7 +962,7 @@
    "inputs": {
     "chains/kaia/SUMMARY.md": "ba7f9a09ba557564",
     "chains/kaia/chain.yaml": "afdc2a4f6ad0dce9",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -970,7 +970,7 @@
    "inputs": {
     "chains/linea/SUMMARY.md": "5b8e0ac32ce11c99",
     "chains/linea/chain.yaml": "73ba05d4884143a6",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -979,7 +979,7 @@
     "chains/mantle/SUMMARY.md": "e9e6b6359e452a30",
     "chains/mantle/chain.yaml": "9375d2162b88f3d1",
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -988,7 +988,7 @@
     "chains/megaeth/SUMMARY.md": "354772e27f9c6bcb",
     "chains/megaeth/chain.yaml": "b7e2a75a14dd6172",
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -996,7 +996,7 @@
    "inputs": {
     "chains/monad/SUMMARY.md": "fbf50dc21b90c77b",
     "chains/monad/chain.yaml": "efd546205a1f06cb",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1004,7 +1004,7 @@
    "inputs": {
     "chains/moonbeam/SUMMARY.md": "b161d920827727db",
     "chains/moonbeam/chain.yaml": "bb8464484429e933",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1012,7 +1012,7 @@
    "inputs": {
     "chains/op-stack/SUMMARY.md": "b58a5807e5d8c3c4",
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1021,7 +1021,7 @@
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
     "chains/opbnb/SUMMARY.md": "2b9372c2df1c7687",
     "chains/opbnb/chain.yaml": "38a803d21e570594",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1030,7 +1030,7 @@
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
     "chains/optimism/SUMMARY.md": "d0673da4cf2b2fb2",
     "chains/optimism/chain.yaml": "b24332452be63898",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1038,7 +1038,7 @@
    "inputs": {
     "chains/plasma/SUMMARY.md": "853606ec43951a58",
     "chains/plasma/chain.yaml": "95a18d8bc6513a9f",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1046,7 +1046,7 @@
    "inputs": {
     "chains/polygon-zkevm/SUMMARY.md": "6801f6a7e649b065",
     "chains/polygon-zkevm/chain.yaml": "d67652288570e651",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1054,7 +1054,7 @@
    "inputs": {
     "chains/polygon/SUMMARY.md": "66e21465814f569c",
     "chains/polygon/chain.yaml": "141c127a328ab5c1",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1063,7 +1063,7 @@
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
     "chains/rise/SUMMARY.md": "a8d44012dadf8f5f",
     "chains/rise/chain.yaml": "d6e347ea74f0bb38",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1071,7 +1071,7 @@
    "inputs": {
     "chains/rollkit/SUMMARY.md": "e86594da9139f115",
     "chains/rollkit/chain.yaml": "abfdd123dbf0aa18",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1079,7 +1079,7 @@
    "inputs": {
     "chains/rootstock/SUMMARY.md": "b8a29aeb89bab2e8",
     "chains/rootstock/chain.yaml": "e55a388925772c1f",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1087,7 +1087,7 @@
    "inputs": {
     "chains/scroll/SUMMARY.md": "e22ae29a8ddd9516",
     "chains/scroll/chain.yaml": "da7fba2e90ac1258",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1095,7 +1095,7 @@
    "inputs": {
     "chains/sei/SUMMARY.md": "a774769f7da5ecab",
     "chains/sei/chain.yaml": "d58a34be0e96f64c",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1103,7 +1103,7 @@
    "inputs": {
     "chains/sonic/SUMMARY.md": "728b937c19ceded9",
     "chains/sonic/chain.yaml": "2405f7385760e120",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1111,7 +1111,7 @@
    "inputs": {
     "chains/taiko/SUMMARY.md": "d8f3b0f98e8888af",
     "chains/taiko/chain.yaml": "77b38f954a293fb6",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1119,7 +1119,7 @@
    "inputs": {
     "chains/taraxa/SUMMARY.md": "82df4cff6a193f39",
     "chains/taraxa/chain.yaml": "7d949bff35073c27",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1127,7 +1127,7 @@
    "inputs": {
     "chains/tempo/SUMMARY.md": "b7f0ef1df2ccbf84",
     "chains/tempo/chain.yaml": "a818bdcf8b85ec11",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1135,7 +1135,7 @@
    "inputs": {
     "chains/tron/SUMMARY.md": "66873472301a93c5",
     "chains/tron/chain.yaml": "230d00fbaece6635",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1144,7 +1144,7 @@
     "chains/op-stack/chain.yaml": "73bf9ecc3b2b2003",
     "chains/worldchain/SUMMARY.md": "4f6b0944f3b68d5b",
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1153,7 +1153,7 @@
     "chains/zk-stack/SUMMARY.md": "eb1ca4568b100fb2",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1161,7 +1161,7 @@
    "inputs": {
     "chains/zksync-era/SUMMARY.md": "b7f2a0b2b27a3346",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358",
+    "findings.yaml": "c2a4fe438c800fb6",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
   },
@@ -1214,7 +1214,7 @@
     "chains/worldchain/chain.yaml": "0f147bcd95c04e9c",
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
-    "findings.yaml": "9d27fd67f35a2358"
+    "findings.yaml": "c2a4fe438c800fb6"
    }
   },
   "silent-divergences.html": {

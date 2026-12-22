@@ -413,7 +413,8 @@
     hash-based) and Taraxa's Falcon-512 (FN-DSA, lattice-based, returning zero for a
     valid signature). Both are `authorizes: never`. Every scheme that does authorize a
     transaction at the protocol level is discrete-log-based: secp256k1, secp256r1
-    and WebAuthn over it, ed25519, sr25519 and SM2. ML-DSA is on no mainnet; BSC's
+    and WebAuthn over it, ed25519 and sr25519. (SM2 was on that list until Tron's
+    GreatVoyage-v4.8.3 removed it; it never authorized on mainnet.) ML-DSA is on no mainnet; BSC's
     Chapel testnet has verified ML-DSA-65 at `0x71` since its Hooke fork (2026-12-21),
     with mainnet unscheduled. The rows
     where a post-quantum key could authorize without a new transaction format are

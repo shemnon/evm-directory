@@ -35,24 +35,27 @@ lineage:
 client:
   name: rskj
   repo: https://github.com/rsksmart/rskj
-  version: VETIVER-9.0.4
-  commit: 731b9d8aaa3d266f9fb90687a53c6e507db08ae6
+  version: CARDAMOM-10.0.0
+  commit: 97769cd29cd2bc180341c20a5c84eb7ede535efb
   language: java
   note: >-
     Tag names are plant names, not versions: the ladder is ORCHID → WASABI → PAPYRUS
-    → IRIS → HOP → FINGERROOT → ARROWHEAD → LOVELL → REED → VETIVER, and `sort -V`
-    over the tag list gets the order wrong. VETIVER-9.0.4 is the newest GitHub
-    release (2026-08-06).
+    → IRIS → HOP → FINGERROOT → ARROWHEAD → LOVELL → REED → VETIVER → CARDAMOM, and
+    `sort -V` over the tag list gets the order wrong. CARDAMOM-10.0.0 is the newest
+    GitHub release (2026-12-16). It schedules the Cardamom upgrade on mainnet at
+    block 9,583,600.
 
 live_probe:
   endpoint: https://public-node.rsk.co
   chain_id: 30
   observed_at_block: 9225919
   note: >-
-    `web3_clientVersion` returns `RskJ/9.0.3/Linux/Java17/VETIVER-c19cf12` — mainnet
-    runs 9.0.3 while 9.0.4 is the newest release, so the pin is one patch AHEAD of
-    the network. Both are VETIVER; no consensus rule differs between them on this
-    row's facts, and the fork ladder below is read from the pinned tree.
+    `web3_clientVersion` returned `RskJ/9.0.3/Linux/Java17/VETIVER-c19cf12` at the
+    original pin. On 2026-12-22, at block 9,519,021, it returned
+    `RskJ/10.0.1/Linux/Java17/CARDAMOM-23af3dc06`. The public node already runs a
+    CARDAMOM build one patch past the newest tag; 10.0.1 has no GitHub tag or release.
+    Cardamom is not active yet: it is about 64,600 blocks away, roughly three weeks
+    at ~30 s blocks. The fork ladder below is read from the pinned tree.
 
 consensus:
   engine: >-
@@ -88,7 +91,9 @@ forks:
   - {name: reed810,       activation_time: null, status: skipped,
      note: "height -1 on mainnet — RSKIP144 parallel execution, RSKIP351 header compression, RSKIP502, RSKIP529 are all shipped in the client and NOT active"}
   - {name: vetiver900,    activation_time: null, mainnet_equivalent: null, note: "block 8804200; RSKIP544 = EIP-3541, RSKIP552 = BLAKE2F data handling"}
-  - {name: tbd1000,       activation_time: null, status: pending, note: "height -1; RSKIP559 parked here"}
+  - {name: cardamom1000,  activation_time: null, status: pending,
+     note: "block 9583600 (head 9519021 on 2026-12-22); RSKIP378 release-tx size limit, RSKIP455 multi-output PowPeg migration, RSKIP559 deterministic pegout selection, RSKIP643 registerPegoutTransaction, RSKIP692 direct precompile call failure semantics. Upstream renamed the former tbd1000 placeholder",
+     src: "rskj-core/src/main/resources/config/main.conf:cardamom1000, rskj-core/src/main/resources/reference.conf:rskip692"}
 
 eips:
   2718:
@@ -101,7 +106,7 @@ eips:
       0x01, no 0x02, no 0x03 and no 0x04 on this chain, and no way to add one
       without changing the transaction class. Confirmed live: 126 transactions
       across 30 consecutive blocks at head, every one of them type `0x0`.
-    src: "rskj-core/src/main/java/org/ethereum/core/Transaction.java:114-155"
+    src: "rskj-core/src/main/java/org/ethereum/core/Transaction.java:114-157"
     src_live: "eth_getBlockByNumber 30 blocks ending @ 9225923 -> 126 txs, types {0x0: 126}"
   1559:
     status: removed
@@ -218,7 +223,7 @@ eips:
       this since London (2021). Contracts whose runtime code starts with 0xEF WERE
       deployable on Rootstock and, for anything deployed before that height, still
       exist on chain.
-    src: "rskj-core/src/main/java/org/ethereum/core/TransactionExecutor.java:541, rskj-core/src/main/java/org/ethereum/vm/program/Program.java:712"
+    src: "rskj-core/src/main/java/org/ethereum/core/TransactionExecutor.java:580, rskj-core/src/main/java/org/ethereum/vm/program/Program.java:712"
   3855: {status: inherited, note: "PUSH0 at 0x5f via RSKIP398 (arrowhead600, block 6223700)",
          src: "rskj-core/src/main/java/org/ethereum/vm/VM.java:2063-2068"}
   1153: {status: inherited, note: "TLOAD/TSTORE at 0x5c/0x5d via RSKIP446 (lovell700), both priced at a flat 100",
@@ -231,13 +236,13 @@ eips:
   152: {status: inherited, note: "BLAKE2F at 0x09 via RSKIP153 (iris300); see the 0x09 entry for the input-truncation divergence",
         src: "rskj-core/src/main/java/org/ethereum/vm/PrecompiledContracts.java:242-244"}
   170: {status: inherited, note: "MAX_CONTRACT_SIZE is 0x6000 = 24,576",
-        src: "rskj-core/src/main/java/org/ethereum/config/Constants.java:54"}
+        src: "rskj-core/src/main/java/org/ethereum/config/Constants.java:56"}
   3860: {status: inherited, note: "MAX_INITCODE_SIZE = 2 * MAX_CONTRACT_SIZE = 49,152",
-         src: "rskj-core/src/main/java/org/ethereum/config/Constants.java:55"}
-  2930: {status: removed, note: "no access-list transaction type — see 2718", src: "rskj-core/src/main/java/org/ethereum/core/Transaction.java:114-155"}
+         src: "rskj-core/src/main/java/org/ethereum/config/Constants.java:56"}
+  2930: {status: removed, note: "no access-list transaction type — see 2718", src: "rskj-core/src/main/java/org/ethereum/core/Transaction.java:114-157"}
   4844: {status: removed, note: "no blobs, no BLOBHASH (0x49), no BLOBBASEFEE (0x4a), no blob header fields",
          src: "rskj-core/src/main/java/org/ethereum/vm/OpCode.java, rskj-core/src/main/java/org/ethereum/core/BlockHeader.java:372-377"}
-  7702: {status: removed, note: "no EIP-2718 envelope, so no 0x04 and no delegation designator", src: "rskj-core/src/main/java/org/ethereum/core/Transaction.java:114-155"}
+  7702: {status: removed, note: "no EIP-2718 envelope, so no 0x04 and no delegation designator", src: "rskj-core/src/main/java/org/ethereum/core/Transaction.java:114-157"}
   2537: {status: removed, note: "no BLS12-381 at 0x0b-0x11; the precompile table stops at 0x09",
          src: "rskj-core/src/main/java/org/ethereum/vm/PrecompiledContracts.java:getContractForAddress"}
   7951: {status: removed, note: "no P256VERIFY at 0x0100; RSKIP516 added secp256K1 add/mul instead, at Rootstock's own addresses",
@@ -263,13 +268,13 @@ non_eip_specs:
      note: "implemented, header field reserved, and bound to reed810 which is height -1 on mainnet",
      src: "rskj-core/src/main/java/org/ethereum/config/blockchain/upgrades/ConsensusRule.java:RSKIP144"}
   - {id: RSKIP-544, name: reject contract code starting with 0xEF, adoption: adopted, fork: vetiver900,
-     src: "rskj-core/src/main/java/org/ethereum/core/TransactionExecutor.java:541"}
+     src: "rskj-core/src/main/java/org/ethereum/core/TransactionExecutor.java:580"}
 
 tx_types:
   envelope:
     status: modified
     present: "0x00"
-    src: "rskj-core/src/main/java/org/ethereum/core/Transaction.java:114-155"
+    src: "rskj-core/src/main/java/org/ethereum/core/Transaction.java:114-157"
     note: >-
       LEGACY ONLY. Mainnet's 0x01, 0x02, 0x03 and 0x04 do not exist here — not
       rejected at a policy layer, ABSENT from the transaction class. `present` is
@@ -719,6 +724,20 @@ header_fields:
   modified: []
 
 gotchas:
+  - >-
+    A FAILED PRECOMPILE CALLED DIRECTLY BY A TRANSACTION REPORTS SUCCESS, until
+    Cardamom. When a transaction's recipient is a precompile (the Bridge most of all)
+    and the precompile throws, the receipt says status 1. Its gasUsed is the
+    precompile's declared cost plus intrinsic gas, yet the sender is charged the full
+    gas limit, so block gasUsed undercounts real consumption. State the precompile
+    wrote before throwing is committed, and logs it emitted stay in the receipt and
+    bloom. A Bridge event can describe state that never committed. RSKIP197 (Iris)
+    fixed this only for precompiles called from a contract. RSKIP692 at cardamom1000
+    (block 9,583,600) makes the direct case an exceptional halt: status 0, gas limit
+    consumed, state and logs discarded. Indexers that trust status for direct Bridge
+    calls are wrong on all history before that block. Source:
+    rskj-core/src/main/java/org/ethereum/core/TransactionExecutor.java, the RSKIP692
+    branches.
   - >-
     CANCUN OPCODES ON A CONSTANTINOPLE GAS SCHEDULE. PUSH0, MCOPY, TLOAD and TSTORE
     all work; SLOAD costs 200, BALANCE 400, SELFDESTRUCT refunds 24,000 and the

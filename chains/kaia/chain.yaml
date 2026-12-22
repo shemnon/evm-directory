@@ -27,13 +27,19 @@ lineage:
 client:
   name: kaia
   repo: https://github.com/kaiachain/kaia
-  version: v2.2.2
-  commit: ac7c81f3a9759704b5ce77b42ae91851ce45a9c3
+  version: v3.0.1
+  commit: d4e82953b0ce2638daba90ecd4a61bcc6b90aef1
   language: go
+  released: 2026-12-09
   note: >-
-    v3.0.0-rc.1/rc.2 exist upstream but are pre-release; v2.2.2 is the newest
-    released tag. The tag is annotated, so the tag object (801b68b0) and the
-    commit (ac7c81f3) differ — the commit is what is pinned.
+    v3.0.1 is the first release that carries the MAINNET Permissionless block
+    (237081600). v3.0.0 set only Kairos's, and its notes told mainnet operators to
+    stay on v2.2.2. Between v3.0.0 and v3.0.1 nothing under blockchain/vm or the
+    gas params changed: only the mainnet block, P2P and tracing fixes, and bootnodes.
+    Mainnet still executes Osaka rules until the fork block, so the fork-gated facts
+    on this row are Osaka's as read in this tree. The tag is annotated, so the tag
+    object (75158d6b) and the commit (d4e82953) differ — the commit is what is
+    pinned.
 
 live_probe:
   endpoint: https://public-en.node.kaia.io
@@ -79,11 +85,13 @@ forks:
   - name: permissionless
     status: pending
     mainnet_equivalent: null
+    activation_condition: "block 237081600"
+    src: "params/config.go:PermissionlessCompatibleBlock"
     note: >-
-      TESTNET-ONLY AT v3.0.0. Kairos activates it at block 233366400 (est. 2026-11-18);
-      mainnet's PermissionlessCompatibleBlock is `nil // TODO-permissionless`, and the
-      release notes tell mainnet operators to stay on v2.2.2 until v3.0.1 carries the
-      mainnet block. This row therefore stays pinned at v2.2.2. What the fork does
+      SCHEDULED ON MAINNET at block 237081600 by v3.0.1 (release estimate 2027-01-07
+      01:52 UTC; extrapolating from block 235753947 at 1 s blocks on 2026-12-22 gives about
+      02:06 UTC). Kairos activated it at block 233366400 (est. 2026-11-18) under v3.0.0,
+      whose mainnet field was still `nil // TODO-permissionless`. What the fork does
       (KIP-286, KIP-227, KIP-311): validators join, pause and leave through an
       AddressBookV2 contract, VRank scores them, and the committee is checked per
       round at block validation. At the EVM level it is narrower: a
@@ -157,19 +165,19 @@ eips:
       header quantity. See header_fields.
     src: blockchain/types/block.go:Header
   7823: {status: inherited, note: "PrecompiledContractsOsaka builds bigModExp{eip7823: true}",
-         src: "blockchain/vm/contracts.go:PrecompiledContractsOsaka"}
+         src: "blockchain/vm/precompiles.go:PrecompiledContractsOsaka"}
   7883: {status: inherited, note: "PrecompiledContractsOsaka builds bigModExp{eip7883: true}",
-         src: "blockchain/vm/contracts.go:PrecompiledContractsOsaka"}
+         src: "blockchain/vm/precompiles.go:PrecompiledContractsOsaka"}
   7951:
     status: inherited
     note: >-
       P256VERIFY at 0x0100 in PrecompiledContractsOsaka, matching mainnet's
       address and (unlike OP Stack) reached through mainnet's own Osaka fork
       rather than an earlier RIP-7212 adoption. Verified live.
-    src: "blockchain/vm/contracts.go:PrecompiledContractsOsaka"
+    src: "blockchain/vm/precompiles.go:PrecompiledContractsOsaka"
     src_live: "eth_call @ 224632605 to 0x0..0100 with a valid 160-byte RIP-7212 vector -> 0x..01"
   2537: {status: inherited, note: "full BLS12-381 set at 0x0b-0x11 from the Prague map",
-         src: "blockchain/vm/contracts.go:PrecompiledContractsPrague"}
+         src: "blockchain/vm/precompiles.go:PrecompiledContractsPrague"}
 
 non_eip_specs:
   - {id: KIP-71, name: dynamic base fee, adoption: adopted, fork: magma,
@@ -485,15 +493,15 @@ tx_authorization:
         P256VERIFY at the mainnet address through mainnet's own Osaka fork. A tool for
         contracts only; a P-256 key cannot be a registered AccountKey pubkey at all,
         because PublicKeySerializable refuses anything not on crypto.S256().
-      src: "blockchain/vm/contracts.go:PrecompiledContractsOsaka, blockchain/types/accountkey/public_key.go:errNotS256Curve"
+      src: "blockchain/vm/precompiles.go:PrecompiledContractsOsaka, blockchain/types/accountkey/public_key.go:errNotS256Curve"
 
 precompiles:
-  # verified: blockchain/vm/contracts.go:PrecompiledContractsOsaka (newest active set)
+  # verified: blockchain/vm/precompiles.go:PrecompiledContractsOsaka (newest active set)
   base_map:
     status: inherited
     present: "0x01-0x11"
     p256verify: true
-    src: blockchain/vm/contracts.go:PrecompiledContractsOsaka
+    src: blockchain/vm/precompiles.go:PrecompiledContractsOsaka
     note: >-
       Full mainnet Osaka base range, unmodified — BLS12-381 0x0b-0x11 and P256VERIFY
       at 0x0100 both present. Kaia's own three precompiles were moved OUT of the
@@ -508,7 +516,7 @@ precompiles:
       in this dataset whose entire effect is a side effect outside the state
       machine — and whether it does anything at all depends on how the operator
       started the binary.
-    src: "blockchain/vm/contracts.go:vmLog, blockchain/vm/contracts.go:PrecompiledContractsOsaka"
+    src: "blockchain/vm/contracts.go:vmLog, blockchain/vm/precompiles.go:PrecompiledContractsOsaka"
   "0x00000000000000000000000000000000000003fe":
     name: feePayer
     status: added
@@ -521,7 +529,7 @@ precompiles:
       a self-funded call from a sponsored one. Under eth_call, with no
       transaction and therefore no fee payer, it returns the zero address —
       verified live.
-    src: "blockchain/vm/contracts.go:feePayer, blockchain/vm/contracts.go:PrecompiledContractsOsaka"
+    src: "blockchain/vm/contracts.go:feePayer, blockchain/vm/precompiles.go:PrecompiledContractsOsaka"
     src_live: "eth_call @ 224632605 to 0x0..03fe -> 0x0000000000000000000000000000000000000000 (20 bytes, not empty)"
   "0x00000000000000000000000000000000000003ff":
     name: validateSender
@@ -532,7 +540,7 @@ precompiles:
       0x01 or 0x00. Note it SWALLOWS its errors deliberately: a validation
       failure returns 0x00 rather than reverting, so a caller that ignores the
       return value silently treats every failure as a pass.
-    src: "blockchain/vm/contracts.go:validateSender, blockchain/vm/contracts.go:PrecompiledContractsOsaka"
+    src: "blockchain/vm/contracts.go:validateSender, blockchain/vm/precompiles.go:PrecompiledContractsOsaka"
   "0x09":
     name: BLAKE2F
     status: inherited
@@ -545,7 +553,7 @@ precompiles:
       Tron's 0x02xxxx shadow range where the Ethereum implementations were the
       ones relocated. The old map is still compiled in and governs replay of
       pre-Istanbul history; a client syncing from genesis executes both.
-    src: "blockchain/vm/contracts.go:PrecompiledContractsByzantium, blockchain/vm/contracts.go:PrecompiledContractsIstanbul"
+    src: "blockchain/vm/precompiles.go:PrecompiledContractsByzantium, blockchain/vm/precompiles.go:PrecompiledContractsIstanbul"
   "0x0100":
     name: P256VERIFY
     status: inherited
@@ -554,7 +562,7 @@ precompiles:
       no RIP-7212 early adoption. Kaia is a control case for the dataset's
       0x0100 finding: it is one of the few rows where 0x0100 is genuinely
       equivalent rather than merely present.
-    src: "blockchain/vm/contracts.go:PrecompiledContractsOsaka"
+    src: "blockchain/vm/precompiles.go:PrecompiledContractsOsaka"
     src_live: "eth_call @ 224632605 to 0x0..0100 with a valid 160-byte RIP-7212 vector -> 0x..01"
   note: >-
     Three custom addresses at 0x03fd-0x03ff, deliberately just below 0x0400 and
@@ -635,9 +643,9 @@ opcodes:
       produced. Unpredictable to a contract's counterparties; not unpredictable to the
       proposer. Before the Randao fork there was no mixHash in the header at all.
     src: >-
-      consensus/istanbul/backend/randao.go:CalcRandao,
-      consensus/istanbul/backend/randao.go:calcMixHash,
-      consensus/istanbul/backend/engine.go:458-464
+      kaiax/randao/impl/header.go:CalcRandao,
+      kaiax/randao/impl/header.go:calcMixHash,
+      kaiax/randao/impl/header.go:PrepareHeader
     src_live: "eth_call 0x445f5260205ff3 @ 0xd916190 -> 0x52015128…, equal to that block's mixHash"
   added: []
   removed: []
@@ -664,7 +672,7 @@ opcodes:
 tx_lifecycle:
   ordered_then_invalid:
     verdict: unreachable
-    src: "work/worker.go:commitTransactions"
+    src: "work/worker.go:ApplyTransactions"
     note: >-
       The proposer executes each transaction as it appends it: an invalid one is popped out
       of the candidate set and never reaches the block, so the ordered-but-invalid state is
@@ -673,7 +681,7 @@ tx_lifecycle:
       against this row's own pinned client rather than assumed from the family.
   nonce_on_failure:
     verdict: preserved
-    src: "work/worker.go:commitTransactions"
+    src: "work/worker.go:ApplyTransactions"
     note: >-
       Preserved. Nothing is committed for a transaction the builder rejected, so the account
       nonce is untouched and the sender resubmits at the same nonce.
@@ -783,7 +791,7 @@ crypto_migration:
     note: >-
       Istanbul BFT validators seal blocks with secp256k1. The block randomness is a
       separate BLS12-381 signature by the proposer.
-    src: "consensus/istanbul/utils.go:GetSignatureAddress, consensus/istanbul/backend/randao.go:VerifySignature"
+    src: "consensus/istanbul/utils.go:GetSignatureAddress, kaiax/randao/impl/header.go:VerifyHeader"
     initiatives:
       pq-consensus:
         name: "Post-quantum block seals and RANDAO"

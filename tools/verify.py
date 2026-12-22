@@ -822,8 +822,9 @@ def substrate_set(s):
 def ex_kaia():
     """geth-derived, with its own fork ladder. Its three precompiles sit in the same map
     as the base set, moved out of the 0x09-0x0b collision to 0x03fd-0x03ff."""
-    s = text("kaia", "blockchain/vm/contracts.go")
-    m = re.search(r"case rules\.\w+:\s*\n\s*precompiledContracts = (\w+)",
+    # v3.0 moved the maps and ActivePrecompiledContracts from contracts.go to precompiles.go
+    s = text("kaia", "blockchain/vm/precompiles.go") or text("kaia", "blockchain/vm/contracts.go")
+    m = re.search(r"case rules\.\w+:\s*\n\s*(?:precompiledContracts =|return) (\w+)",
                   block(s, "func ActivePrecompiledContracts(", "\n}"))
     if not m: raise ExtractError("kaia: no fork arm in ActivePrecompiledContracts")
     return go_addrs(go_map(s, m.group(1)))

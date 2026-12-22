@@ -2,7 +2,7 @@
 
 **Chain ID 56 · role: `fork` · upstream: go-ethereum · baseline: Osaka**
 
-Reference: [bnb-chain/bsc `v1.8.2`](https://github.com/bnb-chain/bsc) @ `54afaff4`.
+Reference: [bnb-chain/bsc `v1.8.3`](https://github.com/bnb-chain/bsc) @ `51bc0a11`.
 
 ## Fork timing goes both directions
 
@@ -23,18 +23,24 @@ is meta-BEP-673: BEP-682 hardens `0x67`, BEP-695 replaces the StakeHub and Gover
 bytecode, and `0x64`/`0x65` are tombstoned. All precompile facts below are read from
 `PrecompiledContractsPasteur`, the active set.
 
-**Jenner is scheduled for mainnet at 2026-12-08 02:30 UTC** by v1.8.2, and Chapel testnet has
-run it since 2026-10-29. It is recorded as `pending`, and none of it is live on mainnet:
+**Jenner went live on 2026-12-08 at block 138067020** (Chapel testnet: 2026-10-29). It is
+meta-BEP-718, and precompile facts are now read from `PrecompiledContractsJenner`:
 
-- `0x70` returns millisecond block time for 20 gas (BEP-706). Until Jenner, a call to it on
-  mainnet succeeds and returns nothing.
+- `0x70` returns millisecond block time for 20 gas (BEP-706). At a block before Jenner, a
+  call to it succeeds and returns nothing.
 - CAS20 adds a family of token precompiles matched by address pattern, `0xCA52…` (BEP-702),
-  so BSC's precompile set will no longer be enumerable either.
-- A payment lane reserves 5% of block gas by default for eligible transfers (BEP-703).
-- `0x68` gains a charge of 16 gas per input byte.
+  so BSC's precompile set is no longer enumerable either.
+- A payment lane reserves 5% of block gas by default for eligible transfers (BEP-703); its
+  contract sits at `0x…2007`.
+- `0x68` gained a charge of 16 gas per input byte.
 
-The public RPC at `bsc-dataseed.bnbchain.org` reported `Geth/v1.7.7` at the probe, so nodes
-need not be on this pin yet.
+**Hooke is testnet-only at v1.8.3.** Chapel activated it on 2026-12-21 (block 149720805);
+mainnet has no `HookeTime`. Its one EVM change is BEP-736: ML-DSA-65 verification at `0x71`
+(9,000 gas) and SLH-DSA-SHA2-128s at `0x72` (30,000), post-quantum verifiers that answer on
+Chapel and are empty accounts on mainnet. See the `pq_tx` section.
+
+The public RPC at `bsc-dataseed.bnbchain.org` reported `Geth/v1.8.2` at the 2026-12-22 probe;
+v1.8.3 is mandatory only for Chapel.
 
 ## Prague, split cleanly down the middle
 
@@ -208,7 +214,7 @@ from source alone.
 ## Re-verify
 
 ```
-git clone --depth 1 --branch v1.8.2 https://github.com/bnb-chain/bsc
+git clone --depth 1 --branch v1.8.3 https://github.com/bnb-chain/bsc
 sed -n '353,380p' core/vm/contracts.go               # LIVE Pasteur set incl. 0x64-0x69
 sed -n '/BSCChainConfig = /,/^	}/p' params/config.go  # fork timestamps
 sed -n '1910,1935p' params/config.go                 # IsInBSC system contract split

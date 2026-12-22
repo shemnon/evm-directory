@@ -102,10 +102,16 @@
     is standard while the consensus encoding is not.
 
 - id: non-enumerable-precompiles
-  title: Base resolves precompiles by predicate rather than from a map
+  title: Base and BSC resolve precompiles by predicate rather than from a map
   axis: precompiles
   rank: 3
-  chains: [base]
+  chains:
+    base: >-
+      From Beryl, every `0xb2`-prefixed address matching the B-20 predicate is a
+      precompile.
+    bnb: >-
+      From Jenner (2026-12-08), BEP-702's CAS20 token precompiles answer at every
+      address matching `0xCA52` followed by eight zero bytes.
   body: >-
     From the Beryl upgrade, Base installs a `PrecompileLookup` that tests an address
     against a pattern instead of looking it up in a fixed table. Every `0xb2`-prefixed
@@ -113,6 +119,8 @@
     variant. No address-keyed table can represent this, so the schema records the
     predicate and the site renders it separately from the grid. Tools that build a
     fixed precompile set treat these as ordinary accounts, with no error raised.
+    BSC joined it at Jenner (2026-12-08): BEP-702's CAS20 token precompiles answer at
+    every address matching `0xCA52` followed by eight zero bytes.
 
 - id: enumeration-not-enough
   title: OP Stack has zero custom precompile addresses and six divergent precompiles
@@ -405,7 +413,9 @@
     hash-based) and Taraxa's Falcon-512 (FN-DSA, lattice-based, returning zero for a
     valid signature). Both are `authorizes: never`. Every scheme that does authorize a
     transaction at the protocol level is discrete-log-based: secp256k1, secp256r1
-    and WebAuthn over it, ed25519, sr25519 and SM2. ML-DSA appears nowhere. The rows
+    and WebAuthn over it, ed25519, sr25519 and SM2. ML-DSA is on no mainnet; BSC's
+    Chapel testnet has verified ML-DSA-65 at `0x71` since its Hooke fork (2026-12-21),
+    with mainnet unscheduled. The rows
     where a post-quantum key could authorize without a new transaction format are
     those whose `key_binding` is `account_code` (zkSync Era and the zk-stack), where
     the account's own code is the rule — at pure-bytecode verification cost, since

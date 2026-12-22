@@ -63,7 +63,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [Avalanche C-Chain](chains/avalanche-c/SUMMARY.md) | avalanchego (C-Chain VM) | `v1.15.3` | cancun |
 | [Avalanche subnet-evm (L1s / Subnets)](chains/avalanche-subnet/SUMMARY.md) *(template)* | subnet-evm (avalanchego graft/subnet-evm) | `v1.15.3` | cancun |
 | [Berachain](chains/berachain/SUMMARY.md) | bera-reth | `v1.4.4` | osaka |
-| [BNB Smart Chain](chains/bnb/SUMMARY.md) | bsc | `v1.8.2` | osaka |
+| [BNB Smart Chain](chains/bnb/SUMMARY.md) | bsc | `v1.8.3` | osaka |
 | [Core](chains/core/SUMMARY.md) | core-chain (geth fork) | `v1.0.27` | prague |
 | [Conflux eSpace](chains/conflux/SUMMARY.md) | conflux-rust | `v3.1.1` | osaka |
 | [Cosmos EVM (evmd)](chains/cosmos-evm/SUMMARY.md) *(template)* | cosmos/evm (evmd reference node) | `v0.7.4` | prague |

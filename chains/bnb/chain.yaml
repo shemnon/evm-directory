@@ -19,17 +19,18 @@ lineage:
 client:
   name: bsc
   repo: https://github.com/bnb-chain/bsc
-  version: v1.8.2
-  commit: 54afaff4da31ac9e49ba646a4f65104edac5a2f3
+  version: v1.8.3
+  commit: 51bc0a1158d93e30c02113d188dab676c4dd1c7f
   language: go
 
 live_probe:
   endpoint: https://bsc-dataseed.bnbchain.org
   chain_id: 56
-  observed_at_block: 121193504
+  observed_at_block: 140865467
   note: >-
-    Re-pinned on 2026-09-10 to a block after Pasteur (first block 117920136); every
-    src_live below was replayed at this height. Added for the PREVRANDAO and mixHash facts below. Both are cheap to state from
+    Re-pinned on 2026-12-22 to a block after Jenner (first block 138067020). The public
+    node prunes state, so state reads (eth_call, eth_getCode) were replayed at this
+    height; header facts keep the block they were read at. Added for the PREVRANDAO and mixHash facts below. Both are cheap to state from
     source and impossible to believe from source alone, because the observable —
     what 0x44 actually pushes — depends on three separate client edits interacting.
 
@@ -38,8 +39,7 @@ consensus:
 
 baseline_fork: osaka
 
-recorded_at: 1793721600   # 2026-11-03 — re-pinned to v1.8.2, which schedules Jenner
-stale_after: 1796697000   # 2026-12-08 02:30 UTC, Jenner activation
+recorded_at: 1798416000   # 2026-12-22 — re-pinned to v1.8.3 after Jenner went live
 # BSC skips BPO1 and BPO2
 
 forks:
@@ -60,17 +60,30 @@ forks:
   - {name: pasteur, activation_time: 1787625000, mainnet_equivalent: null,
      note: "meta-BEP-673 (BEP-682, BEP-695). First block 117920136, timestamp exactly 1787625000. Tombstoned 0x64 and 0x65, hardened and repriced 0x67, replaced StakeHub and Governor bytecode. Chapel testnet took it 2026-07-21."}
   - name: jenner
-    status: pending
     activation_time: 1796697000
     mainnet_equivalent: null
     note: >-
-      SCHEDULED: MAINNET 2026-12-08 02:30 UTC, first set in v1.8.2 (published 2026-11-03).
-      Chapel testnet has run it since 2026-10-29 02:30 UTC. Meta-BEP-718. Adds precompile 0x70
-      (BEP-706), the CAS20 token precompile family (BEP-702) and a payment lane reserving block
-      gas (BEP-703), and reprices 0x68 per input byte. Every fact on this row is still read
-      from Pasteur, the active set, until then.
+      LIVE: mainnet 2026-12-08 02:30 UTC, first block 138067020, timestamp exactly 1796697000
+      (block 138067019 is 1796696999). Chapel testnet took it 2026-10-29. Meta-BEP-718. Added
+      precompile 0x70 (BEP-706), the CAS20 token precompile family (BEP-702) and a payment lane
+      reserving block gas (BEP-703), and repriced 0x68 per input byte. Every precompile fact on
+      this row is now read from PrecompiledContractsJenner.
     src: "params/config.go:JennerTime, core/vm/contracts.go:PrecompiledContractsJenner, core/systemcontracts/upgrade.go:jennerUpgrade"
-    src_live: "Chapel eth_call 0x70 @ 140600508 -> 0x..01a1a21b0e78 (milliseconds); BSC mainnet eth_call 0x70 @ 131459876 -> 0x (empty account)"
+    src_live: "eth_getBlockByNumber 138067020 -> timestamp 1796697000; eth_call 0x70 @ 140865467 -> 0x..01a29e99a592 (milliseconds); before Jenner, mainnet eth_call 0x70 @ 131459876 -> 0x (empty account)"
+  - name: hooke
+    status: pending
+    activation_time: null
+    mainnet_equivalent: null
+    note: >-
+      TESTNET ONLY at v1.8.3: Chapel activated it at 1797834600 (2026-12-21 06:30 UTC, first
+      block 149720805), and BSCChainConfig has no HookeTime, so mainnet is unscheduled; the
+      release notes say the same. Its one EVM change is BEP-736: ML-DSA-65 verification at 0x71
+      and SLH-DSA-SHA2-128s at 0x72, the first NIST post-quantum verifiers in a client on this
+      dataset's BNB lineage. Recorded the way Kaia's Permissionless is: pending, with nothing it
+      changes in the precompile map until mainnet schedules it.
+    src: "params/config.go:HookeTime, core/vm/contracts.go:precompiledContractsHooke"
+    src_live: "Chapel eth_call 0x71 and 0x72 @ 149992755 (one-byte input) -> 32-byte zero, the precompile's false; BSC mainnet @ 140865467 -> 0x (empty account)"
+    src_doc: "https://github.com/bnb-chain/bsc/releases/tag/v1.8.3"
     src_doc: "https://github.com/bnb-chain/bsc/releases/tag/v1.8.2, https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP-718.md"
   - {name: bpo1, activation_time: null, status: skipped, note: "explicitly 'will be skipped in BSC'"}
   - {name: bpo2, activation_time: null, status: skipped, note: "explicitly 'will be skipped in BSC'"}
@@ -157,12 +170,12 @@ non_eip_specs:
      src_doc: "https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP-673.md"}
   - id: BEP-703
     name: Payment Lane
-    adoption: proposed
+    adoption: adopted
     fork: jenner
     src: "core/payment_lane.go:ResolveLaneState, core/paymentlane/paymentlane.go:MaxLaneRatio"
     src_doc: "https://github.com/bnb-chain/bsc/releases/tag/v1.8.2"
     note: >-
-      Scheduled with Jenner, not live. From the block after activation, part of each block's gas
+      Live since Jenner (block 138067020). Part of each block's gas
       is reserved for eligible BNB transfers and transactions to listed payment contracts: 5% by
       default, capped at 10% by the client, changeable by governance. Importer and producer each
       derive the quota from state, because nothing commits it. Ordering stops being one gas pool.
@@ -290,18 +303,18 @@ precompiles:
     src: core/vm/contracts.go:421
   "0x70":
     name: MILLI_TIMESTAMP
-    status: pending
+    status: added
     fork: jenner
     note: >-
       BEP-706. Returns the block's millisecond timestamp as a 32-byte integer, ignores calldata,
       20 gas. Reachable only through block-context dispatch; `block.timestamp` stays in seconds.
-      Until 2026-12-08 this is an empty account on mainnet, so a call succeeds and returns
-      nothing. Also from Jenner, 0x68 costs 16 gas per input byte on top of its base.
+      Before Jenner (2026-12-08, block 138067020) this was an empty account on mainnet, so a
+      call at an older block succeeds and returns nothing. Also from Jenner, 0x68 costs 16 gas per input byte on top of its base.
     src: "core/vm/contract_milli_timestamp.go:milliTimestamp, params/protocol_params.go:MilliTimestampGas, core/vm/contracts.go:verifyDoubleSignEvidenceJenner, params/protocol_params.go:DoubleSignEvidenceVerifyPerByteGas"
-    src_live: "Chapel eth_call 0x70 @ 140600508 -> 0x..01a1a21b0e78; BSC mainnet @ 131459876 -> 0x"
+    src_live: "BSC mainnet eth_call 0x70 @ 140865467 -> 0x..01a29e99a592; before Jenner @ 131459876 -> 0x"
   dynamic_range:
     name: CAS20 token precompiles
-    status: pending
+    status: added
     fork: jenner
     severity: high
     pattern: "bytes[0:2] == 0xCA52 AND bytes[2:10] all zero"
@@ -340,8 +353,8 @@ system_contracts:
   "0x0000000000000000000000000000000000002004": {name: GovernorContract, status: added, src: "core/systemcontracts/const.go:GovernorContract, core/systemcontracts/upgrade.go:pasteurUpgrade",
     note: "bytecode replaced by the client at Pasteur (BEP-695 governance hardening; bsc-genesis-contract 041881a0)"}
   "0x0000000000000000000000000000000000002005": {name: GovTokenContract, status: added, src: "core/systemcontracts/const.go:GovTokenContract"}
-  "0x0000000000000000000000000000000000002007": {name: PaymentLaneContract, status: pending, fork: jenner,
-     note: "BEP-703, installed at Jenner; holds the lane ratio and the listed payment contracts", src: "core/systemcontracts/const.go:PaymentLaneContract, core/paymentlane/paymentlane.go:ContractAddress"}
+  "0x0000000000000000000000000000000000002007": {name: PaymentLaneContract, status: added, fork: jenner,
+     note: "BEP-703, installed at Jenner; holds the lane ratio and the listed payment contracts", src_live: "eth_getCode @ 140865467 -> 3,540 bytes", src: "core/systemcontracts/const.go:PaymentLaneContract, core/paymentlane/paymentlane.go:ContractAddress"}
   "0x0000000000000000000000000000000000002006": {name: TimelockContract, status: added, src: "core/systemcontracts/const.go:TimelockContract"}
   "0x0000000000000000000000000000000000003000": {name: TokenRecoverPortalContract, status: added, src: "core/systemcontracts/const.go:TokenRecoverPortalContract"}
   mutable_bytecode:
@@ -477,16 +490,20 @@ pq_tx:
     bep-736:
       name: "BEP-736 Post-Quantum Signature Verification Precompiles"
       kind: precompile
-      stage: proposed
+      stage: testnet
       moves: {pq_verifier: precompile}
       note: >-
-        Draft, merged into the BEPs repository on 2026-12-03 with no activation
-        date. ML-DSA-44 for 10,000 gas and SLH-DSA-SHA2-128s for 60,000. Input
-        is the public key, a 32-byte message, then the signature. The addresses
-        are unsettled: the BEP says 0x101 and 0x102, while the open draft client
-        change uses 0x71 and 0x72. None of the four answers as a precompile on
-        mainnet or the public testnet (probed 2026-12-12).
-      src_doc: "https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP-736.md, https://github.com/bnb-chain/bsc/pull/3917"
+        Live on the Chapel testnet since the Hooke fork (2026-12-21 06:30 UTC,
+        block 149720805); mainnet is unscheduled at v1.8.3. The shipped client
+        settled what the 2026-12-03 draft left open: ML-DSA-65 (not -44) at 0x71
+        for 9,000 gas, and SLH-DSA-SHA2-128s at 0x72 for 30,000, both through
+        Cloudflare's circl v1.6.5. Input is exactly the public key, a 32-byte
+        message, then the signature; any other length returns a 32-byte zero
+        rather than reverting, and so does a bad signature. A verifier only:
+        nothing here lets a post-quantum key authorize a transaction.
+      src: "core/vm/contracts_pq.go:mlDSA65Verify, core/vm/contracts_pq.go:slhDSASHA2128sVerify, params/protocol_params.go:MLDSA65VerifyGas, params/protocol_params.go:SLHDSASHA2128sVerifyGas, core/vm/contracts.go:precompiledContractsHooke"
+      src_live: "Chapel eth_call 0x71 / 0x72 @ 149992755 -> 32-byte zero; eth_estimateGas 30,354 / 51,396"
+      src_doc: "https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP-736.md, https://github.com/bnb-chain/bsc/releases/tag/v1.8.3"
     bep-713:
       name: "BEP-713 Post-Quantum Cryptography Migration Roadmap for BSC"
       kind: roadmap
@@ -568,9 +585,10 @@ header_fields:
 
 gotchas:
   - >-
-    0x70 IS AN EMPTY ACCOUNT UNTIL 2026-12-08. A contract calling the BEP-706 millisecond
-    precompile on mainnet before Jenner gets a successful call and no data. Testing on Chapel will
-    not show this, because Chapel has had it since 2026-10-29.
+    0x71 AND 0x72 ARE EMPTY ACCOUNTS ON MAINNET. Chapel has had the BEP-736 post-quantum
+    verifiers since 2026-12-21, so a contract tested there gets a 32-byte answer; on mainnet the
+    same call succeeds and returns nothing, which a caller that only checks success reads as a
+    verified signature unless it also checks the return length.
   - >-
     `block.prevrandao` RETURNS 1 OR 2. BSC never took the merge rung: 0x44 is
     still DIFFICULTY in every instruction set it can select, and Parlia's

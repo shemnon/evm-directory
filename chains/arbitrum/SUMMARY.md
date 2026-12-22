@@ -2,9 +2,18 @@
 
 **Chain ID 42161 · role: `fork` · upstream: go-ethereum (OffchainLabs fork) · baseline: Osaka (ArbOS 50)**
 
-Reference: [OffchainLabs/nitro `v3.12.2`](https://github.com/OffchainLabs/nitro), with the
-pinned `go-ethereum` submodule at `5eee8f54`. EVM facts come from the submodule, ArbOS
+Reference: [OffchainLabs/nitro `v3.13.0`](https://github.com/OffchainLabs/nitro), with the
+pinned `go-ethereum` submodule at `282af63b`. EVM facts come from the submodule, ArbOS
 facts from nitro.
+
+**Re-pin 2026-12-22 (v3.12.2 → v3.13.0).** Arbitrum One runs ArbOS 61 (`arbOSVersion()` →
+116). v3.13.0 carries **ArbOS 70**, the Amsterdam-equivalent: Amsterdam opcodes, ETH transfer
+logs, EIP-8246 SELFDESTRUCT and an EIP-7997 factory. It is **debug-only** in this release:
+`MaxArbosVersionSupported` is still 61 and 70 is `MaxDebugArbosVersionSupported`, and no AIP
+schedules it. It is recorded as a pending timeline entry and moves no fact. The release also
+removes multi-dimensional gas metering and the `multiGasUsed` receipt field, which this row
+never recorded. PQ: the 2026-12-17 Offchain Labs roadmap (see `pq_tx`) has no code in
+this release.
 
 ## The headline: a six-address collision with BSC
 
@@ -165,7 +174,7 @@ transactions".
 ## Re-verify
 
 ```
-git clone --depth 1 --branch v3.12.2 https://github.com/OffchainLabs/nitro
+git clone --depth 1 --branch v3.13.0 https://github.com/OffchainLabs/nitro
 cd nitro && git submodule update --init --depth 1 go-ethereum
 grep "^var Arb" go-ethereum/core/types/arbitrum_signer.go     # 19 precompiles
 sed -n '48,54p' go-ethereum/core/types/transaction.go          # 7 tx types

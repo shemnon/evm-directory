@@ -2,7 +2,7 @@
  "pages": {
   "axes/block-metrics.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -54,7 +54,7 @@
   },
   "axes/crypto-migration.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -106,7 +106,7 @@
   },
   "axes/cryptography.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -158,7 +158,7 @@
   },
   "axes/eips.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -210,7 +210,7 @@
   },
   "axes/fees-envelope.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -262,7 +262,7 @@
   },
   "axes/lineage.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -314,7 +314,7 @@
   },
   "axes/opcodes.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -366,7 +366,7 @@
   },
   "axes/ordering.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -418,7 +418,7 @@
   },
   "axes/p2p.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -470,7 +470,7 @@
   },
   "axes/pq-tx.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -522,7 +522,7 @@
   },
   "axes/precompiles.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -574,7 +574,7 @@
   },
   "axes/proofs.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -626,7 +626,7 @@
   },
   "axes/system-contracts.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -678,7 +678,7 @@
   },
   "axes/tx-types.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -730,8 +730,8 @@
   },
   "chains/arbitrum.html": {
    "inputs": {
-    "chains/arbitrum/SUMMARY.md": "257a4dfa19fd3f72",
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/SUMMARY.md": "5d19c7da38ffedd9",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "findings.yaml": "9d27fd67f35a2358",
     "operators.yaml": "3d8ffcc5ccd88228"
    }
@@ -893,7 +893,7 @@
   },
   "chains/index.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -1167,7 +1167,7 @@
   },
   "index.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",
@@ -1219,7 +1219,7 @@
   },
   "silent-divergences.html": {
    "inputs": {
-    "chains/arbitrum/chain.yaml": "f2794039ec16664d",
+    "chains/arbitrum/chain.yaml": "726e40549429ed96",
     "chains/arc/chain.yaml": "59bec8ab7bc39ddc",
     "chains/artela/chain.yaml": "c5cc2767bf74c25d",
     "chains/autonomys/chain.yaml": "62b5cc288687b15e",

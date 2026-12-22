@@ -20,13 +20,13 @@ lineage:
 client:
   name: nitro
   repo: https://github.com/OffchainLabs/nitro
-  version: v3.12.2
-  commit: 5f02f3f03076343061f167e81b8e82ec5518064b
+  version: v3.13.0
+  commit: b72783f5a8cccaf59884d78a1b1c1c0a073fa631
   language: go + rust
   submodule:
     name: go-ethereum
     repo: https://github.com/OffchainLabs/go-ethereum
-    commit: 30456d24d3cff444d3b0f246e9c7609477c7d4a1
+    commit: 282af63b9086edbad2ec015ab27dfac48b1ac483
     pinned_by: {how: submodule, path: "go-ethereum"}
 
 consensus:
@@ -54,7 +54,10 @@ forks:
      note: "also SingleGasConstraints"}
   - {name: "ArbOS 60", mainnet_equivalent: null,
      note: "MultiGasConstraints, StylusContractLimit, TransactionFiltering, StylusActivationGas"}
-  - {name: "ArbOS 61", mainnet_equivalent: null, note: "MaxArbosVersionSupported in this release"}
+  - {name: "ArbOS 61", mainnet_equivalent: null, note: "MaxArbosVersionSupported in this release, and the version Arbitrum One runs (ArbSys.arbOSVersion() -> 116 = 55 + 61, 2026-12-22)"}
+  - {name: "ArbOS 70", status: pending, mainnet_equivalent: amsterdam,
+     src: "go-ethereum/params/config_arbitrum.go:MaxDebugArbosVersionSupported",
+     note: "DEBUG-ONLY IN v3.13.0: ArbosVersion_Amsterdam = ArbosVersion_70, but MaxArbosVersionSupported is still 61 and 70 is only MaxDebugArbosVersionSupported. The release notes list Amsterdam opcodes, ETH transfer logs, EIP-8246 SELFDESTRUCT, an EIP-7997 deterministic factory, permissioned Stylus activation and Glamsterdam-aware L1 pricing. No AIP or activation date as of 2026-12-22. Not a pin input; facts on this row stay at ArbOS 61"}
 
 eips:
   1559:

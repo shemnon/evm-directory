@@ -413,15 +413,21 @@ proofs:
 pq_tx:
   initiatives:
     offchain-labs-pq:
-      name: "Offchain Labs post-quantum working group"
+      name: "Arbitrum Roadmap for Post-Quantum and AI-Resistant Security in 2027"
       kind: roadmap
       stage: roadmap
+      moves: {tx_format: account-code, classical_key: retirable}
       note: >-
-        Announced 2026-12-05. It plans to align with Ethereum so wallets
-        implement one post-quantum path, and prefers the SPHINCS family of
-        hash-based signatures for accounts and transactions. No dates are given,
-        and the Arbitrum DAO decides any upgrade to Arbitrum One.
-      src_doc: "https://panews.io/articles/01a24593-0471-7785-aa3e-8b9895fa5694"
+        Offchain Labs' working group (announced 2026-12-05) published its roadmap on
+        2026-12-17: most of the work in the first half of 2027, in step with Ethereum.
+        Accounts keep their address and balance and register a post-quantum key through
+        EIP-8141 frame transactions, shipped in the ArbOS upgrade that implements
+        Hegotá; leanSPHINCS is the leading scheme. A registration window then runs
+        until ECDSA is switched off, a step the post says "may come after 2027" and
+        leaves to the Arbitrum DAO, with a zero-knowledge seed-phrase recovery path for
+        accounts that miss it. A batch's post-quantum signatures would be replaced by
+        one aggregate proof. No Arbitrum code, testnet or DAO proposal exists yet.
+      src_doc: "https://blog.arbitrum.io/post-quantum-roadmap-2027/, https://panews.io/articles/01a24593-0471-7785-aa3e-8b9895fa5694"
 
 fee_model:
   metering: gas (plus Stylus "ink" for WASM execution)
@@ -437,6 +443,20 @@ header_fields:
   added: []
   removed: []
   modified: []
+
+crypto_migration:
+  control:
+    initiatives:
+      security-council-pq:
+        name: "Post-quantum Security Council multisig"
+        stage: roadmap
+        moves: post-quantum
+        note: >-
+          The 2026-12-17 roadmap says engineering is "already under way" to move the
+          Security Council, which can upgrade Arbitrum One's contracts, to a
+          post-quantum signing setup. It needs no change to Ethereum or to the Arbitrum
+          protocol. No scheme or date is given.
+        src_doc: "https://blog.arbitrum.io/post-quantum-roadmap-2027/"
 
 gotchas:
   - >-

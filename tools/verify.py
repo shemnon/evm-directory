@@ -936,17 +936,23 @@ def ex_flare():
     names = consts(s) | consts(na)
     g = block(s, "var PrecompiledContractsGranite = ")
     if not g: raise ExtractError("flare: no Granite map")
-    warp = re.search(r'ContractAddress = common\.HexToAddress\("(0x[0-9a-fA-F]+)"\)',
-                     text("flare", p + "precompile/contracts/warp/module.go"))
-    if not warp: raise ExtractError("flare: no Warp address")
-    # The P-chain gateway is a module precompile like Warp, scheduled by vm.go whenever
-    # HeliconTimestamp is set. It is never in the static Granite map, so reading only
-    # that map passed with the gateway undeclared.
-    pcg = re.search(r'ContractAddress = common\.HexToAddress\("(0x[0-9a-fA-F]+)"\)',
-                    text("flare", p + "precompile/contracts/pchaingateway/module.go"))
-    if not pcg: raise ExtractError("flare: no P-chain gateway address")
+    # Warp and the P-chain gateway are dispatched by `RulesExtra.PrecompileOverride`
+    # (Warp from Durango, the gateway from Helicon). Before AvalancheGo v1.15.3 each
+    # registered itself as a module (`module.go`); upstream deleted the module registry,
+    # and the address moved to the package's contract.go. The gateway is never in the
+    # static Granite map, so reading only that map passed with it undeclared.
+    def addr(pkg):
+        d = p + "precompile/contracts/" + pkg + "/"
+        mod = text("flare", d + "module.go")
+        m = re.search(r'ContractAddress = common\.HexToAddress\("(0x[0-9a-fA-F]+)"\)',
+                      mod or text("flare", d + "contract.go"))
+        if not m: raise ExtractError("flare: no %s address" % pkg)
+        if not mod and "addr == " + pkg + ".ContractAddress" not in block(s, "PrecompileOverride("):
+            raise ExtractError("flare: %s not dispatched in PrecompileOverride" % pkg)
+        return int(m.group(1), 16)
+    warp, pcg = addr("warp"), addr("pchaingateway")
     entries = go_named_entries(g, names)
-    return Found(set(entries) | {int(warp.group(1), 16), int(pcg.group(1), 16)},
+    return Found(set(entries) | {warp, pcg},
                  {a for a, t in entries.items() if t == "DeprecatedContract"})
 
 def ex_cosmos_evm():

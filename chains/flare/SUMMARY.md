@@ -2,13 +2,17 @@
 
 **Role:** `fork` · **Upstream:** `ethereum` (via avalanchego + coreth) · **Chain ID:** 14 ·
 **Baseline:** Cancun
-**Client:** [`flare-foundation/go-flare`](https://github.com/flare-foundation/go-flare) `v1.15.1`
-(`9eacc2d2ad452489f8e9bfaf10af62553b9cdae2`) — a monorepo fork of *both*
-avalanchego `v1.15.1`, with coreth grafted under `avalanchego/graft/coreth`
+**Client:** [`flare-foundation/go-flare`](https://github.com/flare-foundation/go-flare) `v1.15.4`
+(`103a17525429cd6c84084884b415cc0813245c81`) — a fork of avalanchego `v1.15.3` plus a
+Flare-only mempool patch. What is left of coreth sits under `avalanchego/graft/coreth`
 **Live probes:** `https://flare-api.flare.network/ext/C/rpc` @ block `68124744`
 
 **Since Helicon (2026-11-11 14:00 UTC, block 74288674) the C-chain is not Coreth.** A
-transition VM hands execution to SAE (ACP-194). Blocks are accepted first and executed
+transition VM handed execution to SAE (ACP-194). From go-flare v1.15.2 the coreth VM
+is deleted outright: SAE is the only C-chain VM, and it replays pre-Helicon blocks through
+Flare's legacy `graft/coreth/core` transaction code. Most of this row's coreth citations
+moved to `vms/saevm` at the v1.15.4 re-pin (2026-12-22), and no Flare fork moved. Mainnet's
+RPC still answers v1.15.1 (`9eacc2d2`), which runs the same Flare rules. Blocks are accepted first and executed
 afterwards. A header's `stateRoot` is the root of the last *settled* block. "latest"
 means the last executed block, and "safe" and "finalized" mean the last settled one.
 Every transaction pays for at least half its gas limit. A new Flare-only precompile at

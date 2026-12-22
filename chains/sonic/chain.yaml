@@ -30,7 +30,8 @@ lineage:
   fork_of: go-ethereum
   sync_point: >-
     go.mod requires `github.com/ethereum/go-ethereum v1.17.1` and `replace`s it with
-    `github.com/0xsoniclabs/go-ethereum` @ e9dfccd4 (2026-05-07), whose
+    `github.com/0xsoniclabs/go-ethereum` @ be5ffce0 (2026-11-12; e9dfccd4 until v2.2.6, the
+    one added commit is a separate initcode limit for CREATE/CREATE2), whose
     version/version.go reads 1.17.2-stable. The dataset's Ethereum row pins geth
     v1.17.8 — Sonic is six patch releases behind upstream (1.17.2 to 1.17.8), not
     four years.
@@ -47,8 +48,8 @@ lineage:
 client:
   name: sonic
   repo: https://github.com/0xsoniclabs/sonic
-  version: v2.2.6
-  commit: 8bfeb59e34a6883b9ace6362dbaa7eb5a52ea212
+  version: v2.2.8
+  commit: 5ae49e1579868f925942187912c1125adcfaea53
   language: go
   note: >-
     The pinned tag is what mainnet is actually running: `web3_clientVersion` returns
@@ -70,7 +71,7 @@ client:
     dependency.
   companion_repos:
   - {name: go-ethereum, repo: "https://github.com/0xsoniclabs/go-ethereum",
-     commit: e9dfccd41dbeaafc8489794ca8e01906929f24ab, language: go,
+     commit: be5ffce032c8f3509eed190ca7c4ff73c3babd93, language: go,
      pinned_by: {how: manifest, path: "go.mod"},
      provides: "state transition, precompiles, tx types, signer, RLP header — a patch fork of upstream geth 1.17.2-dev"}
   - {name: tosca, repo: "https://github.com/0xsoniclabs/tosca",
@@ -98,15 +99,18 @@ consensus:
     (api/ethapi/api.go:noUncles). Timestamps are NANOSECOND-precision internally,
     which is why no fork on this chain can be gated on a timestamp — see forks.
 
-baseline_fork: prague
+baseline_fork: osaka
 baseline_note: >-
-  Measured, not claimed. `eth_config` at the probed block reports the live precompile
-  set as 0x01-0x11 — the Prague set, EIP-2537 BLS included, with NO 0x0100 — plus
-  HISTORY_STORAGE_ADDRESS (EIP-2935). Type 0x04 (EIP-7702) transactions were observed
-  in live blocks. Osaka is fully implemented in the client (Brio: CLZ, P256VERIFY,
-  EIP-7823/7883/7825/7934) and is NOT activated: `eth_config.next` is null, and a
-  CLZ probe fails on-chain. Prague is also where the header stops making sense as a
-  mainnet fork at all — see header_fields.
+  Measured, not claimed — and CORRECTED on 2026-12-22. Brio (Osaka-equivalent) has been
+  live since block 79703388 (2026-09-22 11:36:09 UTC). This row said "not scheduled"
+  for three months because its only probe, at 78050451, predated the switch. Across the
+  boundary a CLZ probe fails at 79703387 and returns 0xff at 79703388, and P256VERIFY at
+  0x0100 returns empty and then 0x…01 for the same valid vector. `eth_getRules` shows
+  Upgrades.Brio and Upgrades.TransactionBundles turning true between epochs 96483 and
+  96485. CAUTION: `eth_config.current.precompiles` still lists only 0x01-0x11, without
+  0x0100, though 0x0100 answers. Sonic's eth_config under-reports its own precompile
+  set, so do not read Sonic's fork level off eth_config alone. Prague is also where the
+  header stops making sense as a mainnet fork at all — see header_fields.
 
 forks:
   src: "opera/hardforks.go:GetAllHardForksInOrder, opera/rules.go:Upgrades"
@@ -140,13 +144,13 @@ forks:
       live `Upgrades` struct carries both, and `activeSystemContracts` only lists the
       subsidy registry when that flag is true, which is how the flag is observable.
   - name: Brio
-    status: pending
-    activation_time: null
+    activation_time: 1790076969
     mainnet_equivalent: osaka
     src: "opera/hardforks.go:GetBrioUpgrades, opera/vm_config.go:GetVmConfig"
-    src_live: "eth_config @ 78050451 -> next: null; eth_call CLZ probe @ 78050451 -> execution unsuccessful"
+    src_live: "eth_config @ 84467969 -> current.blockHeight 0x4c02d5c (79703388), current.activationTime 1790076969; eth_getRules @ epoch 96483 -> Upgrades.Brio false, @ latest -> true; CLZ probe @ 79703387 -> execution unsuccessful, @ 79703388 -> 0xff"
     note: >-
-      Fully shipped in v2.2.0 and not scheduled. Brio switches the interpreter from
+      LIVE SINCE BLOCK 79703388 (2026-09-22 11:36:09 UTC), enabled by a governed
+      network-rules update together with TransactionBundles. Shipped in v2.2.0. Brio switches the interpreter from
       LFVM to SFVM, raises max code size to 48 KiB and initcode to 96 KiB, adds CLZ
       and P256VERIFY, applies EIP-7823/7883 to MODEXP, introduces a per-transaction
       gas cap and a 10 MiB block RLP cap — and turns OFF nothing.
@@ -246,56 +250,62 @@ eips:
     src: evmcore/tx_validation.go:ValidateTxForNetwork
     note: "floor data gas enforced at Allegro"
   7825:
-    status: pending
+    status: modified
     fork: Brio
+    severity: high
     src: "opera/vm_config.go:GetVmConfig, go-ethereum/core/state_transition.go:preCheck"
+    src_live: "eth_getRules @ epoch-latest, block 84467969 (2026-12-22) -> Economy.Gas.MaxEventGas 30000000"
     note: >-
-      TODAY THERE IS NO PER-TRANSACTION GAS CAP. Upstream geth applies
-      `params.MaxTxGas` only when `rules.IsOsaka`, and Osaka is not active here, so
-      the 16,777,216 ceiling every other Osaka-era chain enforces is absent. At Brio,
-      Sonic does not adopt that number: it sets `vm.Config.MaxTxGas` from
-      `Economy.Gas.MaxEventGas`, an ON-CHAIN RULE. The cap becomes governance-set
-      rather than protocol-constant.
+      A PER-TRANSACTION CAP SINCE BRIO, but not Osaka's number. Sonic does not adopt
+      16,777,216. It sets `vm.Config.MaxTxGas` from `Economy.Gas.MaxEventGas`, an ON-CHAIN
+      RULE, 30,000,000 on 2026-12-22. The cap is governance-set rather than protocol-constant,
+      and it is 1.79x mainnet's. Before block 79703388 there was no cap at all.
   170:
-    status: pending
+    status: modified
     fork: Brio
     src: "opera/vm_config.go:SonicPostAllegroMaxCodeSize, go-ethereum/core/vm/common.go:CheckMaxCodeSize"
-    note: "48 KiB (2x EIP-170) from Brio; 24 KiB today because MaxCodeSize is nil and geth's default applies"
+    note: "48 KiB (2x EIP-170) since Brio (block 79703388); 24 KiB before it, because MaxCodeSize was nil and geth's default applied"
   3860:
-    status: pending
+    status: modified
     fork: Brio
-    src: "opera/vm_config.go:SonicPostAllegroMaxInitCodeSize, go-ethereum/core/vm/common.go:CheckMaxInitCodeSize"
-    note: "96 KiB initcode (2x EIP-3860) from Brio"
+    src: "opera/vm_config.go:SonicPostAllegroMaxInitCodeSize, opera/vm_config.go:SonicPostAllegroVMCreateMaxInitCodeSize"
+    note: >-
+      TWO LIMITS SINCE v2.2.8. A creation TRANSACTION may carry 96 KiB of initcode (2x
+      EIP-3860), but CREATE/CREATE2 inside the EVM are held to 48 KiB
+      (`MaxInitCodeSizeVMCreate`, added by geth-fork commit be5ffce0 and wired in sonic
+      v2.2.8 with no fork gate beyond Brio). Mainnet has one limit for both. v2.2.6 applied
+      96 KiB to both, so the in-EVM limit tightened in a point release on an already-live
+      fork. No changelog entry explains it.
   7951:
-    status: pending
+    status: inherited
     fork: Brio
     severity: high
     src: "opera/vm_config.go:GetVmConfig, tests/secp256r1_precompile_test.go:TestSECP256r1_VerifySignatureInBrio"
-    src_live: "eth_call 0x0100 @ 78050451 with the client's own valid test vector -> 0x (mainnet control returns 0x…01)"
+    src_live: "eth_call 0x0100 @ 79703387 with the client's own valid test vector -> 0x; @ 79703388 -> 0x…01"
     note: >-
-      See precompiles.0x0100. The client's own test asserts the empty-return
+      Live since Brio (block 79703388). See precompiles.0x0100. The client's own test asserts the empty-return
       behaviour for Sonic and Allegro and charges 6900 gas at Brio, matching mainnet
       EIP-7951 rather than RIP-7212's 3450.
   7939:
-    status: pending
+    status: inherited
     fork: Brio
     src: tosca/go/interpreter/sfvm/instructions.go:opClz
-    src_live: "eth_call CLZ initcode @ 78050451 -> execution unsuccessful"
+    src_live: "eth_call CLZ state-override code 0x60011e5f5260205ff3 @ 79703387 -> execution unsuccessful; @ 79703388 -> 0xff"
   7823:
-    status: pending
+    status: inherited
     fork: Brio
     src: changelog.md
-    note: "MODEXP input-length restriction, Brio only. No cap today — contrast zkSync's 32-byte operand limit."
+    note: "MODEXP input-length restriction, live since Brio (block 79703388). No cap before it."
   7883:
-    status: pending
+    status: inherited
     fork: Brio
     src: changelog.md
-    note: "MODEXP repricing, Brio only"
+    note: "MODEXP repricing, live since Brio (block 79703388)"
   7934:
-    status: pending
+    status: inherited
     fork: Brio
     src: changelog.md
-    note: "10 MiB RLP block-size cap, Brio only"
+    note: "10 MiB RLP block-size cap, live since Brio (block 79703388)"
   7910:
     status: added
     src: api/ethapi/config.go:activeSystemContracts
@@ -335,16 +345,15 @@ non_eip_specs:
       row in this dataset has.
   - id: TransactionBundles
     name: "Atomically executed transaction bundles"
-    adoption: optional
-    availability: optional
+    adoption: adopted
     activation_condition: "Upgrades.TransactionBundles flag in on-chain network rules; client v2.2+"
     src: "opera/rules.go:Upgrades, evmcore/tx_validation.go:validateBundleTransactions"
+    src_live: "eth_getRules @ epoch 96483 -> Upgrades.TransactionBundles false; @ latest (block 84467969) -> true"
     src_doc: https://docs.soniclabs.com/
     note: >-
-      Not observable as enabled at the probed block: `eth_config` does not surface the
-      flag and the changelog ties bundles to Brio, which is not active. Recorded
-      because the RPC surface (`sonic_prepareBundle`, `sonic_submitBundle`,
-      `sonic_getBundleInfo`) and the validation path are in the pinned client.
+      ENABLED ON MAINNET with Brio at block 79703388 (2026-09-22). `eth_config` does not
+      surface the flag; `eth_getRules` does. The RPC surface is `sonic_prepareBundle`,
+      `sonic_submitBundle` and `sonic_getBundleInfo`.
   - id: SingleProposerBlockFormation
     name: "Single-proposer block formation"
     adoption: optional
@@ -438,26 +447,25 @@ tx_authorization:
         surcharge. A tool classifying protocol vs user traffic by type byte counts
         these as ordinary legacy transactions.
     secp256r1:
-      status: pending
+      status: added
       authorizes: never
       precompile: "0x0100"
       fork: Brio
       note: >-
-        The precompile arrives at Brio and a P-256 key still will not be able to
-        authorize a Sonic transaction. Today the address is an empty account — see
-        precompiles.0x0100.
+        The precompile has been live since Brio (block 79703388), and a P-256 key still
+        cannot authorize a Sonic transaction. See precompiles.0x0100.
 
 precompiles:
   base_map:
     status: inherited
     present: "0x01-0x11"
-    p256verify: pending
+    p256verify: true
     src: go-ethereum/core/vm/contracts.go:PrecompiledContractsPrague
     note: >-
       The 0x01-0x11 set is upstream geth's, unmodified: Tosca's geth_adapter decides
       membership by looking up geth's own PrecompiledContractsPrague map, so BLS
-      12-381 0x0b-0x11 are present with no repricing or caps. P256VERIFY at 0x0100 is
-      pending (Brio) — and in the silent-P256 class until then, see the 0x0100 row.
+      12-381 0x0b-0x11 are present with no repricing or caps. P256VERIFY at 0x0100 has
+      been live since Brio (block 79703388); see the 0x0100 row.
   note: >-
     The 0x01-0x11 set is upstream geth's, unmodified: the Sonic geth fork touches
     `core/vm/contracts.go` only to add the `PrecompiledStateContract` interface, and
@@ -489,20 +497,17 @@ precompiles:
       it means to be.
   "0x0100":
     name: P256VERIFY
-    status: pending
-    severity: high
+    status: inherited
     fork: Brio
     src: opera/vm_config.go:GetVmConfig
-    src_live: "eth_call @ 78050451 with the 160-byte valid vector from tests/secp256r1_precompile_test.go -> 0x; the same calldata on Ethereum mainnet -> 0x…01"
+    src_live: "eth_call @ 79703387 with the 160-byte valid vector from tests/secp256r1_precompile_test.go -> 0x; @ 79703388 and @ 84467969 -> 0x…01"
     note: >-
-      IN THE SILENT-P256 CLASS, by a cause of its own. On
-      Hyperliquid 0x0100 is simply empty. On Sei it is empty while the chain HAS
-      P256VERIFY elsewhere. On Sonic it is empty because the chain has not activated
-      Osaka — the feature is written, tested and shipped in the pinned client and
-      switched off. The observable is identical in all three cases and identical to a
-      valid-signature rejection under EIP-7951: empty output, no revert, no error. A
-      passkey wallet deployed here verifies nothing and reports "invalid signature"
-      forever, and will start working on a date nobody has set.
+      LEFT THE SILENT-P256 CLASS AT BRIO (block 79703388, 2026-09-22). Before that block,
+      0x0100 returned empty output for a VALID signature, the same as an EIP-7951
+      rejection, so a passkey wallet saw "invalid signature" for everything. From that
+      block it verifies at 6900 gas. One residue: `eth_config.current.precompiles` still
+      omits 0x0100, so a tool that builds its precompile list from eth_config will
+      think it is absent.
 
 system_contracts:
   note: >-
@@ -627,14 +632,12 @@ opcodes:
   added: []
   removed: []
   modified: []
-  pending:
-    - {op: "0x1e", name: CLZ, spec: EIP-7939, fork: Brio,
-       src: tosca/go/interpreter/sfvm/instructions.go:opClz}
+  pending: []
   src: "tosca/go/interpreter/sfvm/sfvm.go:newestSupportedRevision, opera/vm_config.go:sfvmFactory"
   note: >-
     ZERO opcode-set divergence at the live fork, and that is the interesting part
     given WHERE the opcodes are implemented. The jump table is not geth's — every
-    Sonic transaction runs on Tosca's LFVM today and on SFVM from Brio, a separate Go
+    Sonic transaction ran on Tosca's LFVM before Brio and runs on SFVM since (block 79703388), a separate Go
     EVM whose gas constants (`SstoreSetGasEIP2200` = 20000, `SstoreClearsSchedule…` =
     15000, …) are the spec's. Equality here is a claim about two implementations
     agreeing, backed by Tosca's conformance-testing harness and by
@@ -1017,8 +1020,8 @@ gotchas:
   - >-
     `gasLimit` IS 5,000,000,000 AND MEANS NOTHING. It is a technical ceiling; real
     capacity is a per-second gas-power allocation shared among validators by stake.
-    There is also no per-transaction gas cap today — geth applies EIP-7825's
-    16,777,216 only at Osaka, and Osaka is not active here.
+    The per-transaction cap since Brio is the on-chain MaxEventGas (30,000,000 on
+    2026-12-22), not EIP-7825's 16,777,216. Before Brio there was none.
   - >-
     PROTOCOL TRANSACTIONS HAVE NO TYPE BYTE AND NO SIGNATURE. They are legacy 0x00
     transactions with `v = 0, r = 0`, and the SENDER IS READ OUT OF THE `s` FIELD.
@@ -1057,7 +1060,7 @@ gotchas:
     and processing continues. Inherited from Fantom and still live.
   - >-
     THE TRACER AND THE CHAIN RUN DIFFERENT EVMS. Consensus execution uses Tosca's
-    LFVM (SFVM from Brio); `InterpreterForTracing` uses geth's. Two implementations,
+    SFVM (LFVM before Brio, block 79703388); `InterpreterForTracing` uses geth's. Two implementations,
     conformance-tested against each other, but a trace is not a replay of the same
     code.
   - >-

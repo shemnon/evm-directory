@@ -270,7 +270,7 @@
     indicates neither shared lineage nor a particular fork level.
 
 - id: p256-silent-invalid
-  title: P-256 verification returns empty output on five chains, for five reasons
+  title: P-256 verification returns empty output on four chains, for four reasons
   axis: cryptography
   rank: 8
   lede: >-
@@ -287,9 +287,6 @@
       ABI-dispatched as `verify(bytes)` with per-byte gas, where a raw 160-byte RIP-7212
       call reverts. Code written against `0x0100` finds nothing and is told "invalid";
       code written against `0x1011` runs.
-    sonic: >-
-      `0x0100` is empty because the precompile map is Prague's and Osaka never
-      activated.
     injective: >-
       `0x0100` is empty because the fork level cannot reach Osaka at all, overriding the
       Cosmos EVM framework's entry, which does carry it. Proven live with a known-valid
@@ -300,19 +297,21 @@
       has never activated, so `0x0100` answers empty.
   body: >-
     EIP-7951 signals an invalid signature by returning empty output — byte-identical to
-    what a call to an absent precompile returns. On five rows here `0x0100` is empty, so
+    what a call to an absent precompile returns. On four rows here `0x0100` is empty, so
     every P-256 verification against it reports "invalid" with no revert and no error,
     and each row gets there differently. On Hyperliquid the address is simply an empty
     account. On Sei it is empty even though the chain DOES implement P256VERIFY, at
-    `0x1011`, ABI-dispatched as `verify(bytes)`, where a raw 160-byte call reverts. On
-    Sonic the precompile map is Prague's and Osaka never activated. On Injective the
+    `0x1011`, ABI-dispatched as `verify(bytes)`, where a raw 160-byte call reverts. On Injective the
     fork level cannot reach Osaka at all, overriding the Cosmos EVM framework's entry,
     which does carry it. On Polygon zkEVM it is implemented as `p256Verify_zkevm` and
     present in a forkID that has never activated. A passkey wallet ported to any of them
     is broken and looks merely strict. Distinguishing the cases requires a **valid**
     signature plus a mainnet control on identical calldata; calling the address and
     checking for output cannot separate them — which is why an address-diff survey
-    reports all five as fine.
+    reports all four as fine. Sonic was a fifth until its Brio upgrade (block 79703388,
+    2026-09-22) switched P256VERIFY on. This dataset recorded it as empty for three
+    months afterwards, because the only probe predated the switch and Sonic's own
+    `eth_config` still leaves `0x0100` out of its precompile list.
 
 - id: verify-is-not-sign
   title: Precompile verification and transaction authorization are independent

@@ -325,13 +325,13 @@
     is callable by contracts and is not an authentication method for senders.
     `tx_authorization` records the two separately.
   chains:
-    base: >-
-      The sharpest counter-example in the dataset. EIP-8130 enshrines a CLOSED set of
-      authenticators in the client — `AuthenticatorDispatch` routes a 20-byte selector
-      through a hardcoded chain over four canonical values — so on Base a P-256 or
-      WebAuthn key really can move a wei, and it is the CLIENT verifying the signature,
-      not account code. The same curve that is a contract tool elsewhere is a
-      first-class transaction signer here.
+    tempo: >-
+      The sharpest counter-example in the dataset. Tempo's transaction carries a
+      signature type, and P-256 and WebAuthn are live values beside secp256k1, so a
+      passkey moves funds directly and it is the CLIENT verifying the signature, not
+      account code. Base was the other example, through EIP-8130's enshrined
+      authenticators, until v1.7.0 replaced it with EIP-8430, which accepts secp256k1
+      only.
     sei: >-
       Sei has two authorization surfaces and only one is Ethereum's. An Ethereum
       transaction is secp256k1, recovered and stamped with no alternative branch — so
@@ -388,9 +388,9 @@
     cannot compute) and its Cosmos **multisig**; and Kaia's **role-based keys**, which
     are unpaired for two of their three roles — `validateSender` hardcodes
     `RoleTransaction`, so a query about a fee-payer authorization returns an incorrect
-    answer without reverting. The reverse pairing also occurs: Base's EIP-8130
-    enshrines a closed set of authenticators in the client, so a P-256 or WebAuthn key
-    can authorize a transaction there.
+    answer without reverting. The reverse pairing also occurs: Tempo's P-256 and
+    WebAuthn signature types authorize transactions in the client, the same curve that
+    is only a contract tool elsewhere.
 
 - id: no-post-quantum
   title: Post-quantum schemes can be verified, but none authorizes a transaction
@@ -1531,8 +1531,8 @@
     accepting it. Ethereum has two proposals for the second half, and ACDE #251 (2026-12-17) moved
     both into Hegotá's scope beside EIP-8141. EIP-8151 makes `ecrecover` respect account
     code. EIP-7851 adds an ECDSA-disabled delegation prefix, reversing its earlier
-    Declined status. Hegotá has no mainnet date. Base's EIP-8130,
-    gated off on mainnet, and a Monad draft both separate the address from the key.
+    Declined status. Hegotá has no mainnet date. A Monad draft separates the address from the
+    key; Base's EIP-8130 did too, until Base dropped it for EIP-8430, which does not.
 
 
     **Only Kaia, Hedera, Tron and Tempo let an account retire the original key today**, each

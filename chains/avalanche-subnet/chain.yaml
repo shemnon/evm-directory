@@ -26,8 +26,8 @@ lineage:
 client:
   name: subnet-evm (avalanchego graft/subnet-evm)
   repo: https://github.com/ava-labs/avalanchego
-  version: v1.15.3
-  commit: 983815fd993acf846a27749b598f0fea4d876a75
+  version: v1.15.4
+  commit: bcbf7be7a1f63cae85954a6e8ede1c52b2a8dfbb
   language: go
   note: >-
     RE-PINNED FROM ava-labs/subnet-evm, WHICH WAS ARCHIVED ON 2025-11-25. subnet-evm now
@@ -227,7 +227,7 @@ precompiles:
       every 0x0200.. address, so present only on L1s whose genesis or upgrade config
       names it. The last change is exposed on-chain via getGasPriceConfigLastChangedAt.
 
-      INERT AT v1.15.3. The precompile is registered and callable and it stores its
+      INERT AT v1.15.4 (unchanged since v1.15.3). The precompile is registered and callable and it stores its
       config, but no fee, header or block-building code outside its own package reads
       that config (the only reference is precompile/registry). Setting it changes
       nothing about pricing yet, so a deployment that enables it gets a working

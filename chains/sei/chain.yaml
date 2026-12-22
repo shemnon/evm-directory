@@ -19,7 +19,7 @@ lineage:
   ancestry: [ethereum]
   fork_of: go-ethereum
   sync_point: >-
-    sei-protocol/go-ethereum v1.15.7-sei-17, a fork of upstream geth v1.15.7.
+    sei-protocol/go-ethereum v1.15.7-sei-21-hf, a fork of upstream geth v1.15.7.
     The fork's newest precompile/rule set is PRAGUE. There is no Osaka branch in
     the fork's config or precompile switch, so Sei is one full fork generation
     behind mainnet and cannot reach Osaka semantics by configuration alone.
@@ -27,8 +27,8 @@ lineage:
 client:
   name: sei-chain
   repo: https://github.com/sei-protocol/sei-chain
-  version: v6.7.5
-  commit: 6c31ae622210480652121c4b59aed1ac5826b255
+  version: v6.8.0
+  commit: 4d01ff302c3332c3bac35bbd9ddd2b052662199b
   language: go
   note: >-
     sei-chain holds the Cosmos modules, the custom precompiles and the whole
@@ -44,14 +44,14 @@ client:
     mempool all cite into this clone.
   companion_repos:
   - {name: go-ethereum, repo: "https://github.com/sei-protocol/go-ethereum",
-     version: v1.15.7-sei-20-hf, commit: a0ea64345d3e06af3e5ff7e5c7e5876858863358,
+     version: v1.15.7-sei-21-hf, commit: 82f0f90982a9dcd4ba3615378b0f2d5598671449,
      pinned_by: {how: manifest, path: "go.mod"},
      provides: "the EVM interpreter, precompile base set, gas table and params.ChainConfig"}
 
 live_probe:
   endpoint: https://evm-rpc.sei-apis.com
   chain_id: 1329
-  observed_at_block: 226969278
+  observed_at_block: 250241407
 
 consensus:
   engine: >-
@@ -184,12 +184,12 @@ forks:
     defaulted to 0 — Sei was born Prague-equivalent and has never run a
     named Ethereum hard fork on mainnet. (2) Sei's own versioned software
     upgrades ("v6.0.0", "v6.4.0", ...), which are governance-scheduled Cosmos
-    upgrade handlers and are what actually gates precompile behaviour: each
-    custom precompile carries a per-upgrade version map and the active version
-    is chosen by the height at which that named upgrade completed
-    (x/evm/keeper/keeper.go:GetCustomPrecompilesVersions). "Which fork is Sei
-    on" therefore has no single answer, and the Ethereum-fork answer is not the
-    one that determines precompile semantics.
+    upgrade handlers and are what actually gates precompile behaviour. Until
+    v6.8 each custom precompile carried a per-upgrade version map, chosen by the
+    height at which that named upgrade completed; v6.8 replaced that with one
+    current set, so the upgrade heights themselves are now the only record.
+    "Which fork is Sei on" therefore has no single answer, and the
+    Ethereum-fork answer is not the one that determines precompile semantics.
   timeline:
   - {name: prague, mainnet_equivalent: prague, activation_condition: "genesis (PragueTime = 0)",
      note: "x/evm/types/config.go:PragueTime is a package var defaulting to 0"}
@@ -205,21 +205,21 @@ forks:
       the custom set from thirteen to twenty. (2) The P256 precompile at 0x1011 was
       repriced from per-byte to a flat 3450 gas. (3) IBC, capability and feegrant were
       REMOVED as modules: a transaction with a fee granter other than the payer is now
-      rejected, and IBC queries are answered by a `retiredibc` shim. (4) The legacy
+      rejected, and IBC queries were answered by a `retiredibc` shim (removed at v6.8,
+      when the IBC stores themselves were deleted). (4) The legacy
       `sei_*` and `sei2_*` JSON-RPC namespaces were removed except `sei_getSeiAddress`,
       `sei_getEVMAddress` and `sei_getCosmosTx`.
-    src: "precompiles/setup.go:GetCustomPrecompiles, app/retiredibc/query.go:QueryResponse"
+    src: "precompiles/setup.go:GetCustomPrecompiles, app/upgrades.go:retiredIBCStores"
   - name: "v6.8"
-    status: pending
-    activation_condition: "block 245131382 (governance proposal #130; target 2026-11-24 16:30 UTC)"
+    activation_block: 245131382
     mainnet_equivalent: null
     note: >-
-      SCHEDULED, NOT YET ACTIVE: head 245,009,017 at this re-pin, 122,365 blocks short.
-      The second Sei upgrade on this timeline and a large one: about 65,000 lines are
-      deleted under precompiles/ alone. Recorded from the public v6.8.0 tag and release
-      notes. Its effects wait for the height, as bnb/Pasteur's did, so every other fact
-      on this row is still read from v6.7.5. At the height: (1) THREE PRECOMPILES
-      BECOME REVERT-ONLY — oracle 0x1008, ibc 0x1009 and pointer 0x100b. Each keeps its
+      LIVE. Governance proposal #130's plan height, targeted for 2026-11-24 16:30 UTC; the
+      chain is past it (head 250,241,407 at this re-pin), and the public endpoint prunes
+      below 245,272,499, so the activation block itself is taken from the plan rather
+      than read. The second Sei upgrade on this timeline and a large one: about 65,000
+      lines are deleted under precompiles/ alone. Every fact on this row is now read
+      from v6.8.0. (1) THREE PRECOMPILES BECAME REVERT-ONLY — oracle 0x1008, ibc 0x1009 and pointer 0x100b. Each keeps its
       address and ABI and returns a fixed revert reason. (2) Precompile VERSIONING ENDS:
       GetCustomPrecompiles builds one current set, with no per-upgrade version map, so
       historical eth_call and debug_trace before the height need a v6.7 node. (3) The
@@ -227,9 +227,10 @@ forks:
       IBC stores are deleted. (4) wasmd execute_batch is disabled, and governance can stop
       CosmWasm execution (msgExecuteContractDisabled, contractExecutionDisabled, both
       false). (5) Off by default on nodes, not consensus: ABCI /store state proofs, and
-      the Cosmos gRPC servers are removed. Re-pin to v6.8.0 once the height passes.
+      the Cosmos gRPC servers are removed.
+    src: "app/upgrades.go:v68DeletedStores, precompiles/setup.go:GetCustomPrecompiles"
     src_doc: "https://github.com/sei-protocol/sei-chain/releases/tag/v6.8.0"
-    src_live: "eth_blockNumber @ 245009017 -> 245009017, below the plan height 245131382"
+    src_live: "eth_call 0x1008 getExchangeRates() @ 250241407 -> revert \"oracle precompile is retired; oracle data queries are disabled\""
   - {name: osaka, mainnet_equivalent: osaka, status: pending,
      note: "no OsakaTime field exists in Sei's ChainConfig; not schedulable without a client release"}
 
@@ -496,7 +497,7 @@ tx_authorization:
     outbound IBC on 2026-07-31. The third — the one that ends sr25519, secp256r1 and
     multisig authorization here — has no published proposal number, height or date.
     Sei's migration guide describes it only as a coming "SIP-03 upgrade". At the
-    pinned v6.7.5 (and v6.7.2 before it), and still at v6.8.0, every Cosmos-surface citation below resolves,
+    pinned v6.8.0 (and v6.7.5 and v6.7.2 before it) every Cosmos-surface citation below resolves,
     so the schemes stay `authorizes: protocol`. When a public tag removes the ante
     path, the sr25519, secp256r1 and multisig entries leave this section, the row
     leaves the `unpaired-schemes` finding, and the EVM surface's secp256k1 becomes
@@ -601,7 +602,7 @@ precompiles:
     name: wasmd
     status: added
     note: >-
-      FROM v6.8 (block 245131382, pending) execute_batch is disabled ("wasmd execute_batch
+      FROM v6.8 (block 245131382) execute_batch is disabled ("wasmd execute_batch
       is disabled"), and governance gains params to stop CosmWasm execution entirely.
       instantiate/execute/query CosmWasm contracts from EVM bytecode. A CALL to
       this address can re-enter the EVM through a CosmWasm contract, which is
@@ -641,16 +642,17 @@ precompiles:
     src: "precompiles/distribution/distribution.go:DistrAddress, precompiles/setup.go:GetCustomPrecompiles"
   "0x0000000000000000000000000000000000001008":
     name: oracle
-    status: added
+    status: tombstoned
     note: >-
-      reads the validator-voted price feed from Sei's native oracle module. SCHEDULED TO
-      BECOME REVERT-ONLY AT v6.8 (block 245131382, pending): the v6.8.0 tree replaces it
-      with a retired executor that keeps the address and ABI and reverts with a fixed
-      reason. See forks.timeline v6.8.
-    src: "precompiles/oracle/oracle.go:OracleAddress, precompiles/setup.go:GetCustomPrecompiles"
+      Read the validator-voted price feed from Sei's native oracle module until v6.8
+      (block 245131382), which removed the module. The address and ABI stay, and both
+      methods revert with "oracle precompile is retired; oracle data queries are
+      disabled". A price consumer that does not handle the revert stops working.
+    src: "precompiles/oracle/oracle.go:ErrOraclePrecompileRetired, precompiles/setup.go:GetCustomPrecompiles"
+    src_live: "eth_call getExchangeRates() @ 250241407 -> revert with that reason"
   "0x0000000000000000000000000000000000001009":
     name: ibc
-    status: added
+    status: tombstoned
     note: >-
       initiates IBC transfers from EVM bytecode — cross-chain value movement with no
       Ethereum-side transaction. THE MODULE BEHIND IT WAS RETIRED AT v6.7 AND THE
@@ -660,10 +662,11 @@ precompiles:
       yet `ibc.IBCAddress` is still registered in `GetCustomPrecompiles`, so the address
       is still a precompile rather than an empty account. Recorded as still `added` on
       that basis; what it can actually do post-retirement is not established from source
-      alone. v6.8 SETTLES IT, FROM THE HEIGHT: the v6.8.0 tree replaces it with a retired
-      executor that reverts with "ibc precompile is retired; IBC transfers are disabled"
-      (block 245131382, pending).
-    src: "precompiles/ibc/ibc.go:IBCAddress, precompiles/setup.go:GetCustomPrecompiles"
+      alone. v6.8 SETTLED IT (block 245131382): a retired executor now reverts every
+      known method with "ibc precompile is retired; IBC transfers are disabled", and a
+      STATICCALL or DELEGATECALL is rejected before that.
+    src: "precompiles/ibc/ibc.go:ErrIBCPrecompileRetired, precompiles/setup.go:GetCustomPrecompiles"
+    src_live: "eth_call transferWithDefaultTimeout(...) @ 250241407 -> revert with that reason"
   "0x000000000000000000000000000000000000100a":
     name: pointerview
     status: added
@@ -671,13 +674,14 @@ precompiles:
     src: "precompiles/pointerview/pointerview.go:PointerViewAddress, precompiles/setup.go:GetCustomPrecompiles"
   "0x000000000000000000000000000000000000100b":
     name: pointer
-    status: added
+    status: tombstoned
     note: >-
-      deploys ERC-20/721/1155 pointer contracts for native denoms and CW contracts.
-      SCHEDULED TO BECOME REVERT-ONLY AT v6.8 (block 245131382, pending): the v6.8.0 tree
-      replaces it with a retired executor that keeps the address and ABI and reverts with a
-      fixed reason. See forks.timeline v6.8.
-    src: "precompiles/pointer/pointer.go:PointerAddress, precompiles/setup.go:GetCustomPrecompiles"
+      Deployed ERC-20/721/1155 pointer contracts for native denoms and CW contracts until
+      v6.8 (block 245131382). It keeps its address and ABI and reverts with "pointer
+      precompile is retired; EVM pointer creation is disabled". Existing pointers still
+      resolve through pointerview at 0x100a; no new one can be made.
+    src: "precompiles/pointer/pointer.go:ErrPointerPrecompileRetired, precompiles/setup.go:GetCustomPrecompiles"
+    src_live: "eth_call addCW20Pointer(string) @ 250241407 -> revert with that reason"
   "0x000000000000000000000000000000000000100c":
     name: solo
     status: added

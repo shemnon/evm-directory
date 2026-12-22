@@ -1,9 +1,9 @@
 # Rollkit / Evolve — what this row teaches
 
 **Pinned evidence.**
-`evstack/ev-node` **v1.4.0**, commit `28d2714c95ceb45c859726e256ea77b45a7d2445`
+`evstack/ev-node` **v1.5.2**, commit `cc0aa525420d540137822cc2f0cf7fa72ee95452`
 (Go; sequencing, DA, the Engine-API driver) and its companion
-`evstack/ev-reth` **v0.7.0**, commit `c14f77761b56352a5aae78658c17614471f0ef5d`
+`evstack/ev-reth` **v0.8.0**, commit `155538ed6c2e7af937cd1054755ac7976c6e0a2b`
 (Rust; the actual EVM). `github.com/rollkit/rollkit` 301-redirects to
 `github.com/evstack/ev-node` — the project renamed to **Evolve** and the org to
 **evstack**. `rollkit/go-execution-evm` likewise redirects; its code is now the
@@ -11,7 +11,11 @@ in-tree module `execution/evm`.
 
 Live probe: **Eden mainnet**, `https://rpc.eden.gateway.fm/`, `eth_chainId`
 `0x2ca` (714), `web3_clientVersion` `reth/v2.2.0-88505c7/x86_64-unknown-linux-gnu`,
-pinned at **block 182440651** (2026-08-27). Eden is operated by `celestiaorg`,
+pinned at **block 182440651** (2026-08-27). On 2026-12-22 (block 280,994,748) it reported
+`reth/v2.5.0-189c0df`, the reth under ev-reth v0.5/v0.6: **Eden runs behind the pinned
+template**, without v0.7.0's DELEGATECALL guard or v0.8.0's consensus fixes. Those fixes
+are a STATICCALL guard and u128 cap on the mint precompile, and EIP-2 high-s rejection
+for both 0x76 signatures. ev-node v1.5 separately stopped trusting unsigned DA blobs. Eden is operated by `celestiaorg`,
 gas token TIA, 100 ms blocks, genesis 2025-12-11. It is the **only** live Evolve
 EVM chain that could be identified, and it was found by searching public genesis
 files for the ev-reth-specific chainspec keys `mintAdmin` and `baseFeeSink` — not
@@ -282,10 +286,10 @@ block number, plus a one-byte `0xfe` at `0x…F100`.
 
 ```bash
 # clones (both are released tags)
-git clone --depth 1 --branch v1.4.0 --single-branch \
+git clone --depth 1 --branch v1.5.2 --single-branch \
     https://github.com/evstack/ev-node chains/rollkit/repos/ev-node
 git -C chains/rollkit/repos/ev-node rev-parse HEAD   # 28d2714c95ceb45c859726e256ea77b45a7d2445
-git clone --depth 1 --branch v0.7.0 --single-branch \
+git clone --depth 1 --branch v0.8.0 --single-branch \
     https://github.com/evstack/ev-reth chains/rollkit/repos/ev-reth
 git -C chains/rollkit/repos/ev-reth rev-parse HEAD   # c14f77761b56352a5aae78658c17614471f0ef5d
 

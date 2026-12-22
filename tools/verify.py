@@ -409,16 +409,23 @@ def ex_sei():
     g = (companion("sei", "go-ethereum") / "core/vm/contracts.go").read_text(errors="replace")
     e, _ = geth_active(g)
     s = text("sei", "precompiles/setup.go")
-    names = {}
+    names, retired_pkgs, pkg_of = {}, set(), {}
     for f in sorted((repo("sei") / "precompiles").glob("*/*.go")):
         if f.name.endswith("_test.go"): continue
-        for m in re.finditer(r'(\w+Address)\s*=\s*"(0x[0-9a-fA-F]{40})"', f.read_text(errors="replace")):
+        t = f.read_text(errors="replace")
+        for m in re.finditer(r'(\w+Address)\s*=\s*"(0x[0-9a-fA-F]{40})"', t):
             names[m.group(1)] = int(m.group(2), 16)
-    custom = {names[m] for m in re.findall(r"ecommon\.HexToAddress\(\w+\.(\w+)\)",
-                                           block(s, "func GetCustomPrecompiles(", "\n}"))
-              if m in names}
+            pkg_of[m.group(1)] = f.parent.name
+        # v6.8 retired three precompiles in place: the address stays registered,
+        # every method reverts with a fixed Err<Name>PrecompileRetired reason.
+        if re.search(r"\bErr\w*PrecompileRetired\s*=\s*errors\.New\(", t):
+            retired_pkgs.add(f.parent.name)
+    regd = [m for m in re.findall(r"ecommon\.HexToAddress\(\w+\.(\w+)\)",
+                                  block(s, "func GetCustomPrecompiles(", "\n}")) if m in names]
+    custom = {names[m] for m in regd}
     if not custom: raise ExtractError("sei: GetCustomPrecompiles resolved to nothing")
-    return set(e) | custom
+    dead = {names[m] for m in regd if pkg_of[m] in retired_pkgs}
+    return Found(set(e) | custom, dead)
 
 # --- vendored EVMs that override nothing -----------------------------------
 def ex_berachain():

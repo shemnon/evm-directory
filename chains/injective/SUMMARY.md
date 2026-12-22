@@ -21,6 +21,39 @@ module paths point at one org and the code at another.
 
 ## 0. The network has moved past the pin
 
+### Probe of 2026-12-22 (block 197153000): three more upgrades, an IBC precompile, Osaka's MODEXP
+
+| upgrade | height | date | evidence |
+|---|---|---|---|
+| `v1.20.4-safeharbor.5` | 191270000 | 2026-11-11 | applied plan; **no source**, no notes |
+| `v1.21.0` (prop. 717) | 193145000 | 2026-11-24 | applied plan, upgrade guide, IBC precompile docs; **no source** |
+| `v1.21.1` | 196423000 | 2026-12-17 | applied plan, upgrade guide; **no source**; LCD `node_info` reports `v1.21.1 (161d31c)` |
+
+Every new tag's tree is still the single file `SOURCE_CODE_IS_PRIVATE`. The release
+notes and guides list no feature changes, so the findings below come from probing.
+
+- **A sixth precompile, IBC, at `0x69`.** It was the empty control at the last probe. It now
+  answers `no method with id: 0xdeadbeef`, and `transfer`'s selector `0xc10876ab` gets past
+  dispatch to an ABI-unpack error. The docs date it to v1.21.0. Outbound is an ICS-20 transfer of
+  an EVM-held token. Inbound is a **hook**: the chain calls `onIBCTransfer` on the receiving
+  contract with `msg.sender == 0x69`, so an IBC packet becomes a writable EVM call with no EVM
+  transaction behind it. `0x69` also completes a three-way collision with Arbitrum's
+  `ArbosTest` and BSC's `secp256k1SignatureRecover`.
+- **Osaka's MODEXP, without Osaka.** A 1025-byte base used to execute (`0x00` at 190068384).
+  It now fails with go-ethereum's EIP-7823 text, *"one or more of base/exponent/modulus length
+  exceeded 1024 bytes"*. A large-exponent call estimates to exactly 21592 + 4080, which is
+  EIP-7883 pricing. CLZ is still an invalid opcode and `chain_config` still has no Osaka time,
+  so this is a vendored-geth precompile change taken à la carte. Which of the three upgrades
+  carried it cannot be read: the endpoint serves old heights with today's binary.
+- **Everything else replayed unchanged at 197153000:** the BASEFEE/PREVRANDAO/BLOBBASEFEE/GASLIMIT
+  overrides, the 21-key header, base fee `0x9896800`, gas limit `0x8f0d180`, ~0.6 s blocks,
+  P256VERIFY's absence, the empty `0x0800`/`0x0803`, the absent EIP-2935 contract,
+  `0x64`-`0x68` dispatch, and the evm/txfees module params.
+
+Next probe allowed no sooner than 2027-01-19.
+
+### Probe of 2026-11-02
+
 The re-probe of 2026-11-02 found the thing the mothball rule was written to catch. The
 release notes for `v1.20.4` state: *"Starting from 09-09-2026 source code will no longer be
 published."* Mainnet then applied two upgrades after the last pin:
@@ -64,7 +97,7 @@ pass the proposer, so the cause is not established.
 ```
 eth_getCode 0x…68                     -> 0x
 eth_call    0x…68 selector 0xdeadbeef -> revert "no method with id: 0xdeadbeef"
-eth_call    0x…69 selector 0xdeadbeef -> 0x
+eth_call    0x…69 selector 0xdeadbeef -> 0x      (at 2026-11-02; IBC answers here since v1.21.0)
 eth_call    0x…68 empty calldata      -> revert "precompile panic"
 STATICCALL  0x…68 swapExactInputV1    -> revert "the method is not readonly"
 ```

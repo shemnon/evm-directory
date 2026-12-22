@@ -1518,10 +1518,10 @@
     first half. On every row where it is live, the delegating key keeps full authority:
     the EIP-3607 sender check exempts a delegation, the key can sign a replacement
     delegation, and `ecrecover` ignores account state, so `permit`-style checks keep
-    accepting it. Ethereum has two proposals for the second half. EIP-8151 would make
-    `ecrecover` respect account code; it is Considered for Inclusion in Hegotá. EIP-7851
-    would add an ECDSA-disabled delegation prefix; it is formally Declined, but the
-    specification for the first Hegotá devnet includes it. Base's EIP-8130,
+    accepting it. Ethereum has two proposals for the second half, and ACDE #251 (2026-12-17) moved
+    both into Hegotá's scope beside EIP-8141. EIP-8151 makes `ecrecover` respect account
+    code. EIP-7851 adds an ECDSA-disabled delegation prefix, reversing its earlier
+    Declined status. Hegotá has no mainnet date. Base's EIP-8130,
     gated off on mainnet, and a Monad draft both separate the address from the key.
 
 

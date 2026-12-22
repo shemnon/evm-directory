@@ -2,14 +2,14 @@
 
 **Chain ID 1 · role: `baseline` · live fork: Osaka (+BPO1, +BPO2)**
 
-Reference client: [go-ethereum `v1.17.10`](https://github.com/ethereum/go-ethereum)
-@ `1df30b18`. All facts below were read out of that pinned tree, not from docs.
+Reference client: [go-ethereum `v1.17.11`](https://github.com/ethereum/go-ethereum)
+@ `8f1cb155`. All facts below were read out of that pinned tree, not from docs.
 
 ## Why geth and not execution-specs
 
 `ethereum/execution-specs` is the normative spec and is the more honest citation,
 but its default branch is `forks/amsterdam` — a fork **unshipped on mainnet** (it runs
-on Sepolia as of 2026-10-06) — and its only
+on Sepolia since 2026-10-06 and Hoodi since 2026-12-15) — and its only
 release tags are test-fixture bundles (`tests-zkevm@v0.8.0`, etc.). There is no
 "latest mainnet spec" tag to pin. geth is used as the verification surface because
 it is pinnable to a released version whose mainnet config is unambiguous. Where the
@@ -27,12 +27,12 @@ two could disagree, the spec wins; nothing here is close enough to that line to 
 | **Osaka** | **2025-12-03** | current named fork |
 | BPO1 | 2025-12-09 | blobs target 10 / max 15 |
 | BPO2 | 2026-01-06 | blobs target 14 / max 21 — **current** |
-| Amsterdam | `nil` on mainnet | **Sepolia only**, at `1791294816` (2026-10-06 13:53:36 UTC) |
+| Amsterdam | `nil` on mainnet | **testnets only**: Sepolia `1791294816` (2026-10-06), Hoodi `1797361944` (2026-12-15 19:12:24 UTC). Mainnet pencilled for 2027-01-26 (ACDE #250), not yet in a release |
 | Bogota | `nil` | not scheduled on any network |
 
 Fork ordering in geth is now `… Osaka → BPO1…BPO5 → Amsterdam → Bogota`
 (`params/forks/forks.go`). Mainnet's spec carries no `amsterdamTime` and no
-`bogotaTime`; Sepolia's carries `amsterdamTime`. So Amsterdam is implemented, running,
+`bogotaTime`; Sepolia's and Hoodi's carry `amsterdamTime`. So Amsterdam is implemented, running,
 and **not a mainnet fact** — which is why it appears in this row's `forks.timeline` as
 `pending` and nowhere in its `eips:` or `header_fields:`.
 
@@ -81,17 +81,18 @@ upward from `0x04`. Expect other forks to have been less careful.
 
 ## Open question
 
-**Partly answered by v1.17.8.** This row used to note that geth defined `UBTTime`
-after Bogota, with `IsUBT` described in comments as "the Verkle fork". That entry is
-**gone**: the fork ordering now ends `Amsterdam, Bogota`, with no UBT. Whether Bogota
-and Glamsterdam are the same upgrade under two names is still not resolvable from this
-tree, and remains irrelevant to mainnet-today facts — flagged so it isn't silently
-guessed at later.
+**Answered.** This row used to note that geth defined `UBTTime` after Bogota, with
+`IsUBT` described in comments as "the Verkle fork". v1.17.8 removed the fork entry and
+v1.17.11 removed the last of it (the experimental unified binary trie and EIP-4762; the
+EIP-8297 partitioned binary tree that replaced it is genesis-only, for custom chains).
+Glamsterdam is Amsterdam plus the consensus layer's Gloas; Bogota is the execution half
+of Hegotá, the upgrade after it, which carries the post-quantum account work (EIP-8141,
+EIP-7851, EIP-8151) recorded under `pq_tx:`.
 
 ## Re-verify
 
 ```
-git clone --depth 1 --branch v1.17.10 https://github.com/ethereum/go-ethereum
+git clone --depth 1 --branch v1.17.11 https://github.com/ethereum/go-ethereum
 grep -n 'TxType' core/types/transaction.go              # tx types
 sed -n '/PrecompiledContractsOsaka = /,/^}/p' core/vm/contracts.go   # precompiles
 cat params/chainspecs/mainnet.json                      # forks (moved here in v1.17.8)

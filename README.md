@@ -78,7 +78,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [Kaia](chains/kaia/SUMMARY.md) | kaia | `v3.0.1` | osaka |
 | [Monad](chains/monad/SUMMARY.md) | monad (execution) | `v0.17.0` | osaka |
 | [Moonbeam](chains/moonbeam/SUMMARY.md) *(dead: shutdown)* | moonbeam (runtime) | `runtime-4401` | osaka |
-| [Plasma](chains/plasma/SUMMARY.md) | reth (upstream, unmodified) | `v1.11.3` | prague |
+| [Plasma](chains/plasma/SUMMARY.md) | reth (upstream, unmodified) | `v2.10.0` | prague |
 | [Polygon PoS](chains/polygon/SUMMARY.md) | bor | `v2.13.1` | prague |
 | [Rootstock (RSK)](chains/rootstock/SUMMARY.md) | rskj | `VETIVER-9.0.4` | petersburg |
 | [Sei](chains/sei/SUMMARY.md) | sei-chain | `v6.8.0` | prague |

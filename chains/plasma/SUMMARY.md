@@ -1,23 +1,24 @@
 # Plasma — what this row teaches
 
-Pinned: `paradigmxyz/reth` **v1.11.3** (`d6324d63`) — upstream, unmodified — with
-`PlasmaLaboratories/node-templates` (`940c8e9d`) as a companion for the mainnet
+Pinned: `paradigmxyz/reth` **v2.10.0** (`f5192ac7`) — upstream, unmodified — with
+`PlasmaLaboratories/node-templates` (`6de34ad0`) as a companion for the mainnet
 genesis and the pinned image digests. Live probe: `https://rpc.plasma.to`, chain id
 **9745**, block **30724096** (0x1d4d000), 2026-08-25; version and block-metric claims
-re-probed at **36109000**, 2026-10-26. Baseline fork **prague**.
+re-probed at **36109000**, 2026-10-26, and the version again at **40988396**, 2026-12-22.
+Baseline fork **prague**.
 
-**This pass: the template moved to reth v2.7.0 and the chain did not.** The companion
-is the authority over this row's client pin, and its `EXECUTION_TAG` went
-`v1.11.3@sha256:523e5c6a…` -> `v2.7.0@sha256:a7f059d4…`. That is the condition the
-previous pass named for a re-pin — and it was necessary but not sufficient: a 60-block
-census found `reth/v1.11.3/linux` in **60 of 60** `extraData` fields. **The pin stays
-at v1.11.3**, because this row reads its facts from the tree the chain executes. See
-§1 and the gotchas.
+**This pass (2026-12-22): the chain caught up, past the template's old target.** The
+previous pass found the template on reth v2.7.0 while every block still said v1.11.3,
+and held the pin. Now node-templates 6de34ad0 names v2.10.0, its digest is upstream's
+`ghcr.io/paradigmxyz/reth:v2.10.0` byte for byte, 30 of 30 sampled blocks say
+`reth/v2.10.0/linux`, and the RPC answers the pinned commit prefix. The chain skipped
+v2.7.0. The genesis still stops at Prague, and CLZ answers NotActivated. Every reth
+citation in the row resolves at v2.10.0.
 
 **Evidence path taken: (a), source — but not the source anyone expected.** The gate
 question was whether a public execution client exists. It does, and it is
 `paradigmxyz/reth` itself: Plasma's own node template pins
-`ghcr.io/paradigmxyz/reth:v1.11.3` **by digest** as the mainnet execution image. There
+`ghcr.io/paradigmxyz/reth` **by digest** as the mainnet execution image (now `:v2.10.0`). There
 was no need for the `documented` path and no justification for it. The org
 (`PlasmaLaboratories`, not `plasma-network` or `PlasmaNetwork` — the latter is an
 unrelated 2019 account with zero repos) does keep a reth fork, but it has **no tags,
@@ -27,33 +28,24 @@ no releases, and no consensus changes**.
 
 ## 1. The execution layer is bit-for-bit upstream reth — four independent proofs
 
-Three of the four agree on **v1.11.3**; the first now names v2.7.0, which is the whole
-story of this pass. All four still say *unmodified upstream*, which is the claim that
-matters — the disagreement is about which upstream build, not about whether it is one.
+All four agree on **v2.10.0**, and all four say *unmodified upstream*.
 
 - **The operator config.** `config/mainnet/.env` sets
-  `EXECUTION_IMAGE=ghcr.io/paradigmxyz/reth` and, at the pinned companion commit,
-  `EXECUTION_TAG=v2.7.0@sha256:a7f059d4…` — an upstream image referenced by digest,
-  not a Plasma rebuild. It read `v1.11.3@sha256:523e5c6a…` at the previous pin.
-- **The blocks themselves.** Every mainnet block's `extraData` is
-  `0x726574682f76312e31312e332f6c696e7578` = the ASCII string `reth/v1.11.3/linux`.
-  That is exactly `default_extra_data()` in `crates/node/core/src/version.rs`
+  `EXECUTION_IMAGE=ghcr.io/paradigmxyz/reth` and
+  `EXECUTION_TAG=v2.10.0@sha256:852cc898…` — an upstream image referenced by digest,
+  not a Plasma rebuild. It named v1.11.3 and then v2.7.0 at earlier pins.
+- **The blocks themselves.** Sampled mainnet blocks' `extraData` is the ASCII string
+  `reth/v2.10.0/linux` (30 of 30 at 40988396; `reth/v1.11.3/linux` 60 of 60 at
+  36109000). That is exactly `default_extra_data()` in `crates/node/core/src/version.rs`
   (`format!("reth/v{}/{}", CARGO_PKG_VERSION, OS)`), unaltered by the block producer.
-- **The RPC's self-report.** `web3_clientVersion` now returns `reth/v1.11.3-d6324d6`,
-  whose commit prefix is the pinned commit exactly. It used to answer `reth/v1.8.3-4219741`
-  while `extraData` already said v1.11.3; the RPC node has since been upgraded, so the
-  skew this row recorded is closed and all sources name one version.
+- **The RPC's self-report.** `web3_clientVersion` returns `reth/v2.10.0-f5192ac`, whose
+  commit prefix is the pinned commit exactly.
 - **The image digest, and this is the strongest of the four.**
-  `ghcr.io/paradigmxyz/reth:v1.11.3` resolves to manifest digest
-  `sha256:523e5c6a7ce69e80dc004d9ba9d276e22c35f141671f9847709256bb411cd336` — an OCI
-  image index over four platform manifests — and `:v2.7.0` resolves to
-  `sha256:a7f059d470878a5a59f3c575f3fc81b536d0d2d56d7a1cbed73e717a4f766336`. **Both
-  were verified upstream at this pass, and the template has named each in turn, byte
-  for byte.** So whichever of the two is deployed, the image is not merely *built from*
-  upstream's source; it **is** upstream's published artifact, by content hash. No
-  rebuild, no patch, and nothing to diff — a stronger claim than any source comparison
-  can make, and the one proof that the version disagreement leaves completely intact.
-  Re-checkable in one request each against `ghcr.io/v2/paradigmxyz/reth`.
+  `ghcr.io/paradigmxyz/reth:v2.10.0` resolves to manifest digest
+  `sha256:852cc8981d5504790dabbc8bf70adb9f02441de9929768855de62be199e87f6f`, the
+  template's digest byte for byte, as v1.11.3's and v2.7.0's were before it. The image
+  is not merely *built from* upstream's source; it **is** upstream's published artifact,
+  by content hash. Re-checkable in one request against `ghcr.io/v2/paradigmxyz/reth`.
 
 The `PlasmaLaboratories/reth` fork's branches are upstream syncs, an **ExEx** that
 posts XPL balance updates to a webhook (an observer, not a state-transition rule), and
@@ -168,9 +160,9 @@ cd /Volumes/TendiesTown/EVM-Directory
 R=https://rpc.plasma.to; B=0x1d4d000   # 30724096
 
 # --- pins
-git -C chains/plasma/repos/reth rev-parse HEAD             # d6324d63… = upstream v1.11.3
-gh api repos/paradigmxyz/reth/git/ref/tags/v1.11.3 --jq '.object.sha'
-git -C chains/plasma/repos/node-templates rev-parse HEAD   # 09df1007…
+git -C chains/plasma/repos/reth rev-parse HEAD             # f5192ac7… = upstream v2.10.0
+gh api repos/paradigmxyz/reth/git/ref/tags/v2.10.0 --jq '.object.sha'
+git -C chains/plasma/repos/node-templates rev-parse HEAD   # 6de34ad0…
 
 # --- the EL is upstream: image pinned by digest, and reth's own extraData format
 grep -E 'EXECUTION_IMAGE|EXECUTION_TAG|CONSENSUS_IMAGE|CONSENSUS_TAG' \

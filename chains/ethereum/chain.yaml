@@ -19,8 +19,8 @@ lineage:
 client:
   name: go-ethereum
   repo: https://github.com/ethereum/go-ethereum
-  version: v1.17.10
-  commit: 1df30b18d9ed35ee9d28ffd4648442c2204554ad
+  version: v1.17.11
+  commit: 8f1cb1550562e2066276b9b815af025758e03926
   language: go
   note: reference-by-consensus, not by fiat; cross-check against execution-specs
 
@@ -73,8 +73,11 @@ forks:
     status: pending
     mainnet_equivalent: self
     note: >-
-      SCHEDULED ON SEPOLIA ONLY. Sepolia activates it at 1791294816
-      (2026-10-06 13:53:36 UTC); mainnet has no `amsterdamTime` at v1.17.10, so
+      SCHEDULED ON TESTNETS ONLY. Sepolia activated it at 1791294816
+      (2026-10-06 13:53:36 UTC) and Hoodi at 1797361944 (2026-12-15 19:12:24
+      UTC, epoch 143616). Mainnet has no `amsterdamTime` at v1.17.11. ACDE #250
+      pencilled in 2027-01-26 pending Hoodi, and ACDE #251 put "confirm Jan 26"
+      on its agenda, but no client release carries a mainnet time yet, so
       nothing it changes is live. It is recorded because the fork is implemented and
       already running on a testnet, which is what makes the downstream rows start
       carrying it. Brings EIP-7928 block access lists (adding a
@@ -83,7 +86,7 @@ forks:
       total cap, and EIP-2780 intrinsic-cost repricing. None of those appear in
       `header_fields:` or `eips:` on this row for exactly that reason — this row
       records what mainnet runs, and mainnet runs Osaka through BPO2.
-    src: params/chainspecs/sepolia.json
+    src: params/chainspecs/sepolia.json, params/chainspecs/hoodi.json
   - name: bogota
     activation_time: null
     status: pending
@@ -667,34 +670,41 @@ pq_tx:
         and a 5,646-byte signature for 21,200 gas. Its address, 0x81a3, names a
         verifier inside a proof frame, not a precompile a contract can call;
         code reads the result with HASCLAIM. Any other scheme runs in bytecode.
-        It does not by itself retire the account's secp256k1 key.
-      src_doc: "https://eips.ethereum.org/EIPS/eip-8141, https://eips.ethereum.org/EIPS/eip-8081, https://cryptoslate.com/ethereum-foundation-enters-war-mode-to-deliver-quantum-resistant-transactions-by-q1-2027/"
+        It does not by itself retire the account's secp256k1 key. Running on
+        hegota-devnet-0 since 2026-12-14, the first devnet to carry it, with
+        leanSPHINCS proof frames in its blocks; the stage stays `slated`, which
+        outranks `devnet`.
+      src_doc: "https://eips.ethereum.org/EIPS/eip-8141, https://eips.ethereum.org/EIPS/eip-8081, https://github.com/rahul-kothari/pq-frames, https://cryptoslate.com/ethereum-foundation-enters-war-mode-to-deliver-quantum-resistant-transactions-by-q1-2027/"
     eip-8151:
       name: "EIP-8151 Account Code Restricted ecRecover"
       kind: precompile
-      stage: proposed
+      stage: slated
       moves: {classical_key: retirable}
       note: >-
-        Considered for Inclusion in Hegotá, and in the specification for its
-        first joint devnet. ECRECOVER returns the recovered address only while
+        Moved to Scheduled for Inclusion in Hegotá at ACDE #251 (2026-12-17),
+        whose agenda listed it as "SFI, PQ core" beside EIP-8141 and EIP-8483.
+        EIP-8081 still shows it as Considered for Inclusion as of 2026-12-22;
+        the meta lags the call. It is in the hegota-devnet-0 specification. ECRECOVER returns the recovered address only while
         that account's code is empty or a 7702 delegation indicator, so an
         account that migrated to real post-quantum code stops being authorized
         by its old key through permit-style checks. Addresses the contract-side
         half of the classical key's afterlife, not transaction origination.
-      src_doc: "https://eips.ethereum.org/EIPS/eip-8151, https://notes.ethereum.org/@ethpandaops/hegota-devnet-0"
+      src_doc: "https://eips.ethereum.org/EIPS/eip-8151, https://github.com/ethereum/pm/issues/2336, https://notes.ethereum.org/@ethpandaops/hegota-devnet-0"
     eip-7851:
       name: "EIP-7851 Code-Controlled EOA Delegation"
       kind: account
-      stage: declined
+      stage: slated
       moves: {classical_key: retirable}
       note: >-
-        Still listed as Declined for Inclusion in Hegotá (EIP-8081), but back in
-        play: the hegota-devnet-0 specification includes it, in place of
-        EIP-8298. Adds an ECDSA-disabled delegation prefix 0xef0101 and a
+        Moved to Scheduled for Inclusion in Hegotá at ACDE #251 (2026-12-17),
+        reversing its earlier Declined status; the call's agenda lists it as
+        "SFI, PQ core (reverses earlier DFI)". EIP-8081 still shows it as
+        Declined as of 2026-12-22, so the meta lags the call. The hegota-devnet-0
+        specification already carried it, in place of EIP-8298. Adds an ECDSA-disabled delegation prefix 0xef0101 and a
         self-only SETSELFDELEGATE instruction, so delegated wallet code can
         PERMANENTLY switch off the EOA key while keeping the address. It is the
         Ethereum proposal that retires a derived key in place.
-      src_doc: "https://eips.ethereum.org/EIPS/eip-7851, https://eips.ethereum.org/EIPS/eip-8081, https://notes.ethereum.org/@ethpandaops/hegota-devnet-0"
+      src_doc: "https://eips.ethereum.org/EIPS/eip-7851, https://eips.ethereum.org/EIPS/eip-8081, https://github.com/ethereum/pm/issues/2336, https://notes.ethereum.org/@ethpandaops/hegota-devnet-0"
     eip-7932:
       name: "EIP-7932 Secondary Signature Algorithms"
       kind: tx-format

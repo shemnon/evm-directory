@@ -27,7 +27,7 @@ ethereum (baseline — go-ethereum v1.17.8, Osaka)
   └── Berachain (v1.4.6, osaka)
   └── BNB Smart Chain (v1.8.3, osaka)
     └── Core (v1.0.27, prague)
-  └── Cosmos EVM (evmd) (v0.7.4, prague)
+  └── Cosmos EVM (evmd) (v0.8.0, osaka)
     └── Artela (v0.4.9-rc9, cancun)
     └── Cronos (v1.8.1, osaka)
     └── Injective (v1.20.3, prague)
@@ -90,7 +90,7 @@ Tron — no upstream (role: independent)
 | BNB Smart Chain | `osaka` | BSC bundles each Ethereum fork with a same-timestamp BSC fork. Two timing facts matter more than the names. |
 | Core | `prague` | TWO FORK LADDERS INTERLEAVED. BSC's names and Core's own share one timestamp space and several fire together — Luban, Plato, Bohr, Pascal, Prague and Hermes all activate at 1764057600. There |
 | Conflux eSpace | `osaka` | TWO LADDERS THAT DO NOT LINE UP, AND THE UNITS ARE THE TRAP. Conflux gates some CIPs on BLOCK HEIGHT (= pivot-chain height = the eSpace `block.number` = the epoch number) and others on BLOCK |
-| Cosmos EVM (evmd) | `prague` | Two upgrade axes that do not line up, and neither is a timestamp fork in the Ethereum sense. (1) The Ethereum fork level is a per-deployment ChainConfig stored as x/vm module state; it is ge |
+| Cosmos EVM (evmd) | `osaka` | Neither upgrade axis is a timestamp fork in the Ethereum sense. (1) The Ethereum fork level is a code constant: NewKeeper installs DefaultChainConfig(evmChainID) through SetChainConfig, whic |
 | Artela | `cancun` | THE ONLY ROW IN THIS DATASET WHERE SHANGHAI AND CANCUN ARE BLOCK-NUMBERED. Ethereum made Shanghai and Cancun timestamp forks; Artela's ChainConfig proto declares them as `shanghai_block` and |
 | Cronos | `osaka` | NO NAMED FORKS AND NO TIMESTAMPS. The fork schedule is a `ChainConfig` PARAMETER in module state, and governance can change it without a client release, but the step to Osaka came from a sta |
 | Injective | `prague` | As on the framework, the Ethereum fork level is x/evm module state rather than client constants, and the real upgrade axis is Cosmos governance-scheduled named upgrades. Injective's delta is |

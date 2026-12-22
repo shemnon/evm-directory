@@ -37,14 +37,12 @@ lineage:
     v1.16.8 and then REPLACES it with github.com/cosmos/go-ethereum
     v1.17.2-cosmos-0 (go.mod, the `replace` block). So the interpreter, the
     jump table, the 0x01-0x11 precompile implementations, the gas table and
-    params.ChainConfig all come from a geth at 1.17.2 — which has Osaka — while
-    the framework only ever installs the PRAGUE precompile map
-    (precompiles/types/static_precompiles.go:WithPraguePrecompiles) and
-    DefaultChainConfig leaves OsakaTime nil. Osaka is therefore REACHABLE by
-    configuration here (the field exists and the dependency implements it),
-    unlike Sei, whose geth fork has no Osaka branch at all. That distinction —
-    "not activated" vs "not representable" — is the one SCHEMA.md's sync_point
-    note is about, and Cosmos EVM sits on the good side of it.
+    params.ChainConfig all come from a geth at 1.17.2, which has Osaka. Since
+    v0.7.5 (and the v0.6.6 backport) the framework USES it: DefaultChainConfig
+    sets OsakaTime to 0 and the static precompile map is geth's Osaka set
+    (precompiles/types/static_precompiles.go:WithOsakaPrecompiles). Through
+    v0.7.4 the dependency had Osaka and the framework wired in only Prague;
+    GHSA-7cxm-ggr3-5j9j closed that gap as a state-breaking security fix.
   note: >-
     Descends from Evmos/Ethermint by code lineage — x/erc20's shipped ERC-20
     runtime is commented "got from a query previous to the Evmos v19 upgrade"
@@ -57,13 +55,13 @@ lineage:
 client:
   name: cosmos/evm (evmd reference node)
   repo: https://github.com/cosmos/evm
-  version: v0.7.4
-  commit: ba66d3106a52f84b1c1ede8d9683c2df98d742ef
+  version: v0.8.0
+  commit: 1c66b7619e68d300c69127c7db9697f4ace9eee9
   language: go
-  built_on: cosmos/go-ethereum v1.17.2-cosmos-0, Cosmos SDK, CometBFT, ibc-go v11
+  built_on: cosmos/go-ethereum v1.17.2-cosmos-0, Cosmos SDK v0.55.2, CometBFT v0.40.1, ibc-go v11.3
   note: >-
-    v0.7.2 is the newest non-prerelease tag; v1.0.0-rc0/rc1/rc2 exist and are
-    release candidates, so they are not pinned here.
+    v0.8.0 (2026-12-15) is the newest stable tag. v0.7.5 and v0.6.6 shipped the
+    same Osaka switch and security fixes on the older lines ten days earlier.
   companion_repos:
   - {name: go-ethereum, repo: "https://github.com/cosmos/go-ethereum",
      version: v1.17.2-cosmos-0, commit: d99d6fa2c8d98b7cd653de4a9386d2da3db8f25c,
@@ -78,34 +76,36 @@ consensus:
     block eth_getBlockByNumber returns is assembled at RPC time from a CometBFT
     block — see header_fields.
 
-baseline_fork: prague
+baseline_fork: osaka
 baseline_note: >-
-  DefaultChainConfig sets every block-numbered fork to 0 and ShanghaiTime,
-  CancunTime and PragueTime to 0, with OsakaTime and VerkleTime nil
-  (x/vm/types/chain_config.go:DefaultChainConfig). A deployment is therefore
-  Prague-equivalent from genesis and has never run a named Ethereum hard fork.
-  The precompile set is pinned to Prague independently of the config, by
-  WithPraguePrecompiles(), so activating OsakaTime would move the opcode rules
-  WITHOUT moving the precompile map — the two are wired separately.
+  DefaultChainConfig sets every block-numbered fork to 0 and every timestamp fork
+  through OsakaTime to 0, with VerkleTime nil
+  (x/vm/types/chain_config.go:DefaultChainConfig), and the precompile map is geth's
+  Osaka set (WithOsakaPrecompiles). The config is not genesis data: NewKeeper
+  installs DefaultChainConfig as a process-global, set once, so the fork level is a
+  property of the BINARY. A deployment that upgrades to v0.7.5+ (or v0.6.6) is on
+  Osaka from its upgrade height; one still on v0.7.4 or older is on Prague.
 
 forks:
   src: x/vm/types/chain_config.go:DefaultChainConfig
   note: >-
-    Two upgrade axes that do not line up, and neither is a timestamp fork in the
-    Ethereum sense. (1) The Ethereum fork level is a per-deployment ChainConfig
-    stored as x/vm module state; it is genesis data, not client constants, and
-    can be moved by a governance MsgUpdateParams. (2) The chain's real upgrade
-    mechanism is Cosmos SDK named upgrade handlers (evmd/upgrades.go), scheduled
-    by governance and applied at a height. "Which fork is this chain on" has no
-    client-level answer; it must be read from live module state.
+    Neither upgrade axis is a timestamp fork in the Ethereum sense. (1) The
+    Ethereum fork level is a code constant: NewKeeper installs
+    DefaultChainConfig(evmChainID) through SetChainConfig, which refuses a second
+    call, so it is NOT module state and governance cannot move it (an earlier
+    version of this row said it could). (2) The chain's real upgrade mechanism is
+    Cosmos SDK named upgrade handlers, scheduled by governance and applied at a
+    height. The two meet there: the Ethereum fork a deployment runs is whatever
+    the binary its last upgrade handler installed carries, so "which fork is this
+    chain on" is answered by the chain's cosmos/evm version.
   timeline:
   - {name: "homestead..prague", activation_time: 0, mainnet_equivalent: prague,
      activation_condition: "genesis ChainConfig — all block forks 0, Shanghai/Cancun/PragueTime 0",
      src: "x/vm/types/chain_config.go:DefaultChainConfig"}
-  - {name: osaka, status: pending, mainnet_equivalent: osaka,
-     activation_condition: "set OsakaTime in the x/vm ChainConfig (field exists, defaults nil)",
-     note: "the pinned cosmos/go-ethereum v1.17.2 implements Osaka, but the framework's precompile map is hard-wired to Prague, so activation would be partial",
-     src: "x/vm/types/chain_config.go:DefaultChainConfig, precompiles/types/static_precompiles.go:WithPraguePrecompiles"}
+  - {name: osaka, activation_time: 0, mainnet_equivalent: osaka,
+     activation_condition: "OsakaTime 0 in DefaultChainConfig from v0.7.5 / v0.6.6 (GHSA-7cxm-ggr3-5j9j); an existing deployment reaches it at the height of its upgrade to such a binary",
+     note: "opcode rules and precompile map now move together: WithOsakaPrecompiles replaced WithPraguePrecompiles and the custom RIP-7212 P256 precompile",
+     src: "x/vm/types/chain_config.go:DefaultChainConfig, x/vm/keeper/keeper.go:NewKeeper, precompiles/types/static_precompiles.go:WithOsakaPrecompiles"}
 
 eips:
   1559:
@@ -195,25 +195,36 @@ eips:
       ecrecover, so delegation behaves as on mainnet.
     src: "ante/evm/mono_decorator.go:AcceptedTxType, x/vm/types/msg.go:ValidateBasic"
   7951:
-    status: added
-    availability: optional
-    activation_condition: "0x0100 listed in x/vm params ActiveStaticPrecompiles"
+    status: inherited
     note: >-
-      P256VERIFY IS AT THE CANONICAL 0x0100, AT PRAGUE. Mainnet only gets it at
-      Osaka; this framework installs it as one of its own optional static
-      precompiles, so a deployment can have RIP-7212 semantics one fork
-      generation early — or, by leaving 0x0100 out of ActiveStaticPrecompiles,
-      not have it at all while claiming Prague. This is the opposite of Sei,
-      which has the feature and does NOT have it at 0x0100.
-    src: "x/vm/types/precompiles.go:P256PrecompileAddress, precompiles/types/static_precompiles.go:WithP256Precompile"
+      geth's P256VERIFY at 0x0100, 6900 gas, ALWAYS ON. Through v0.7.4 the
+      framework shipped its own RIP-7212 precompile here at 3450 gas, opt-in through
+      ActiveStaticPrecompiles. v0.7.5 deleted it for geth's Osaka contract, and
+      IsAvailableStaticPrecompile treats every Osaka address as active whatever the
+      params say ("the Osaka precompiles cannot be disabled"). Two consequences for
+      a chain crossing the upgrade: the call doubles in price, and the governance
+      path that could turn 0x0100 into an empty account, which reads as "invalid
+      signature", is gone.
+    src: "precompiles/types/static_precompiles.go:WithOsakaPrecompiles, x/vm/keeper/static_precompiles.go:IsAvailableStaticPrecompile, go-ethereum/core/vm/contracts.go:p256Verify, go-ethereum/params/protocol_params.go:P256VerifyGas"
+  7939:
+    status: inherited
+    note: "CLZ comes with geth's Osaka jump table, selected by OsakaTime 0"
+    src: "x/vm/types/chain_config.go:DefaultChainConfig, go-ethereum/core/vm/jump_table.go:newOsakaInstructionSet, go-ethereum/core/vm/eips.go:opCLZ"
+  7825:
+    status: inherited
+    note: >-
+      The 2^24 per-transaction gas cap is enforced in consensus, not only by the
+      mempool: the EVM ante MonoDecorator runs geth's txpool ValidateTransaction
+      check on every MsgEthereumTx, in DeliverTx as well as CheckTx.
+    src: "ante/evm/mono_decorator.go:ValidateTransaction, mempool/txpool/validation.go:MaxTxGas"
   7823:
-    status: removed
-    note: "MODEXP upper bounds are an Osaka feature; DefaultChainConfig leaves OsakaTime nil and the precompile map is Prague"
-    src: "x/vm/types/chain_config.go:DefaultChainConfig, precompiles/types/static_precompiles.go:WithPraguePrecompiles"
+    status: inherited
+    note: "MODEXP input bound from geth's Osaka precompile map"
+    src: precompiles/types/static_precompiles.go:WithOsakaPrecompiles
   7883:
-    status: removed
-    note: "MODEXP repricing is an Osaka feature; not reached. MODEXP is cheaper here than on mainnet Osaka."
-    src: precompiles/types/static_precompiles.go:WithPraguePrecompiles
+    status: inherited
+    note: "MODEXP repricing from geth's Osaka precompile map"
+    src: precompiles/types/static_precompiles.go:WithOsakaPrecompiles
   7928:
     status: removed
     note: "no block access lists — there is no Ethereum header to carry the hash and the fabricated one has no field for it"
@@ -233,9 +244,6 @@ eips:
       opcodes.modified. Whether a given chain does is live module state.
 
 non_eip_specs:
-  - {id: RIP-7212, name: secp256r1 precompile, adoption: optional,
-     note: "at the canonical 0x0100 with raw RIP-7212 input, unlike Sei's ABI-dispatched 0x1011; opt-in per deployment",
-     src: precompiles/p256/p256.go:P256PrecompileAddress}
   - {id: ICS-20, name: "IBC fungible token transfer, callable from EVM bytecode", adoption: optional,
      src: precompiles/ics20/ics20.go:ICS20PrecompileAddress}
   - {id: ICS-02, name: "IBC light-client update and membership proofs, callable from EVM bytecode", adoption: optional,
@@ -300,7 +308,7 @@ non_evm_transactions:
     transactions ARE protobuf all the way down — there is no RLP envelope
     anywhere and no Ethereum transaction to recover. Sei is closer but still
     different: it re-encodes the Ethereum transaction's FIELDS as protobuf TxData
-    inside MsgEVMTransaction, so the RLP bytes do not survive. Cosmos EVM v0.7
+    inside MsgEVMTransaction, so the RLP bytes do not survive. Cosmos EVM v0.7+
     keeps the raw envelope verbatim: `MsgEthereumTx.raw` is `bytes` with gogoproto
     customtype EthereumTx, whose Unmarshal is literally geth's
     Transaction.UnmarshalBinary. So the EIP-2718 envelope IS present, byte-exact,
@@ -459,6 +467,19 @@ tx_authorization:
         is genuinely live on these chains (CometBFT validator keys) invites the
         opposite conclusion.
       src: ante/sigverify.go:SigVerificationGasConsumer
+    ml_dsa_65:
+      status: removed
+      authorizes: never
+      precompile: none
+      note: >-
+        Cosmos SDK v0.55.2, which v0.8.0 builds on, ships crypto/keys/mldsa65 and
+        its default SigVerificationGasConsumer accepts it at SigVerifyCostMlDsa65.
+        cosmos/evm's own consumer, which evmd installs in its place, has cases for
+        ethsecp256k1, secp256k1, ed25519 (refused) and multisig only, so an ML-DSA-65
+        key is rejected as unsupported. A deployment wanting PQ Cosmos-side accounts
+        has to add the case to its ante handler. EVM transactions could not use it
+        either way: MsgEthereumTx authorizes only through the secp256k1 envelope.
+      src: ante/sigverify.go:SigVerificationGasConsumer
     multisig:
       status: added
       authorizes: protocol
@@ -479,26 +500,14 @@ precompiles:
     status: inherited
     present: "0x01-0x11"
     p256verify: true
-    src: precompiles/types/defaults.go:DefaultStaticPrecompiles
+    src: "precompiles/types/defaults.go:DefaultStaticPrecompiles, precompiles/types/static_precompiles.go:WithOsakaPrecompiles, x/vm/keeper/static_precompiles.go:IsAvailableStaticPrecompile"
     note: >-
-      The base 0x01-0x11 range is the vendored go-ethereum Prague set (BLS12-381
-      present, no EIP-7823/7883 MODEXP bounds). P256VERIFY at 0x0100 is a governance-
-      togglable static precompile (RIP-7212), on by default in evmd — see the 0x0100
-      row. Everything else cosmos/evm adds sits at 0x0100.. / 0x0400 / 0x0800+.
-  "0x0000000000000000000000000000000000000100":
-    name: P256VERIFY (secp256r1, RIP-7212)
-    status: added
-    availability: optional
-    activation_condition: "listed in x/vm params ActiveStaticPrecompiles"
-    spec: RIP-7212
-    src: "x/vm/types/precompiles.go:P256PrecompileAddress, precompiles/types/static_precompiles.go:WithP256Precompile"
-    note: >-
-      At the canonical address, with RIP-7212's raw 160-byte input — not
-      ABI-dispatched. Available at PRAGUE, a fork generation before mainnet's
-      Osaka. Governance can remove it from the active set, at which point 0x0100
-      becomes an empty account that returns empty output — which EIP-7951 defines
-      as "invalid signature". The Sei/Hyperliquid silent-failure shape is
-      reachable here by a parameter change alone.
+      The base range is go-ethereum's Osaka set: 0x01-0x11 with the EIP-7823/7883
+      MODEXP rules, plus P256VERIFY at 0x0100. Unlike the framework's own
+      precompiles, none of these can be switched off through ActiveStaticPrecompiles.
+      Through v0.7.4 the map was Prague and 0x0100 was a separate, governance-
+      togglable RIP-7212 contract at 3450 gas (see eips.7951). Everything cosmos/evm
+      adds sits at 0x0400 / 0x0800+.
   "0x0000000000000000000000000000000000000400":
     name: bech32 (address encoding)
     status: added
@@ -507,7 +516,9 @@ precompiles:
     src: "x/vm/types/precompiles.go:Bech32PrecompileAddress, precompiles/bech32/bech32.go:Bech32PrecompileAddress"
     note: >-
       hexToBech32 / bech32ToHex over the same 20 bytes. Pure, query-only, flat
-      6000 gas base. Note the address: 0x400 is alone in its own range, four
+      6000 gas base. Since v0.7.5 / v0.8.0 bech32ToHex rejects a bech32 payload that
+      is not 20 bytes; before, it truncated a 32-byte module or ICA address to an
+      unrelated 20-byte one (cosmos/evm#1336, state-breaking). Note the address: 0x400 is alone in its own range, four
       hundred addresses above the mainnet frontier and a full page below the
       module block at 0x800.
   "0x0000000000000000000000000000000000000800":
@@ -978,9 +989,11 @@ pq_tx:
       and SigVerificationGasConsumer switches on its type: ethsecp256k1 and multisig
       are accepted, and ed25519 is rejected for transactions. A new key type is a new
       case, a codec registration and a chain upgrade. EVM transactions on the same chain (MsgEthereumTx) stay fixed secp256k1, so this verdict is the Cosmos-side format's.
-      Cosmos SDK v0.55 has since added ML-DSA-65 as exactly such a case, for user
-      accounts as well as validators, but cosmos/evm is still built on v0.54.3,
-      which lacks it.
+      Cosmos SDK v0.55 added ML-DSA-65 as exactly such a case, and cosmos/evm v0.8.0
+      is built on SDK v0.55.2, but the framework REPLACES the SDK's gas consumer with
+      its own switch, which has no ML-DSA case: an ML-DSA-65 account key falls to
+      "unrecognized/unsupported public key type". The PQ scheme is in the dependency
+      and refused at the gate (see tx_authorization.schemes.ml_dsa_65).
     src: "ante/sigverify.go:SigVerificationGasConsumer"
 
 fee_model:
@@ -1080,11 +1093,16 @@ header_fields:
 
 gotchas:
 - >-
-  v0.7.4 IS A STATE-BREAKING SECURITY RELEASE. Chains built on this framework need a coordinated
-  upgrade to get it: it refuses self-destruct of contracts holding staking positions, stops
-  the precompile call counter wrapping, charges EVM gas on commit errors, and rejects timeout,
-  unordered and fee-granter fields in EIP-712 sign documents. A chain's own version decides
-  which of these it has, so this row does not describe every descendant.
+  UPGRADING TO v0.7.5 / v0.6.6 / v0.8.0 IS AN ETHEREUM HARD FORK, SHIPPED AS A SECURITY FIX.
+  The release switches a chain from Prague to Osaka at its upgrade height: CLZ appears,
+  MODEXP gains the 7823 bound and 7883 pricing, transactions over 2^24 gas are refused, and
+  P256VERIFY at 0x0100 doubles from 3450 to 6900 gas and can no longer be governance-disabled.
+  It also carries some twenty other state-breaking advisories (ante bypass for MsgEthereumTx,
+  envelope bytes, precompile gas on failure, native-balance burn on SELFDESTRUCT). The older
+  line got one consensus rule the newer ones did not: v0.6.6 caps an EVM message at 65,536
+  logs and 4 MiB of log data (x/vm/types/call.go:MaxLogsPerTx at v0.6.6), and v0.7.5 and
+  v0.8.0 have no such cap. A chain's own version decides which of these it has, so this row
+  does not describe every descendant.
 - >-
   A FAILED TRANSACTION CAN BURN YOUR NONCE, TAKE YOUR FEE, AND LEAVE NO RECEIPT.
   The AnteHandler increments the sender's sequence and deducts the fee, and the

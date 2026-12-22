@@ -1,14 +1,15 @@
 # Tempo — the first chain in this dataset with no native token at all
 
-Client pinned: `tempoxyz/tempo` **tempo/v1.19.3**, commit
-`372801879c126a520022be91c11f69e9a56b09cf`, Rust, built on `paradigmxyz/reth` git rev
-`5537d6927c14d0be2d3b1505fd305097014233d0` and, new at this pin, on `alloy-rs/evm2`
+Client pinned: `tempoxyz/tempo` **tempo/v1.19.4**, commit
+`4483e2a3c7d87cc35847c39718f9dc3caab64337`, Rust, built on `paradigmxyz/reth` git rev
+`94cda3c9c353696cee0f924874681818088a494b` and on `alloy-rs/evm2` 1.0.0 (crates.io)
 instead of `revm`.
 Live-probed at mainnet block **53497237** (`0x3304d95`, `finalized` at probe time, four
 days after T14), chain id **4217**. Readings that name an older transaction keep their
 own block, 36217459.
 
-The public RPC reports `tempo/v1.19.3-3728018/…`, matching this pin. Upstream renamed its
+The public RPC reports `tempo/v1.19.4-4483e2a/…` (2026-12-22), matching this pin. v1.19.4 is a
+maintenance release over v1.19.3, with a reth update and no fork change. Upstream renamed its
 tags from `v1.x.y` to `tempo/v1.x.y` at v1.17.0.
 
 Celo, Mantle and Gnosis already taught this dataset that gas can be paid in something
@@ -329,7 +330,7 @@ Nothing directly, but two framings need widening:
 
 ```sh
 cd /Volumes/TendiesTown/EVM-Directory/chains/tempo/repos/tempo
-git rev-parse HEAD          # 372801879c126a520022be91c11f69e9a56b09cf, tag tempo/v1.19.3
+git rev-parse HEAD          # 4483e2a3c7d87cc35847c39718f9dc3caab64337, tag tempo/v1.19.4
 
 # 1. the RPC placeholder balance, in source
 grep -n -A3 'NATIVE_BALANCE_PLACEHOLDER' crates/node/src/rpc/mod.rs

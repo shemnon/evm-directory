@@ -1,16 +1,21 @@
 # Rootstock (RSK) — findings
 
-Chain ID 30. Client `rsksmart/rskj` **VETIVER-9.0.4** @ `731b9d8a`, Java.
+Chain ID 30. Client `rsksmart/rskj` **CARDAMOM-10.0.0** @ `97769cd2`, Java.
 Baseline fork **petersburg**. Live probes at block **9225919** (`0x8cc6bf`) on
 `https://public-node.rsk.co`.
 
-`web3_clientVersion` returns `RskJ/9.0.3/Linux/Java17/VETIVER-c19cf12` — mainnet runs
-9.0.3 while 9.0.4 is the newest GitHub release, so the pin is one patch *ahead* of the
-network. Both are VETIVER and no consensus rule below differs between them.
+**Cardamom is scheduled for block 9,583,600** (re-pinned 2026-12-22 at head 9,519,021,
+about three weeks out). Cardamom is mostly PowPeg work: a release-transaction size limit,
+multi-output migration, deterministic peg-out selection and a new registration method.
+RSKIP692 is the EVM-visible part. Until it activates, a transaction sent directly to a
+precompile that throws gets a **success** receipt, a gasUsed below what the sender paid,
+and committed partial state and logs. See the first gotcha. The public node already
+answers `RskJ/10.0.1/…/CARDAMOM-23af3dc06`, a patch with no GitHub tag; at the original
+pin it answered VETIVER 9.0.3.
 
 A note on the tag ladder, because it costs an hour otherwise: RSKj versions are plant
 names — ORCHID → WASABI → PAPYRUS → IRIS → HOP → FINGERROOT → ARROWHEAD → LOVELL →
-REED → VETIVER — and `sort -V` over the tag list returns WASABI last.
+REED → VETIVER → CARDAMOM — and `sort -V` over the tag list returns WASABI last.
 
 ---
 

@@ -59,12 +59,12 @@ lineage:
 client:
   name: ev-node (Evolve)
   repo: https://github.com/evstack/ev-node
-  version: v1.4.0
-  commit: 28d2714c95ceb45c859726e256ea77b45a7d2445
+  version: v1.5.2
+  commit: cc0aa525420d540137822cc2f0cf7fa72ee95452
   language: go
   built_on: libp2p, go-header, Celestia DA client; drives the EL over the Engine API
   note: >-
-    v1.4.0 is the newest non-prerelease tag on the monorepo. The EVM adapter
+    v1.5.2 is the newest non-prerelease tag on the monorepo. The EVM adapter
     is a Go submodule inside it (execution/evm, separately tagged
     execution/evm/v1.1.1). The redirect from rollkit/rollkit is what
     establishes the rename; there is no separate `rollkit/go-execution-evm`
@@ -73,8 +73,8 @@ client:
   companion_repos:
   - name: ev-reth
     repo: https://github.com/evstack/ev-reth
-    version: v0.7.0
-    commit: c14f77761b56352a5aae78658c17614471f0ef5d
+    version: v0.8.0
+    commit: 155538ed6c2e7af937cd1054755ac7976c6e0a2b
     pinned_by: {how: release-pair}
     provides: "the actual EVM: reth fork with tx type 0x76, precompiles 0xF100/0xF101, EvolvePayloadBuilder, EvolveConsensus, base-fee redirect, configurable EIP-170 limit"
 
@@ -88,7 +88,12 @@ live_probe:
     `src_live:` below is evidence about EDEN, not about the template: another
     deployment may set the same knobs differently. `web3_clientVersion` at
     this block returned `reth/v2.2.0-88505c7/x86_64-unknown-linux-gnu`;
-    `eth_chainId` returned `0x2ca`.
+    `eth_chainId` returned `0x2ca`. At block 280994748 (2026-12-22) it
+    returned `reth/v2.5.0-189c0df`: reth v2.5.0 is the base of ev-reth
+    v0.5.0 and v0.6.0, so Eden runs neither v0.7.0's DELEGATECALL guard nor
+    any of v0.8.0's consensus fixes (STATICCALL mint guard, u128 mint cap,
+    high-s rejection on 0x76 signatures). The pinned template is ahead of
+    the one live chain.
 
 deployments:
   confirmed:
@@ -377,7 +382,11 @@ tx_authorization:
     encoding. The sponsor's signature is not over the transaction the
     executor signed: it is over a separate preimage prefixed with domain byte
     0x78 that includes the executor's recovered address. `signers_per_tx: 2`
-    counts parties; the unsponsored form has one.
+    counts parties; the unsponsored form has one. From ev-reth v0.8.0 both
+    recoveries (`recover_executor`, `recover_sponsor`) reject a high-s
+    signature (EIP-2), on block and pool paths alike; before it a 0x76
+    executor or sponsor signature was malleable, unlike the type 0-4
+    envelopes beside it. Eden's v0.5/v0.6 client still accepts high-s.
   schemes:
     secp256k1:
       status: inherited
@@ -765,6 +774,21 @@ gotchas:
     ev-reth's mint, deploy-permission and proposer-control precompiles refuse state changes under
     DELEGATECALL from v0.7.0, halting with "state change during delegate call". A proxy that
     forwards admin calls to them by DELEGATECALL stops working on a deployment that upgrades.
+  static_mint_before_v0_8: >-
+    Until ev-reth v0.8.0 the mint precompile did not check `is_static`: an authorized caller
+    could mint, burn or edit the allowlist from inside a STATICCALL frame, the one place the
+    EVM promises nothing changes. The deploy-permission and proposer-control precompiles
+    already refused this; mint.rs gained the same "state change during static call" halt in
+    v0.8.0 (#422), along with a cap that halts a mint leaving a balance above u128::MAX (#428).
+    Eden runs a pre-v0.7 client and has neither guard.
+  da_blobs_unauthenticated_before_v1_5: >-
+    Until ev-node v1.5.x the DA syncer marked every decoded blob as DA-included and let the
+    first header or data blob for a height claim that height before checking who signed it,
+    so blobs posted by any key to the rollup's namespaces could stall DA sync or mark a height
+    DA-included. v1.5 (#3525) treats decoded blobs as candidates and acts only on blobs signed
+    by the expected proposer, with data signed by the header's proposer. The "Celestia is a
+    bulletin board" model below held for ordering all along; for liveness it holds only from
+    v1.5.
   ordering_a_who_orders: >-
     (a) THE SEQUENCER ORDERS; CELESTIA ONLY RECORDS THE ORDER. This is the
     claim most often muddled in modular-rollup marketing, and the source

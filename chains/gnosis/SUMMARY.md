@@ -2,10 +2,14 @@
 
 **Chain ID 100 · role: `fork` · upstream: ethereum · baseline: Osaka (Fusaka, 2026-04-14)**
 
-Reference: [NethermindEth/nethermind `2.2.2`](https://github.com/NethermindEth/nethermind)
-@ `be201120`, cross-checked against [gnosischain/reth_gnosis `v2.2.0`](https://github.com/gnosischain/reth_gnosis)
-@ `5b236a06` and the normative [gnosischain/specs](https://github.com/gnosischain/specs)
+Reference: [NethermindEth/nethermind `2.3.0`](https://github.com/NethermindEth/nethermind)
+@ `8b187c8c`, cross-checked against [gnosischain/reth_gnosis `v2.2.1`](https://github.com/gnosischain/reth_gnosis)
+@ `93feca7a` and the normative [gnosischain/specs](https://github.com/gnosischain/specs)
 @ `045d46d6`. Live probes at block **47884196**.
+
+Re-pinned 2026-12-22 to Nethermind 2.3.0 and reth_gnosis v2.2.1. No fork moved: 2.3.0
+still schedules nothing past Osaka for chain 100, and reth_gnosis v2.2.1 only moves its
+reth and gnosis-primitives dependencies to `reth-gnosis-2.7.0` branches.
 
 CANDIDATES.md nominated Gnosis as "the cleanest available *gas token is the only
 delta* control case." **It is not one.** The EVM half of that prediction holds
@@ -344,9 +348,9 @@ cd chains/gnosis/repos
 R=https://rpc.gnosischain.com; B=0x2daa7a4      # block 47884196
 
 # --- pins
-git -C nethermind  rev-parse HEAD    # be201120899ea9cdaab1444b89878c56d1a5a4ad
+git -C nethermind  rev-parse HEAD    # 8b187c8ce01590ea60cfae0aa6cc0665bb70c74e
 git -C specs       rev-parse HEAD    # 045d46d6db96a39b4d91485f9783474c13546ac9
-git -C reth_gnosis rev-parse HEAD    # 3c783e97a030eb91e88aa91c149004aa07153f3a
+git -C reth_gnosis rev-parse HEAD    # 93feca7a67db817302f845a86f47d58966074447
 git -C configs     rev-parse HEAD    # e542d132340e68fd7922149b145a0d361e1c87d4
 
 # --- 1. the entire Gnosis release-spec delta: four fields, five small files

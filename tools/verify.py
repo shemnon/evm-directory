@@ -939,16 +939,18 @@ def ex_flare():
 def ex_cosmos_evm():
     """`DefaultStaticPrecompiles` is the registration: each `With<X>Precompile` installs
     `<X>PrecompileAddress`. A constant with no With call, such as vesting at 0x0803, is
-    defined and not installed. The base map is the vendored go-ethereum's Prague map, which
-    `WithPraguePrecompiles` copies."""
+    defined and not installed. The base map is the vendored go-ethereum fork map that
+    `With<Fork>Precompiles` copies: Osaka from v0.7.5 / v0.6.6 (which brings P256VERIFY at
+    0x0100 and replaced the framework's own RIP-7212 contract), Prague before."""
     d = block(text("cosmos-evm", "precompiles/types/defaults.go"), "func DefaultStaticPrecompiles(", "\n}")
-    if "WithPraguePrecompiles()" not in d:
-        raise ExtractError("cosmos-evm: the default set no longer starts from Prague")
+    base = re.search(r"\bWith(Prague|Osaka)Precompiles\(\)", d)
+    if not base:
+        raise ExtractError("cosmos-evm: the default set starts from neither Prague nor Osaka")
     names = {m.group(1): int(m.group(2), 16) for m in re.finditer(
         r'(\w+)PrecompileAddress\s*=\s*"(0x[0-9a-fA-F]{40})"', text("cosmos-evm", "x/vm/types/precompiles.go"))}
     a = named(re.findall(r"\bWith(\w+?)Precompile\(", d), names, "cosmos-evm")
     g = (companion("cosmos-evm", "go-ethereum") / "core/vm/contracts.go").read_text(errors="replace")
-    return a | set(go_map_entries(go_map(g, "PrecompiledContractsPrague")))
+    return a | set(go_map_entries(go_map(g, "PrecompiledContracts" + base.group(1))))
 
 def ex_injective():
     """Mothballed, so this reads the frozen pin. `NewEVM` installs whatever

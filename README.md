@@ -66,7 +66,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [BNB Smart Chain](chains/bnb/SUMMARY.md) | bsc | `v1.8.3` | osaka |
 | [Core](chains/core/SUMMARY.md) | core-chain (geth fork) | `v1.0.27` | prague |
 | [Conflux eSpace](chains/conflux/SUMMARY.md) | conflux-rust | `v3.2.0` | osaka |
-| [Cosmos EVM (evmd)](chains/cosmos-evm/SUMMARY.md) *(template)* | cosmos/evm (evmd reference node) | `v0.7.4` | prague |
+| [Cosmos EVM (evmd)](chains/cosmos-evm/SUMMARY.md) *(template)* | cosmos/evm (evmd reference node) | `v0.8.0` | osaka |
 | [Artela](chains/artela/SUMMARY.md) *(dead: abandoned)* | artela (artelad) | `v0.4.9-rc9` | cancun |
 | [Cronos](chains/cronos/SUMMARY.md) | cronos (cronosd) | `v1.8.1` | osaka |
 | [Injective](chains/injective/SUMMARY.md) | injective-core (injectived) | `v1.20.3` | prague |

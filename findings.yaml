@@ -523,8 +523,10 @@
       Ships upgrades as transaction type `0xfe` carrying new system bytecode hashes,
       with no fork name or timestamp anywhere.
     cosmos-evm: >-
-      Keeps the fork level in module state, movable by governance, with the real upgrade
-      axis being named SDK upgrade handlers scheduled at a height.
+      Ties the Ethereum fork level to the binary: the chain config is a code constant the
+      keeper installs once, so a named SDK upgrade handler scheduled at a height is the
+      only way to move it, and v0.7.5 moved every deployment from Prague to Osaka as a
+      security fix.
     monad: >-
       Gates its params ladder on the consensus ROUND — a different axis from its own
       timestamped EVM ladder, so the chain has two schedules at once.

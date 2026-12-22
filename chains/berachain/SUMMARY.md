@@ -2,8 +2,8 @@
 
 **Chain ID 80094 · role: `fork` · upstream: ethereum · baseline: Osaka (BRIP-0010)**
 
-Reference: [berachain/bera-reth `v1.4.4`](https://github.com/berachain/bera-reth) @ `aa9bc73f`,
-with [beacon-kit `v1.4.1`](https://github.com/berachain/beacon-kit) @ `0a91d178` and
+Reference: [berachain/bera-reth `v1.4.6`](https://github.com/berachain/bera-reth) @ `90fbea61`,
+with [beacon-kit `v1.5.2`](https://github.com/berachain/beacon-kit) @ `db60e23f` and
 [bera-geth `v1.011608.0`](https://github.com/berachain/bera-geth) @ `e8f8f968` as companions.
 Live probes at block **25264103** (`0x18183e7`) on `https://rpc.berachain.com`.
 
@@ -19,6 +19,14 @@ first time. `web3_clientVersion` now answers
 `bera-reth/v1.4.4-aa9bc73/x86_64-unknown-linux-gnu`, so the pinned commit is confirmed to
 be what mainnet runs. New live probes are pinned at block **25415365**. **§12** answers
 "what is Berachain v2".
+
+**Re-pin, 2026-12-22** — bera-reth v1.4.6 and beacon-kit v1.5.2. No fork was scheduled
+between the pins: the 80094 genesis gained only the Osaka1 entry this row already records,
+and bera-reth's diff is a SELFDESTRUCT trace fix. Its reth and revm dependencies now come
+from berachain forks (`berachain/reth@862aeff`, `berachain/revm@e8bdc9b`), and each fork is
+one bugfix commit on top of upstream reth v1.11.4 and revm v103, with no EVM rule change.
+beacon-kit dropped geth from its own test harness, which leaves bera-geth (still
+v1.011608.0) more stranded than before.
 
 ---
 
@@ -239,8 +247,9 @@ The brief assumed the execution layer was stock geth/reth. It is not: `berachain
 and `berachain/bera-reth` are both real forks, and **they do not agree on what chain this
 is**.
 
-- **bera-reth v1.4.4** (2026-07-29) is what runs. The pinned block's `extraData` decodes
-  to `bera-reth/v1.4.4/linux`. Its chain config for 80094 has `osakaTime` and `osaka1`.
+- **bera-reth** is what runs: v1.4.4 (2026-07-29) built the first probed block (`extraData`
+  `bera-reth/v1.4.4/linux`), and at block 30473071 the RPC answers v1.4.6 while producers
+  sign `bera-reth/v1.4.5/linux`. Its chain config for 80094 has `osakaTime` and `osaka1`.
 - **bera-geth v1.011608.0** (2026-01-20) is the newest bera-geth release, and
   `params/config.go:BerachainChainConfig` has **no `OsakaTime`** and no Osaka1 concept.
   It stops at Prague4 and cannot validate the current head.
@@ -439,7 +448,7 @@ arrives, and explicitly reorg-able when fallback building triggers. It would als
 first place Berachain executes transactions in parallel.
 
 None of it is shipped. Status `Review` since 2025-10-22; `grep -ri preconf src/` in
-bera-reth v1.4.4 finds **nothing**; the only trace in the pinned tree is a nightly Docker
+bera-reth v1.4.6 finds **nothing**; the only trace in the pinned tree is a nightly Docker
 job that builds the `preconf-dev` *branch*; and the public RPC answers the method with
 `-32601 Method not found` at block 25415365. Recorded as `adoption: proposed` so the
 negative is pinned rather than assumed — when it lands, this section needs rewriting.
@@ -542,8 +551,8 @@ here, not a node setting. Vanilla CometBFT paces blocks with each validator's lo
 ## Re-verify
 
 ```sh
-git clone --depth 1 --branch v1.4.4  https://github.com/berachain/bera-reth
-git clone --depth 1 --branch v1.4.1  https://github.com/berachain/beacon-kit
+git clone --depth 1 --branch v1.4.6  https://github.com/berachain/bera-reth
+git clone --depth 1 --branch v1.5.2  https://github.com/berachain/beacon-kit
 git clone --depth 1 --branch v1.011608.0 https://github.com/berachain/bera-geth
 
 R=https://rpc.berachain.com
@@ -641,7 +650,7 @@ sed -n '/fn validate_pol_transaction(/,/^    }/p' bera-reth/src/consensus/mod.rs
 grep -n 'is_success' bera-reth/src/node/evm/executor.rs   # -> no hits: a reverting PoL call is not fatal
 
 # --- source: (d) no preconf code in the pinned client
-grep -ri preconf bera-reth/src/ || echo "no preconf code in v1.4.4"
+grep -ri preconf bera-reth/src/ || echo "no preconf code in v1.4.6"
 grep -n 'preconf-dev' bera-reth/.github/workflows/docker-nightly-preconf.yml
 
 # --- source: BRIP-0003 Stable Block Time is a consensus rule, and panics if skipped
@@ -656,7 +665,7 @@ done
 
 # --- live @ 25415365: pinned commit confirmed, empty pool, no preconf namespace
 call '{"jsonrpc":"2.0","id":1,"method":"web3_clientVersion","params":[]}'
-#   -> bera-reth/v1.4.4-aa9bc73/x86_64-unknown-linux-gnu   (== the pinned commit)
+#   -> bera-reth/v1.4.6-90fbea6/x86_64-unknown-linux-gnu   (== the pinned commit)
 call '{"jsonrpc":"2.0","id":1,"method":"txpool_status","params":[]}'        # {pending:0x0,queued:0x0}
 call '{"jsonrpc":"2.0","id":1,"method":"preconf_newPartialBlock","params":[]}'  # -32601 Method not found
 call '{"jsonrpc":"2.0","id":1,"method":"rpc_modules","params":[]}'             # -32601 (not exposed)

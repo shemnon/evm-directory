@@ -26,13 +26,17 @@ lineage:
   inspired_by: "polkadot-evm/frontier (pallet-evm, pallet-ethereum) over rust-ethereum/evm"
   note: >-
     THE FRONTIER QUESTION, ANSWERED IN THE OPPOSITE DIRECTION FROM MOONBEAM.
-    Autonomys consumes UPSTREAM Frontier as an unmodified git dependency pinned
-    to a single revision — every one of the twelve Frontier crates
+    Autonomys consumes UPSTREAM Frontier's code pinned to a single revision.
+    Every one of the twelve Frontier crates
     (`fc-*`, `fp-*`, `pallet-ethereum`, `pallet-evm`, `pallet-evm-chain-id`,
-    the modexp/sha3fips/simple precompiles, `precompile-utils`) is pulled from
-    `https://github.com/polkadot-evm/frontier` at
-    `rev = 9d49e36ed5bac38241594f8ba055fdb94991483a`, with no `[patch]` entry
-    redirecting any of them. Moonbeam, by contrast, forks every Frontier crate
+    the modexp/sha3fips/simple precompiles, `precompile-utils`) is pulled from one
+    rev, with no `[patch]` entry redirecting any of them. Until
+    runtime-mainnet-2026-jul-29 that rev was `polkadot-evm/frontier@9d49e36`. From
+    runtime-mainnet-2026-12-16 it is `autonomys/frontier@599bdfa9`, which is upstream
+    master `f04f155a` (2026-12-02, #1931) re-applied on its parent plus two
+    BUILD-ONLY commits (`61c47ba2` keccak import path, `04f960fe` fp-self-contained
+    on polkadot-sdk stable2609's versioned extensions). The git URL now names a
+    fork, but no EVM-semantics change lives only there. Moonbeam, by contrast, forks every Frontier crate
     into its own tree, which is why this repository declined to write a Frontier
     framework row. Autonomys is the counter-example: it is the first row here
     that runs stock Frontier. The `[patch]` block in the workspace redirects
@@ -41,16 +45,19 @@ lineage:
     so the EVM semantics really are upstream Frontier's, and a second stock-
     Frontier chain would share them.
   sync_point: >-
-    frontier @ 9d49e36 (2026-01-13, "Update to polkadot-sdk stable2512"),
-    rust-ethereum/evm @ a656db9 (crate `evm` 0.43.4). Anything Frontier or
-    SputnikVM gained after those commits is absent here.
-  src: "Cargo.toml:polkadot-evm/frontier"
+    frontier upstream master @ f04f155a (2026-12-02, "Tighten EVM address origin
+    validation (#1931)"), consumed as autonomys/frontier @ 599bdfa9;
+    rust-ethereum/evm @ 16b84c1 (branch v0.x, crate `evm` 0.43.4). Anything
+    Frontier or SputnikVM gained after those commits is absent here. Before spec
+    5 (block 5860260) the sync point was frontier @ 9d49e36 (2026-01-13) and
+    rust-evm @ a656db9.
+  src: "subspace/Cargo.toml:autonomys"
 
 client:
   name: subspace (Auto EVM domain runtime)
   repo: https://github.com/autonomys/subspace
-  version: runtime-mainnet-2026-jul-29
-  commit: f76e41c2ddcca4828c4a955ac44c7816b1bccd1b
+  version: runtime-mainnet-2026-12-16
+  commit: 23f8dd966400f9b4050b71e48fd0b69bd3632d39
   language: rust
   note: >-
     A monorepo holding both halves: `crates/` is the consensus chain
@@ -59,18 +66,21 @@ client:
     runtime, `domains/client/*` the operator). Pinned at the newest RUNTIME tag
     rather than the newest node tag because the runtime is what is enacted in
     state: `state_getRuntimeVersion` on mainnet Auto EVM returns
-    `specVersion: 4`, byte-identical to `VERSION` in this tag. The node tag the
-    public RPC actually runs (`mainnet-2026-jun-14`, b3f2859) is reported by
-    `system_version` as `0.1.11-b3f2859d528`.
+    `specVersion: 5`, matching `VERSION` in this tag (first spec-5 block 5860260,
+    2026-12-16 16:15:13 UTC). The node the public RPC runs reports
+    `system_version` `0.1.16-777d6d1c27e`, the `mainnet-2026-12-06` node tag
+    (2026-12-22). Tag naming changed from `runtime-mainnet-2026-jul-29` to
+    `runtime-mainnet-2026-12-16` (month name to month number), which hid this tag
+    from pin_status.
   companion_repos:
-  - {name: frontier, repo: "https://github.com/polkadot-evm/frontier",
-     version: "rev 9d49e36 (no tag; the exact pinned dependency revision)",
-     commit: 9d49e36ed5bac38241594f8ba055fdb94991483a, language: rust,
+  - {name: frontier, repo: "https://github.com/autonomys/frontier",
+     version: "rev 599bdfa (no tag; the exact pinned dependency revision; upstream f04f155a + 2 build-only commits)",
+     commit: 599bdfa9da79fad8716e61ea14ab54f901981e50, language: rust,
      pinned_by: {how: manifest, path: "Cargo.toml"},
      provides: "pallet-evm, pallet-ethereum, the EVM_CONFIG fork selection, the precompile crates, the fc-rpc Ethereum RPC layer"}
   - {name: rust-evm, repo: "https://github.com/rust-ethereum/evm",
-     version: "rev a656db9 (crate evm 0.43.4, branch v0.x)",
-     commit: a656db9050c65170b050360c3fa66c0fd8bf226a, language: rust,
+     version: "rev 16b84c1 (crate evm 0.43.4, branch v0.x)",
+     commit: 16b84c10b080cc9efa2e855c5b959cef5bd4ec0a, language: rust,
      pinned_by: {how: manifest, path: "Cargo.lock"},
      provides: "the interpreter itself — opcode table, gas schedule, Config::osaka()"}
 
@@ -81,7 +91,11 @@ live_probe:
   note: >-
     The endpoint path is `/ws` and it answers plain HTTP JSON-RPC POSTs; the
     bare host 404s. `web3_clientVersion` returns
-    `subspace-evm-domain/v4.0/fc-rpc-2.0.0-dev`. The same endpoint also answers
+    `subspace-evm-domain/v4.0/fc-rpc-2.0.0-dev` at 4577685, and
+    `subspace-evm-domain/v5.0/fc-rpc-2.0.0-dev` on 2026-12-22 (block ~5929172), after
+    the spec-5 upgrade. Observations at 4577685 that spec 5 could touch (MODEXP,
+    the transaction gas cap) were re-taken across the 5860259/5860260 boundary. The
+    endpoint 403s Python urllib's default User-Agent. The same endpoint also answers
     SUBSTRATE RPC (`system_chain` -> "Autonomys Mainnet Domain 0",
     `state_getRuntimeVersion`), which is how the enacted runtime version was
     pinned to the clone.
@@ -143,7 +157,11 @@ forks:
   timeline:
   - {name: "domain runtime spec_version 4", activation_condition: "enacted domain runtime upgrade; observed live via state_getRuntimeVersion",
      mainnet_equivalent: osaka,
-     note: "the version running on mainnet Auto EVM at the probed block, and the version in the pinned tag"}
+     note: "the version running on mainnet Auto EVM at block 4577685; last block on spec 4 is 5860259"}
+  - {name: "domain runtime spec_version 5", activation_condition: "enacted domain runtime upgrade; observed live via state_getRuntimeVersion",
+     activation_block: 5860260, mainnet_equivalent: osaka,
+     src_live: "state_getRuntimeVersion @ 5860260 -> specVersion 5 (@ 5860259 -> 4); block 5860260 timestamp 0x6b22b911 = 2026-12-16 16:15:13 UTC",
+     note: "runtime-mainnet-2026-12-16. Still Config::osaka(); adds the EIP-7825 transaction gas cap (2^24) and Frontier's EIP-7823/7883 MODEXP, keeps unprotected (pre-155) legacy transactions allowed"}
 
 eips:
   1559:
@@ -281,11 +299,41 @@ eips:
     src: "rust-evm/runtime/src/lib.rs:osaka"
     note: "max_initcode_size Some(0xC000) = 49152"
   2565:
-    status: unrecorded
+    status: inherited
+    src: "frontier/frame/evm/precompile/modexp/src/lib.rs:calculate_gas_cost"
     note: >-
       MODEXP is Frontier's `pallet-evm-precompile-modexp`, a separate
-      implementation from geth's. Which of EIP-198 / 2565 / 7823 / 7883 pricing
-      and bounds it matches was not established; see "Not established here".
+      implementation from geth's. Since spec 5 it prices by EIP-7883, which keeps
+      2565's formula shape with raised constants (MIN_GAS_COST 500, complexity
+      floor 16, ITERATION_MULTIPLIER 16).
+  7823:
+    status: inherited
+    name: modexp upper bounds
+    src: "frontier/frame/evm/precompile/modexp/src/lib.rs:EIP7823_INPUT_SIZE_LIMIT"
+    src_live: 'eth_call 0x05 with base length 1025, gas 1000000: @ 5860259 -> "unreasonably large base length"; @ 5860260 -> "EIP-7823: base length exceeds 1024 bytes"'
+    note: >-
+      Live from spec 5 (block 5860260). Before it, Frontier's older modexp rejected
+      oversize inputs with its own message and limit; the 1024-byte EIP-7823 bound
+      and its consume-all-gas failure arrived with frontier f9adbbfa/8e48b125.
+  7883:
+    status: inherited
+    name: modexp gas cost increase
+    src: "frontier/frame/evm/precompile/modexp/src/lib.rs:MIN_GAS_COST"
+    note: >-
+      Live from spec 5 (block 5860260), from source. A live estimate cannot isolate it:
+      a 99-byte call is dominated by the EIP-7623 calldata floor (eth_estimateGas
+      22422 -> 22433 across the boundary).
+  7825:
+    status: inherited
+    name: transaction gas limit cap
+    src: "domains/runtime/evm/src/lib.rs:TransactionGasLimit, frontier/primitives/evm/src/lib.rs:MAX_TRANSACTION_GAS_LIMIT"
+    note: >-
+      The 2^24 (16,777,216) cap is live from spec 5 (block 5860260). Frontier made it
+      configurable (b2088f29), and the runtime sets it to Frontier's default, with an
+      in-source `TODO(ved): keep the cap or lower it`. Before spec 5 there was no
+      per-transaction cap, so for blocks below 5860260 an implicit Osaka `inherited`
+      reading of this EIP was wrong. `eth_call` does not enforce the cap, so it was
+      not probed live.
   152:
     status: removed
     note: "BLAKE2F — 0x09 is not in the precompile set; see precompiles"
@@ -465,7 +513,7 @@ precompiles:
     status: modified
     src: "domains/primitives/evm-precompiles/src/lib.rs:PrecompilesAt"
     src_live: "eth_getCode @ 4577685 -> 0x60006000fd"
-    note: "Frontier's `pallet-evm-precompile-modexp`; bounds and pricing not established"
+    note: "Frontier's `pallet-evm-precompile-modexp`; since spec 5 (block 5860260) EIP-7823 bounds and EIP-7883 pricing — see eips.7823 / 7883"
   "0x0000000000000000000000000000000000000006":
     name: BN256ADD
     status: removed

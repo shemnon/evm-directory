@@ -76,7 +76,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [Hyperliquid (HyperEVM)](chains/hyperliquid/SUMMARY.md) *(documented)* | *none public* | — | cancun |
 | [IOTA EVM](chains/iota-evm/SUMMARY.md) | wasp | `v2.0.3` | cancun |
 | [Kaia](chains/kaia/SUMMARY.md) | kaia | `v2.2.2` | osaka |
-| [Monad](chains/monad/SUMMARY.md) | monad (execution) | `v0.16.6` | osaka |
+| [Monad](chains/monad/SUMMARY.md) | monad (execution) | `v0.17.0` | osaka |
 | [Moonbeam](chains/moonbeam/SUMMARY.md) *(dead: shutdown)* | moonbeam (runtime) | `runtime-4401` | osaka |
 | [Plasma](chains/plasma/SUMMARY.md) | reth (upstream, unmodified) | `v1.11.3` | prague |
 | [Polygon PoS](chains/polygon/SUMMARY.md) | bor | `v2.11.2` | prague |

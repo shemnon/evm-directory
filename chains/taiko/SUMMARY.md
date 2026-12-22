@@ -1,11 +1,17 @@
 # Taiko Alethia
 
 **Role:** `fork` · **Upstream:** `ethereum` · **Chain ID:** 167000 · **Baseline:** Osaka
-**Client:** [`taikoxyz/taiko-geth`](https://github.com/taikoxyz/taiko-geth) `v2.8.0`
-(`eab5e67f77744960e2c200ed9bb2bdd5fa37ed88`) ·
+**Client:** [`taikoxyz/taiko-geth`](https://github.com/taikoxyz/taiko-geth) `v2.9.0`
+(`c636f1bc5df6c457a455cb78d3baf4ab4014d0bf`) ·
 **Companion:** [`taikoxyz/taiko-mono`](https://github.com/taikoxyz/taiko-mono)
-`taiko-alethia-client-v2.8.0` (`9468696d42d3f9b5e27fddcc8612828c4abf1da0`)
+`taiko-alethia-client-v2.9.0` (`2fce822294bc98e69f377d80159f75cd7ff1c39d`)
 **Live probes:** `https://rpc.mainnet.taiko.xyz` @ block `10471924` (`0x9fc9f4`)
+
+Re-pinned 2026-12-22 to taiko-geth v2.9.0 and taiko-alethia-client v2.9.0. No fork moved:
+no Amsterdam time is set for any Taiko network. The geth diff aligns zk-gas accounting for
+memory sizes beyond geth's cost cap and tx-list witness limits with the reference meter.
+The client diff restores RISC0 proving with an SP1 fallback and lets ZK proofs pair with
+SGX_RETH, both inside the same two-proof verifier rule.
 
 Taiko is a **based rollup**: it has no sequencer of its own. L1 proposers submit L2
 blocks; a driver re-derives each one from L1 and drives taiko-geth over an extended

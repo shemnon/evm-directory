@@ -54,7 +54,7 @@ what the network *did*, not what a client *would* do — see [SCHEMA.md](SCHEMA.
 | [Linea](chains/linea/SUMMARY.md) | lineth-monorepo (Linea Besu package + plugins + tracer) | `releases/linea-besu-package/v2.4.0` | osaka |
 | [Rollkit / Evolve (ev-node + ev-reth)](chains/rollkit/SUMMARY.md) *(template)* | ev-node (Evolve) | `v1.4.0` | osaka |
 | [Scroll](chains/scroll/SUMMARY.md) | scroll-tech/go-ethereum (l2geth) | `scroll-v5.10.11` | shanghai |
-| [Taiko Alethia](chains/taiko/SUMMARY.md) | taiko-geth | `v2.8.0` | osaka |
+| [Taiko Alethia](chains/taiko/SUMMARY.md) | taiko-geth | `v2.9.0` | osaka |
 | [ZK Stack (ZKsync Elastic Network)](chains/zk-stack/SUMMARY.md) *(template)* | zksync-era | `core-v31.5.0` | osaka |
 | [zkSync Era](chains/zksync-era/SUMMARY.md) | zksync-era | `core-v31.5.0` | cancun |
 | [Polygon zkEVM](chains/polygon-zkevm/SUMMARY.md) *(dead: shutdown)* | cdk-erigon | `v2.64.2` | berlin |

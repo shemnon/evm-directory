@@ -105,9 +105,9 @@ An empty cell is `—` ("not established"), never `=` ("as mainnet"), as everywh
 
 ## Post-quantum transactions — `axes/pq-tx.html`
 
-One grid and one list. The grid has chains as rows and the four `pq_tx:` questions as
+One grid and one list. The grid has chains as rows and the five `pq_tx:` questions as
 columns, in the order a migration meets them: `tx_format`, `address_remap`,
-`classical_key`, `pq_verifier`. A cell is the MAINNET answer. When an initiative that is
+`classical_key`, `key_exposure`, `pq_verifier`. A cell is the MAINNET answer. When an initiative that is
 not yet live would change it, the cell adds `→ verdict · stage` for the nearest one, and
 it never replaces the mainnet answer. The list below, **Presented as post-quantum**,
 holds every `pq_tx.initiatives` entry sorted by stage, live first, with the stage as a
@@ -135,6 +135,22 @@ every initiative sorted by stage, with the project's own target date.
 `—` must not read as safe. It means nobody has established the layer, and the legend says
 so. `none` is the opposite claim, that there is no public-key cryptography there to break,
 and the two must never share a style.
+
+## PQ landscape — `axes/pq-landscape.html`
+
+The only page that lists ledgers (non-EVM chains, SCHEMA.md "Ledgers") beside EVM rows.
+One grid, chains as rows, ledgers first: a Kind column, then the five `pq_tx` questions
+and the five `crypto_migration` layers, each cell built exactly as on its own axis page
+(mainnet answer, then `→ verdict · stage`). Only networks are rows; stack and template
+rows are not. Below it, one list of every initiative on either axis, sorted by stage,
+with an Axis column. No `via`, no provenance: it is an aggregate.
+
+## Ledger pages — `ledgers/<slug>.html`
+
+A ledger's own page: a note that it is tracked for the post-quantum axes only, identity,
+evidence (client and pin, or the closed-source reason), transaction authorization, the two
+post-quantum sections exactly as on a chain page, gotchas, the write-up and how to
+reproduce it. It has no chain picker, because the picker selects EVM columns.
 
 ## Instruction sets that are not the EVM
 

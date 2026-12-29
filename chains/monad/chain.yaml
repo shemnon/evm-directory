@@ -683,7 +683,7 @@ pq_tx:
       name: "MIP-24 SLH-DSA Verification Precompile"
       kind: precompile
       stage: proposed
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         In Review, targeted for January 2027 with no network upgrade scheduled.
         SLH-DSA-SHA2-128s at 0x1003 for 30,000 gas plus 12 per word; input is
@@ -696,7 +696,7 @@ pq_tx:
       name: "MIP-27 ML-DSA Verification Precompiles"
       kind: precompile
       stage: proposed
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         Draft, with its pull request opened 2026-12-11 and the same January 2027
         target as MIP-24. ML-DSA-44, 65 and 87 at 0x1004, 0x1005 and 0x1006 for

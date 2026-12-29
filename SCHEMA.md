@@ -1199,7 +1199,7 @@ and overrides `state_proof:` alone.
 ## The post-quantum axis (`pq_tx:`)
 
 One question, asked the way a migration meets it: **can a post-quantum key hold and move
-an account here?** Four answers decide it, and they come apart on real rows. A transaction
+an account here?** Five answers decide it, and they come apart on real rows. A transaction
 format can have a scheme selector while the address is welded to its first key (the Cosmos
 family). An address can take a new key while the old one keeps signing (every EIP-7702
 row). The old key can be retirable while the format still admits only recoverable ECDSA
@@ -1215,14 +1215,17 @@ pq_tx:
     verdict: registry        # registry | delegate | new-address
   classical_key:
     verdict: retirable       # retirable | permanent | none
+  key_exposure:
+    verdict: on-first-spend  # at-rest | on-spend | on-first-spend | mixed
   pq_verifier:
-    verdict: none            # precompile | none
+    verdict: native          # native | none
+    form: precompile         # with native: precompile | syscall | opcode | host-function | instruction
   initiatives:
     tip-899:                 # id, also the chain-page anchor
       name: "TIP-899 Post-Quantum Signature Support"
       kind: tx-format        # precompile | tx-format | key-type | account | wallet | roadmap | research
       stage: testnet         # see below
-      moves: {tx_format: scheme-field, pq_verifier: precompile}   # optional
+      moves: {tx_format: scheme-field, pq_verifier: native}   # optional
       note: >-
       src_doc: https://...
 ```
@@ -1232,7 +1235,8 @@ pq_tx:
 | `tx_format` | `pq-native`: a post-quantum scheme authorizes transactions today. `scheme-field`: the format carries a scheme selector, so post-quantum is one new value plus a fork. `account-code`: the account's code is the rule, so it works today at bytecode cost. `fixed`: one recoverable signature, no selector and nowhere for a public key, so post-quantum needs a new transaction type. |
 | `address_remap` | `registry`: a protocol transaction binds new keys to an existing address (Kaia `AccountUpdate`, Hedera `CryptoUpdate`, Tron `AccountPermissionUpdate`, Tempo's keychain). `delegate`: the address can run code (EIP-7702) that checks a new key. `new-address`: a new key means a new address and moving the funds. |
 | `classical_key` | `retirable`: the key the address came from can be removed so it no longer authorizes. `permanent`: it can always sign. `none`: there is no classical key (a custom account). |
-| `pq_verifier` | `precompile`: a post-quantum verifier is live at an address. `none`: only bytecode can check one. |
+| `key_exposure` | When the public key guarding the funds is visible on chain, in BIP-360's terms. `at-rest`: while the funds sit, because the address is the key or the output publishes it (Solana, Bitcoin P2TR). `on-spend`: the address is a hash of the key, revealed when the output is spent, and the spend consumes the output, so only a reused address leaves funds behind a published key (Bitcoin P2PKH). `on-first-spend`: hidden until the first transaction, after which the account's remaining funds sit behind a published key for good (every recoverable-signature account chain). `mixed`: it depends on the address or output type, and the note says which. |
+| `pq_verifier` | `native`: the protocol verifies a post-quantum signature for programs, and `form:` says where: a `precompile`, a `syscall` (Solana), an `opcode` (Bitcoin script, Algorand's AVM), a `host-function` or an `instruction`. `none`: only program code can check one. EVM rows have only precompiles; the word is `native` so a ledger's answer compares with them. |
 
 **`delegate` with `permanent` is the common pair, and it is not a migration.** The
 secp256k1 key that signed a 7702 delegation keeps full authority, can sign a new one, and
@@ -1251,14 +1255,19 @@ already cites, the way throughput is derived:
 - `address_remap` is `delegate` if `eips.7702` is live, or `new-address` if it is
   `removed`, but only for a `derived` binding.
 - `classical_key` is `permanent` for a `derived` binding.
-- `pq_verifier` is `precompile` if a post-quantum scheme in `tx_authorization` has one,
-  otherwise `none`.
+- `key_exposure` is `on-first-spend` for a `derived` binding: the address hashes the key,
+  and the first recoverable signature publishes it.
+- `pq_verifier` is `native`, `form: precompile`, if a post-quantum scheme in
+  `tx_authorization` has a precompile, otherwise `none`.
 
 Anything else stays underived: a `declared` binding, a second user-held scheme, or an
 `unrecorded` 7702. The row then has to state the key, and until it does the grid shows
 `—`. A stated key overrides the derived one, and a stack ancestor's stated key is
 inherited as on every keyed section. `verify.py:check_pq_tx` rejects a stated
 `pq_verifier: none` or `tx_format: pq-native` that contradicts `tx_authorization`.
+
+A ledger (see "Ledgers") derives none of the five: the rules above read EVM facts, the
+y_parity/r/s envelope and EIP-7702, so every ledger states all five answers.
 
 ### `initiatives:` and the stage
 
@@ -1371,7 +1380,9 @@ Tempo's hybrid-vote proposal leaves leader election on BLS12-381 alone, for exam
 `primitives:` lists what the layer rests on today, lowercase and hyphenated with the
 parameter set where there is one: `secp256k1`, `ed25519`, `bls12-381`, `bn254`, `kzg`,
 `x25519`, `ml-dsa-65`, `slh-dsa-sha2-128s`, `ml-kem-768`. The SHA-2 and SHAKE variants of
-SLH-DSA are different primitives. Hash functions are listed only when the verdict is
+SLH-DSA are different primitives. Pre-standard Falcon (`falcon-512`, `falcon-1024`, NIST round 3)
+is listed apart from FN-DSA, because FIPS 206 is not final and the two are not promised to
+be byte-compatible. Hash functions are listed only when the verdict is
 `post-quantum`, where they are the answer. The list is closed (`CM_CLASSICAL` and `CM_PQ`
 in `tools/verify.py`), and the gate checks it against the verdict: `classical` needs a
 classical primitive, `hybrid` needs one of each, `post-quantum` admits no classical one,
@@ -1420,6 +1431,63 @@ validator-key upgrade that also moves the handshake, is entered under each with 
 
 `control` needs the most care. The keys are often undisclosed, so record only what a
 contract or the project itself states, and never name an individual signer.
+
+## Ledgers: non-EVM chains, post-quantum axes only
+
+The post-quantum picture is not an EVM picture. Several of the migration designs that
+matter most are on chains with no EVM at all: Bitcoin's soft-fork hooks and BIP-360,
+Algorand's Falcon state proofs, Solana's typed signers. So the largest chains that do
+not run the EVM are tracked here too, for the two post-quantum axes and nothing else.
+The owner set the scope on 2026-12-29: roughly the top 25 by market capitalisation that
+are chains, not tokens, plus PQ-native chains kept as controls.
+
+A ledger lives in `ledgers/<slug>/ledger.yaml`, beside an optional `SUMMARY.md`, with its
+clones in `ledgers/<slug>/repos/` (gitignored, fetched by `tools/clone.sh`). It is apart
+from `chains/` so that no EVM grid can pick it up: the precompile, opcode, transaction
+type and matrix tables never list a ledger, and a ledger never carries their keys. It
+appears on its own page, `ledgers/<slug>.html`, and in `PQ-LANDSCAPE.md` and
+`axes/pq-landscape.html`, beside the EVM rows.
+
+```yaml
+chain:
+  name: Bitcoin
+  short: Bitcoin           # optional column name; defaults to name
+  slug: bitcoin            # must match the directory, and no chains/ row may share it
+  kind: ledger             # required
+  live: true
+  consensus: >-            # one line, prose
+  rank: {position: 1, as_of: 2026-12-29, src_doc: https://...}   # optional
+  note: >-
+  # evidence: documented + closed_source: "why" — ONLY for closed source (below)
+client: {name, repo, version, commit, language}   # required unless documented
+lineage: {upstream: null}
+tx_authorization:          # as on an EVM row, with `verifier:` for `precompile:`
+pq_tx:                     # all five answers stated, plus initiatives{}
+crypto_migration:          # all five layers stated, plus initiatives{}
+gotchas: []
+```
+
+**The evidence rule is unchanged.** An open-source chain pins its reference client to a
+40-hex commit and cites it with `src:` exactly as an EVM row does, and `verify.py`
+resolves every citation against the clone. `evidence: documented` is admitted only for a
+chain whose source is closed, and the row says why in `chain.closed_source:`. A chain
+whose source is public but awkward to read is not closed.
+
+**A ledger states everything.** It derives no `pq_tx` answer and no
+`crypto_migration` layer, so all five of each are required. `none` is a complete answer
+for a layer that has no public-key cryptography, such as a proof-of-work consensus
+layer over a hash.
+
+**`tx_authorization:` names the verifier where an EVM row names a precompile.** Each
+scheme carries `verifier:`, what a program calls to check it (`OP_CHECKSIG`, a syscall
+name) or `none`, and `verifier_form:` from the `pq_verifier` forms. `key_binding` keeps
+its three values; a chain whose outputs carry their own spending script, like Bitcoin,
+is `account_code`, because the rule travels with the coin.
+
+**A family groups ledgers for display and passes nothing down.** Litecoin, Bitcoin Cash
+and Dogecoin sit under Bitcoin on the landscape page (`model.LEDGER_FAMILY`), but each
+states every answer itself: Dogecoin has no SegWit and so no Taproot, and Bitcoin Cash
+changed its signature scheme, so an inherited answer would be wrong more often than not.
 
 ## Opcodes
 
@@ -1559,7 +1627,8 @@ proofs:       # what can be proven about this chain and to whom, keyed by questi
               # state_transition / proving_live / settlement / prover_constraints
               # (half one) and state_proof / proof_root (half two)
 pq_tx:        # whether a post-quantum key can hold and move an account, keyed by
-              # question: tx_format / address_remap / classical_key / pq_verifier
+              # question: tx_format / address_remap / classical_key / key_exposure /
+              # pq_verifier
               # (mostly DERIVED, see "The post-quantum axis"), plus initiatives{}
               # with a stage: on each
 crypto_migration: # what the protocol itself rests on, keyed by layer: consensus /
@@ -1571,3 +1640,7 @@ gotchas:      # free text: what surprises integrators
 affiliated_contributions: # merged corrections from people affiliated with THIS chain;
                           # chain page only. See "Affiliated contributions" above.
 ```
+
+A ledger (`ledgers/<slug>/ledger.yaml`) admits only `chain`, `client`, `lineage`,
+`tx_authorization`, `pq_tx`, `crypto_migration`, `gotchas`, `live_probe` and
+`affiliated_contributions`. See "Ledgers".

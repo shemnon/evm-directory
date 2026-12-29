@@ -720,7 +720,7 @@ pq_tx:
       name: "EIP-8051 ML-DSA-65/87 verification precompiles"
       kind: precompile
       stage: proposed
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         Draft, on none of Hegotá's lists. VERIFY_MLDSA65 at 0x25 (17,000 gas)
         and VERIFY_MLDSA87 at 0x26 (27,000), both plain FIPS 204; the addresses
@@ -732,7 +732,7 @@ pq_tx:
       name: "EIP-8052 Falcon verification precompile"
       kind: precompile
       stage: proposed
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         Draft, on none of Hegotá's lists. Three precompiles: a SHAKE256 hash-to-point
         (NIST), a Keccak-PRNG hash-to-point (EVM-friendly), and FALCON_CORE. Its input
@@ -762,7 +762,7 @@ pq_tx:
       name: "SLH-DSA-SHA2 verification precompiles (EIPs PR 12812)"
       kind: precompile
       stage: proposed
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         An open pull request with no EIP number yet. FIPS 205 verifiers for
         SLH-DSA-SHA2-128s, 192s and 256s at 0x14, 0x15 and 0x16, so its first

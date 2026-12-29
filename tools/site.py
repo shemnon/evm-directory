@@ -13,7 +13,7 @@ import argparse, datetime, hashlib, html, json, pathlib, re, shutil, sys, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import model
-from model import ROOT, order, short, name, canon, sortkey, is_stack, documented, client
+from model import ROOT, order, short, name, canon, sortkey, is_stack, is_chain, documented, client
 
 import yaml
 import markdown as _md
@@ -42,6 +42,7 @@ AXES = [
     ("proofs",           "Proofs",             "What can be proven about this chain, and to whom: how its state transition is proven, and whether it can prove a slot to a caller."),
     ("pq-tx",            "Post-quantum transactions", "Whether a post-quantum key can hold and move an account: the transaction format, how an address takes a new key, whether the old key can be retired, and everything presented as post-quantum, at any stage."),
     ("crypto-migration", "Crypto migration",   "Which public-key cryptography the protocol itself rests on, layer by layer — consensus, proofs, data, network and control keys — and what is replacing it."),
+    ("pq-landscape",     "PQ landscape",       "Both post-quantum axes for every EVM chain here and for the largest chains that do not run the EVM, side by side."),
 ]
 AXIS_TITLE = {k: t for k, t, _ in AXES}
 
@@ -198,8 +199,13 @@ PQ_TX = [
      "How an existing address comes to be controlled by a different key."),
     ("classical_key", "Classical key retirable",
      "Whether the key an address came from can be switched off."),
+    ("key_exposure",  "Key exposed",
+     "When the public key guarding the funds becomes visible on chain, in BIP-360's "
+     "terms: while they sit (at rest), when they move (on spend), or from the first "
+     "spend on (account chains)."),
     ("pq_verifier",   "PQ verifier",
-     "Whether the chain itself verifies a post-quantum signature for contracts."),
+     "Whether the chain itself verifies a post-quantum signature for programs, and where: "
+     "a precompile, a syscall, an opcode or a host function."),
 ]
 PQ_TX_TITLE = {k: t for k, t, _ in PQ_TX}
 
@@ -214,7 +220,11 @@ PQ_VERDICT = {
     "retirable":    "the original key can be removed, so it no longer authorizes the address",
     "permanent":    "the key the address was derived from can always sign for it",
     "none":         "nothing at any address verifies a post-quantum signature / there is no classical key",
-    "precompile":   "a post-quantum verifier is live at a precompile address",
+    "native":       "a post-quantum verifier is live in the protocol: a precompile, syscall, opcode or host function",
+    "at-rest":      "the public key is on chain while the funds sit: the address is the key, or the output publishes it",
+    "on-spend":     "the address is a hash of the key, revealed only when the output is spent, and the spend consumes it",
+    "on-first-spend": "the address is a hash of the key, revealed by the first transaction, after which the account's remaining funds sit behind a published key",
+    "mixed":        "it depends on the address or output type; the note says which is which",
 }
 
 # Stage, in the order the axis page sorts by: live first, then how close to live.
@@ -441,8 +451,8 @@ def layout(path, title, lede, body, wide=False, depth=None, chains=None):
     picker = chain_picker(chains, d) if chains else ""
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     # On a chain page the correction form opens with the chain already filled in.
-    page_slug = path[len("chains/"):-len(".html")] if (
-        path.startswith("chains/") and path != "chains/index.html") else None
+    page_slug = path.split("/", 1)[1][:-len(".html")] if (
+        path.startswith(("chains/", "ledgers/")) and path != "chains/index.html") else None
     report = (f"{REPO}/issues/new?template=correction.yml&chain={page_slug}" if page_slug
               else f"{REPO}/issues/new/choose")
     return f"""<!doctype html>
@@ -675,9 +685,14 @@ def mark(entry, this_slug=None, origin=None, aggregate=False):
     return f'<span class="s-{esc(cls)}" title="{esc(tip)}">{g}</span>'
 
 
+def row_href(slug):
+    """A row's page, relative to the site root: ledgers live apart from EVM chains."""
+    return f"{'ledgers' if model.is_ledger_slug(slug) else 'chains'}/{slug}.html"
+
+
 def cell_link(slug, section, key, inner):
     """A grid mark, linked to that chain's own entry."""
-    return (f'<a class="cl" href="../chains/{esc(slug)}.html#{esc(anchor_id(section, key))}">'
+    return (f'<a class="cl" href="../{esc(row_href(slug))}#{esc(anchor_id(section, key))}">'
             f'{inner}</a>')
 
 
@@ -1066,6 +1081,150 @@ def mothball_banner(c):
     return note("".join(B), "hot", f"mothballed · {how}")
 
 
+def tx_auth_section(chains, slug):
+    """What can sign a transaction, and what verifies it. Shared by EVM and ledger pages."""
+    B = []
+    ta_fields, ta_schemes, ta_org = model.tx_auth(chains, slug)
+    if ta_schemes or ta_fields.get("note"):
+        B.append(h2("Transaction authorization", "tx-authorization"))
+
+        B.append(kv([("Key binding", f'<code>{esc(ta_fields.get("key_binding", "—"))}</code>'
+                                      + (f' <span class="pill">via {esc(ta_org.get("key_binding"))}</span>'
+                                         if ta_org.get("key_binding") not in (None, slug) else "")),
+                     ("Signers per tx", esc(ta_fields.get("signers_per_tx", "—"))),
+                     ("Note", markdown(flat(ta_fields.get("note"))) if ta_fields.get("note") else None),
+                     ("Inherited note", markdown(flat(ta_fields.get("inherited_note")))
+                                        if ta_fields.get("inherited_note") else None)]))
+        rows = []
+        for n, v in ta_schemes.items():
+            # An EVM row pairs a scheme with a precompile address; a ledger names the
+            # verifier and the form it takes on that machine (an opcode, a syscall).
+            pc = v.get("precompile", v.get("verifier"))
+            o = ta_org.get(n)
+            unp = v.get("authorizes") == "protocol" and pc in (None, "none") and n != "unsigned"
+            rows.append([
+                f'<code>{esc(n)}</code>'
+                + (f' <span class="pill">via {esc(o)}</span>' if o and o != slug else ""),
+                f'<span class="pill">{esc(v.get("authorizes", "—"))}</span>',
+                (f'<code>{esc(pc)}</code>'
+                 + (f' <span class="pill">{esc(v["verifier_form"])}</span>'
+                    if v.get("verifier_form") else "") if pc not in (None, "none")
+                 else ('<span class="s-removed" title="no precompile can verify what the '
+                       'protocol accepts">none ⚠️</span>' if unp else '<span class="s-inherited">none</span>')),
+                f'<div class="wrap">{esc(flat(v.get("note")))}{provenance(v, on_chain=True)}</div>',
+            ])
+        B.append(table(["Scheme", "Authorizes", "Paired verifier", "Note & provenance"], rows))
+    return B
+
+
+def pq_sections(chains, slug):
+    """The two post-quantum axes as they appear on a row's own page, EVM or ledger."""
+    B = []
+    # --- post-quantum transactions -----------------------------------------
+    pq = model.pq_tx(chains, slug)
+    pqi = model.pq_initiatives(chains, slug)
+    if pq or pqi:
+        B.append(h2(f'Post-quantum transactions <span class="pill">{len(pq)}</span>',
+                    "pq-tx"))
+        rows, ids = [], []
+        for k, _, _ in PQ_TX:
+            if k not in pq: continue
+            d, o = pq[k]
+            v = d["verdict"]
+            ids.append(f' id="{esc(anchor_id("pq-tx", k))}"')
+            if o == "derived":
+                via = (' <span class="s-inherited" title="computed from this chain\'s '
+                       'tx_authorization and EIP-7702 facts, never stored">derived from '
+                       '<a href="#tx-authorization">tx authorization</a></span>')
+            elif o != slug:
+                via = (f' <span class="s-inherited" title="inherited">from '
+                       f'<a href="{esc(o)}.html">{esc(short(o))}</a></span>')
+            else:
+                via = ""
+            rows.append([
+                esc(PQ_TX_TITLE.get(k, k)),
+                f'<span class="pill" title="{esc(PQ_VERDICT.get(v, ""))}">{esc(v)}</span>'
+                + (f' <span class="pill">{esc(d["form"])}</span>' if d.get("form") else "")
+                + via,
+                f'<div class="wrap">{markdown(flat(d.get("note")))}'
+                f'{provenance(d, on_chain=True)}</div>'])
+        if rows:
+            B.append(table(["Question", "Verdict", "What that means here"], rows,
+                           row_attrs=ids))
+        if pqi:
+            rows, ids = [], []
+            for i, (e, o) in sorted(pqi.items(), key=lambda kv: (
+                    PQ_STAGE_RANK.get(kv[1][0].get("stage"), 99), kv[0])):
+                ids.append(f' id="{esc(anchor_id("pq-tx", i))}"')
+                mv = pq_moves(e)
+                rows.append([
+                    esc(e.get("name", i))
+                    + ("" if o == slug else
+                       f' <span class="s-inherited" title="inherited">from '
+                       f'<a href="{esc(o)}.html">{esc(short(o))}</a></span>'),
+                    esc(e.get("kind", "")),
+                    pq_stage_pill(e.get("stage", "")),
+                    f'<div class="wrap">{markdown(flat(e.get("note")))}'
+                    + (f'<p class="legend">Would move: {mv}</p>' if mv else "")
+                    + f'{provenance(e, on_chain=True)}</div>'])
+            B.append('<p class="legend">Presented as post-quantum, at any stage. Only '
+                     '<code>mainnet</code> is live; every other stage is marked as what '
+                     'it is.</p>')
+            B.append(table(["Initiative", "Kind", "Stage", "What it is"], rows,
+                           row_attrs=ids))
+
+    # --- crypto migration --------------------------------------------------
+    cm = model.crypto_layers(chains, slug)
+    cmi = model.crypto_initiatives(chains, slug)
+    if cm or cmi:
+        B.append(h2(f'Crypto migration <span class="pill">{len(cm)}</span>',
+                    "crypto-migration"))
+        B.append('<p class="legend">What the protocol itself rests on, by layer. '
+                 'Accounts are <a href="#pq-tx">above</a>.</p>')
+
+        def origin(o):
+            if o == slug:
+                return ""
+            if o == "derived":
+                return (' <span class="s-inherited" title="computed from this chain\'s '
+                        'proofs and EIP-4844 facts, never stored">derived</span>')
+            return (f' <span class="s-inherited" title="inherited">from '
+                    f'<a href="{esc(o)}.html">{esc(short(o))}</a></span>')
+        rows, ids = [], []
+        for k, t, tip in CM_LAYERS:
+            if k not in cm: continue
+            d, o = cm[k]
+            ids.append(f' id="{esc(anchor_id("crypto-migration", k))}"')
+            via = model.settles_to(chains, slug) if k == "consensus" else None
+            rows.append([
+                f'<span title="{esc(tip)}">{esc(t)}</span>',
+                f'<span class="pill" title="{esc(CM_VERDICT.get(d["verdict"], ""))}">'
+                f'{esc(d["verdict"])}</span>' + origin(o)
+                + (f' <span class="s-inherited">via <a href="{esc(via)}.html">'
+                   f'{esc(short(via))}</a></span>' if via else ""),
+                cm_prims(d.get("primitives")) or "&mdash;",
+                f'<div class="wrap">{markdown(flat(d.get("note")))}'
+                f'{provenance(d, on_chain=True)}</div>'])
+        if rows:
+            B.append(table(["Layer", "Verdict", "Rests on", "What that means here"], rows,
+                           row_attrs=ids))
+        rows, ids = [], []
+        for (k, i), (e, o) in sorted(cmi.items(), key=lambda kv: (
+                PQ_STAGE_RANK.get(kv[1][0].get("stage"), 99), kv[0])):
+            ids.append(f' id="{esc(anchor_id("crypto-migration", k + "-" + i))}"')
+            mv = cm_moves(e)
+            rows.append([
+                esc(e.get("name", i)) + origin(o), esc(CM_TITLE.get(k, k)),
+                pq_stage_pill(e.get("stage", "")), esc(e.get("target") or "—"),
+                f'<div class="wrap">{markdown(flat(e.get("note")))}'
+                + (f'<p class="legend">Would move to: {mv}</p>' if mv else "")
+                + f'{provenance(e, on_chain=True)}</div>'])
+        if rows:
+            B.append(table(["Initiative", "Layer", "Stage", "Project's target",
+                            "What it is"], rows, row_attrs=ids))
+    return B
+
+
 def page_chain(chains, slug):
     c = chains[slug]
     B = []
@@ -1210,32 +1369,7 @@ def page_chain(chains, slug):
                            [[f'<code>{esc(e.get("id", ""))}</code>', esc(e.get("name", ""))]
                             for e in nev["entries"]]))
 
-    ta_fields, ta_schemes, ta_org = model.tx_auth(chains, slug)
-    if ta_schemes or ta_fields.get("note"):
-        B.append(h2("Transaction authorization", "tx-authorization"))
-
-        B.append(kv([("Key binding", f'<code>{esc(ta_fields.get("key_binding", "—"))}</code>'
-                                      + (f' <span class="pill">via {esc(ta_org.get("key_binding"))}</span>'
-                                         if ta_org.get("key_binding") not in (None, slug) else "")),
-                     ("Signers per tx", esc(ta_fields.get("signers_per_tx", "—"))),
-                     ("Note", markdown(flat(ta_fields.get("note"))) if ta_fields.get("note") else None),
-                     ("Inherited note", markdown(flat(ta_fields.get("inherited_note")))
-                                        if ta_fields.get("inherited_note") else None)]))
-        rows = []
-        for n, v in ta_schemes.items():
-            pc = v.get("precompile")
-            o = ta_org.get(n)
-            unp = v.get("authorizes") == "protocol" and pc in (None, "none") and n != "unsigned"
-            rows.append([
-                f'<code>{esc(n)}</code>'
-                + (f' <span class="pill">via {esc(o)}</span>' if o and o != slug else ""),
-                f'<span class="pill">{esc(v.get("authorizes", "—"))}</span>',
-                (f'<code>{esc(pc)}</code>' if pc not in (None, "none")
-                 else ('<span class="s-removed" title="no precompile can verify what the '
-                       'protocol accepts">none ⚠️</span>' if unp else '<span class="s-inherited">none</span>')),
-                f'<div class="wrap">{esc(flat(v.get("note")))}{provenance(v, on_chain=True)}</div>',
-            ])
-        B.append(table(["Scheme", "Authorizes", "Paired verifier", "Note & provenance"], rows))
+    B += tx_auth_section(chains, slug)
 
     gas = [(a, e) for a, (e, o) in sorted(model.effective(chains, slug, "precompiles").items(),
                                           key=lambda kv: sortkey(kv[0]))
@@ -1405,107 +1539,7 @@ def page_chain(chains, slug):
             B.append(table(["Question", "Verdict", "What that means here"], rows,
                            row_attrs=ids))
 
-    # --- post-quantum transactions -----------------------------------------
-    pq = model.pq_tx(chains, slug)
-    pqi = model.pq_initiatives(chains, slug)
-    if pq or pqi:
-        B.append(h2(f'Post-quantum transactions <span class="pill">{len(pq)}</span>',
-                    "pq-tx"))
-        rows, ids = [], []
-        for k, _, _ in PQ_TX:
-            if k not in pq: continue
-            d, o = pq[k]
-            v = d["verdict"]
-            ids.append(f' id="{esc(anchor_id("pq-tx", k))}"')
-            if o == "derived":
-                via = (' <span class="s-inherited" title="computed from this chain\'s '
-                       'tx_authorization and EIP-7702 facts, never stored">derived from '
-                       '<a href="#tx-authorization">tx authorization</a></span>')
-            elif o != slug:
-                via = (f' <span class="s-inherited" title="inherited">from '
-                       f'<a href="{esc(o)}.html">{esc(short(o))}</a></span>')
-            else:
-                via = ""
-            rows.append([
-                esc(PQ_TX_TITLE.get(k, k)),
-                f'<span class="pill" title="{esc(PQ_VERDICT.get(v, ""))}">{esc(v)}</span>'
-                + via,
-                f'<div class="wrap">{markdown(flat(d.get("note")))}'
-                f'{provenance(d, on_chain=True)}</div>'])
-        if rows:
-            B.append(table(["Question", "Verdict", "What that means here"], rows,
-                           row_attrs=ids))
-        if pqi:
-            rows, ids = [], []
-            for i, (e, o) in sorted(pqi.items(), key=lambda kv: (
-                    PQ_STAGE_RANK.get(kv[1][0].get("stage"), 99), kv[0])):
-                ids.append(f' id="{esc(anchor_id("pq-tx", i))}"')
-                mv = pq_moves(e)
-                rows.append([
-                    esc(e.get("name", i))
-                    + ("" if o == slug else
-                       f' <span class="s-inherited" title="inherited">from '
-                       f'<a href="{esc(o)}.html">{esc(short(o))}</a></span>'),
-                    esc(e.get("kind", "")),
-                    pq_stage_pill(e.get("stage", "")),
-                    f'<div class="wrap">{markdown(flat(e.get("note")))}'
-                    + (f'<p class="legend">Would move: {mv}</p>' if mv else "")
-                    + f'{provenance(e, on_chain=True)}</div>'])
-            B.append('<p class="legend">Presented as post-quantum, at any stage. Only '
-                     '<code>mainnet</code> is live; every other stage is marked as what '
-                     'it is.</p>')
-            B.append(table(["Initiative", "Kind", "Stage", "What it is"], rows,
-                           row_attrs=ids))
-
-    # --- crypto migration --------------------------------------------------
-    cm = model.crypto_layers(chains, slug)
-    cmi = model.crypto_initiatives(chains, slug)
-    if cm or cmi:
-        B.append(h2(f'Crypto migration <span class="pill">{len(cm)}</span>',
-                    "crypto-migration"))
-        B.append('<p class="legend">What the protocol itself rests on, by layer. '
-                 'Accounts are <a href="#pq-tx">above</a>.</p>')
-
-        def origin(o):
-            if o == slug:
-                return ""
-            if o == "derived":
-                return (' <span class="s-inherited" title="computed from this chain\'s '
-                        'proofs and EIP-4844 facts, never stored">derived</span>')
-            return (f' <span class="s-inherited" title="inherited">from '
-                    f'<a href="{esc(o)}.html">{esc(short(o))}</a></span>')
-        rows, ids = [], []
-        for k, t, tip in CM_LAYERS:
-            if k not in cm: continue
-            d, o = cm[k]
-            ids.append(f' id="{esc(anchor_id("crypto-migration", k))}"')
-            via = model.settles_to(chains, slug) if k == "consensus" else None
-            rows.append([
-                f'<span title="{esc(tip)}">{esc(t)}</span>',
-                f'<span class="pill" title="{esc(CM_VERDICT.get(d["verdict"], ""))}">'
-                f'{esc(d["verdict"])}</span>' + origin(o)
-                + (f' <span class="s-inherited">via <a href="{esc(via)}.html">'
-                   f'{esc(short(via))}</a></span>' if via else ""),
-                cm_prims(d.get("primitives")) or "&mdash;",
-                f'<div class="wrap">{markdown(flat(d.get("note")))}'
-                f'{provenance(d, on_chain=True)}</div>'])
-        if rows:
-            B.append(table(["Layer", "Verdict", "Rests on", "What that means here"], rows,
-                           row_attrs=ids))
-        rows, ids = [], []
-        for (k, i), (e, o) in sorted(cmi.items(), key=lambda kv: (
-                PQ_STAGE_RANK.get(kv[1][0].get("stage"), 99), kv[0])):
-            ids.append(f' id="{esc(anchor_id("crypto-migration", k + "-" + i))}"')
-            mv = cm_moves(e)
-            rows.append([
-                esc(e.get("name", i)) + origin(o), esc(CM_TITLE.get(k, k)),
-                pq_stage_pill(e.get("stage", "")), esc(e.get("target") or "—"),
-                f'<div class="wrap">{markdown(flat(e.get("note")))}'
-                + (f'<p class="legend">Would move to: {mv}</p>' if mv else "")
-                + f'{provenance(e, on_chain=True)}</div>'])
-        if rows:
-            B.append(table(["Initiative", "Layer", "Stage", "Project's target",
-                            "What it is"], rows, row_attrs=ids))
+    B += pq_sections(chains, slug)
 
     # --- fee model & header fields ---------------------------------------
     fm = c.get("fee_model") or {}
@@ -2986,6 +3020,172 @@ def page_crypto_migration(chains):
                   "\n".join(x for x in B if x), wide=True, chains=chains)
 
 
+def page_ledger(rows, slug):
+    """A non-EVM chain, on the two post-quantum axes only. `rows` holds EVM rows and
+    ledgers together so names and links resolve across both (SCHEMA.md, "Ledgers")."""
+    c = rows[slug]
+    ch, B = c["chain"], []
+    doc = ch.get("evidence") == "documented"
+    banner = liveness_banner(c)
+    if banner: B.append(banner)
+    head = model.LEDGER_FAMILY.get(slug)
+    up = (c.get("lineage") or {}).get("upstream")
+    B.append(note(
+        "<p>This chain does not run the EVM, so it has no row in the EVM grids. It is "
+        "tracked for the <a href=\"../axes/pq-landscape.html\">post-quantum axes</a> "
+        "only: what can sign a transaction, whether a post-quantum key can hold and "
+        "move funds, and what the protocol itself rests on.</p>", "note", "ledger"))
+    B.append(kv([
+        ("Kind", '<span class="pill">ledger</span>'),
+        ("Family", f'<a href="{esc(head)}.html">{esc(short(head))}</a>'
+                   if head in rows else None),
+        ("Upstream", (f'<a href="{esc(up)}.html">{esc(short(up))}</a>' if up in rows
+                      else esc(up)) if up else None),
+        ("Consensus", esc(flat(ch.get("consensus"))) if ch.get("consensus") else None),
+        ("Note", markdown(flat(ch.get("note"))) if ch.get("note") else None),
+    ]))
+
+    tally = model.evidence_tally(rows, slug)
+    B.append(h2("Evidence", "evidence"))
+    if doc:
+        B.append(note(f"<p><b>Closed source.</b> {esc(flat(ch.get('closed_source')))} "
+                      "Every fact on this page rests on documentation or on a live "
+                      "probe.</p>", "note", "documented row"))
+    B.append(kv([
+        ("Client", "<em>none public</em>" if doc else
+                   f'<a href="{esc(client(c, "repo"))}">{esc(client(c, "name"))}</a> '
+                   f'<code>{esc(client(c, "version"))}</code>'),
+        ("Pinned commit", None if doc else f'<code>{esc(client(c, "commit"))}</code>'),
+        ("Language", esc(client(c, "language", None))),
+        ("Fact provenance", f'<code>src:</code> {tally["src"]} · '
+                            f'<code>src_live:</code> {tally["src_live"]} · '
+                            f'<code>src_doc:</code> {tally["src_doc"]}'),
+    ]))
+    B += tx_auth_section(rows, slug)
+    B += pq_sections(rows, slug)
+
+    g = model.gotchas(c)
+    if g:
+        B.append(h2(f'Gotchas <span class="pill">{len(g)}</span>', "gotchas"))
+        B.append('<ul class="tight">' + "".join(f"<li>{esc(flat(x))}</li>" for x in g)
+                 + "</ul>")
+    sm = model.LEDGERS / slug / "SUMMARY.md"
+    if sm.exists():
+        B.append(h2("Full write-up", "summary"))
+        B.append(render_md(re.sub(r"\A#\s+[^\n]*\n", "", sm.read_text()), 1))
+    B.append(h2("Reproduce this row", "reproduce"))
+    B.append(f"<pre><code>tools/verify.py {esc(slug)}   # reports SKIP (closed source)</code></pre>"
+             if doc else
+             f"<pre><code>tools/clone.sh {esc(slug)}    # fetch the pinned evidence\n"
+             f"tools/verify.py {esc(slug)}   # check every citation against it</code></pre>")
+    B.append(f'<p class="src">Source of record: <code>ledgers/{esc(slug)}/ledger.yaml</code>'
+             + (f' · <code>ledgers/{esc(slug)}/SUMMARY.md</code>' if sm.exists() else "")
+             + "</p>")
+    return layout(f"ledgers/{slug}.html", name(c),
+                  inline_md(teaser(ch.get("note") or "", 260)), "\n".join(x for x in B if x))
+
+
+def page_pq_landscape(chains, ledgers):
+    """Both post-quantum axes, one row per chain, for EVM rows and ledgers together.
+
+    The EVM axis pages keep their own grids; this one exists because most of the
+    interesting migration designs are on chains that do not run the EVM. Rows are
+    chains (only networks: stack and template rows are not), columns are the five
+    account questions and the five protocol layers. No provenance, as on every
+    aggregate surface."""
+    rows = {**chains, **ledgers}
+    evm = [s for s in order(chains) if is_chain(chains[s])]
+    slugs = model.ledger_order(ledgers) + evm
+    pq = {s: model.pq_tx(rows, s) for s in slugs}
+    pqi = {s: model.pq_initiatives(rows, s) for s in slugs}
+    cm = {s: model.crypto_layers(rows, s) for s in slugs}
+    cmi = {s: model.crypto_initiatives(rows, s) for s in slugs}
+
+    def nearest(cands):
+        live = sorted((PQ_STAGE_RANK.get(st, 99), v, st, nm) for v, st, nm in cands
+                      if st not in ("mainnet", "declined"))
+        if not live: return ""
+        _, v, st, nm = live[0]
+        return (f' <span class="s-inherited" title="{esc(nm)} ({esc(st)})">→ {esc(v)} · '
+                f'{esc(st)}</span>')
+
+    def verdict(d, tips):
+        if not d:
+            return '<span class="s-inherited" title="not established">&mdash;</span>'
+        v = d["verdict"]
+        tip = f'{tips.get(v, "")}\n\n{flat(d.get("note"))}'
+        return f'<span class="pill" title="{esc(tip)[:600]}">{esc(v)}</span>'
+
+    def pq_cell(s, k):
+        d, _ = pq[s].get(k, (None, None))
+        inner = verdict(d, PQ_VERDICT) + nearest(
+            ((e.get("moves") or {}).get(k), e.get("stage"), e.get("name", i))
+            for i, (e, _) in pqi[s].items() if (e.get("moves") or {}).get(k))
+        return cell_link(s, "pq-tx", k, inner)
+
+    def cm_cell(s, k):
+        d, _ = cm[s].get(k, (None, None))
+        inner = verdict(d, CM_VERDICT) + nearest(
+            (e.get("moves"), e.get("stage"), e.get("name", i))
+            for (l, i), (e, _) in cmi[s].items() if l == k and e.get("moves"))
+        return cell_link(s, "crypto-migration", k, inner) if d else inner
+
+    head = (["Chain", "Kind"]
+            + [f'<span title="{esc(b)}">{esc(t)}</span>' for _, t, b in PQ_TX]
+            + [f'<span title="{esc(b)}">{esc(t)}</span>' for _, t, b in CM_LAYERS])
+    body = [[f'<a href="../{esc(row_href(s))}">{esc(short(s))}</a>',
+             '<span class="pill">ledger</span>' if s in ledgers else "EVM"]
+            + [pq_cell(s, k) for k, _, _ in PQ_TX]
+            + [cm_cell(s, k) for k, _, _ in CM_LAYERS] for s in slugs]
+    plural = lambda n, w: f"{n} {w}{'' if n == 1 else 's'}"
+    B = [h2(f'Every chain <span class="pill">{plural(len(ledgers), "ledger")} · '
+            f'{len(evm)} EVM</span>',
+            "grid"),
+         '<p class="legend">The first five columns are the account: can a post-quantum '
+         'key hold and move funds. The last five are the protocol. Each cell is the '
+         'mainnet answer, with <b>→ verdict · stage</b> where something not yet live '
+         'would change it. Ledgers come first; they state every answer themselves, '
+         'where an EVM row\'s are often derived.</p>',
+         filter_box("pq-landscape-grid"),
+         table(head, body, cls="flip", tid="pq-landscape-grid", pin=True,
+               row_chains=[None if s in ledgers else s for s in slugs])]
+
+    items = []
+    for s in slugs:
+        for i, (e, o) in pqi[s].items():
+            if o == s:
+                items.append((PQ_STAGE_RANK.get(e.get("stage"), 99), slugs.index(s), i,
+                              s, "Accounts", anchor_id("pq-tx", i), e, pq_moves(e)))
+        for (k, i), (e, o) in cmi[s].items():
+            if o == s:
+                items.append((PQ_STAGE_RANK.get(e.get("stage"), 99), slugs.index(s), i,
+                              s, CM_TITLE[k], anchor_id("crypto-migration", k + "-" + i),
+                              e, cm_moves(e)))
+    items.sort(key=lambda r: r[:3])
+    if items:
+        B.append(h2(f'Presented as post-quantum <span class="pill">{len(items)}</span>',
+                    "initiatives"))
+        B.append('<p class="legend">Everything on either axis, live or not, sorted by how '
+                 'close it is to running on mainnet. Only <code>mainnet</code> is '
+                 'live.</p>')
+        B.append(table(
+            ["Stage", "Chain", "Kind", "Axis", "Initiative", "Would move"],
+            [[pq_stage_pill(e.get("stage", "")),
+              f'<a href="../{esc(row_href(s))}">{esc(short(s))}</a>',
+              "ledger" if s in ledgers else "EVM", esc(ax),
+              f'<a href="../{esc(row_href(s))}#{esc(anc)}">{esc(e.get("name", i))}</a>',
+              mv or "&mdash;"]
+             for _, _, i, s, ax, anc, e, mv in items], tid="pq-landscape-initiatives"))
+    B.append('<p class="legend">The account questions are defined on the '
+             '<a href="pq-tx.html">post-quantum transactions</a> axis, the layers on the '
+             '<a href="crypto-migration.html">crypto migration</a> axis. A '
+             '<code>&mdash;</code> means not established, never safe.</p>')
+    return layout("axes/pq-landscape.html", "PQ landscape",
+                  "Both post-quantum axes for every EVM chain here and for the largest "
+                  "chains that do not run the EVM, side by side.",
+                  "\n".join(B), wide=True)
+
+
 def registry(chains):
     """Every output page, with the input files it actually reads.
 
@@ -3004,12 +3204,22 @@ def registry(chains):
                "block-metrics": page_block_metrics,
                "proofs": page_proofs, "pq-tx": page_pq_tx,
                "crypto-migration": page_crypto_migration,
+               "pq-landscape": lambda ch: page_pq_landscape(ch, model.load_ledgers()),
                "cryptography": page_cryptography, "opcodes": page_opcodes,
                "system-contracts": page_system_contracts, "fees-envelope": page_fees,
                "lineage": page_lineage}
+    ledgers = model.load_ledgers()
+    ledger_yaml = [model.row_path(s) for s in sorted(ledgers)]
     for k, _, _ in AXES:
-        pages.append(Page(f"axes/{k}.html", all_yaml + [findings],
+        extra = ledger_yaml if k == "pq-landscape" else []
+        pages.append(Page(f"axes/{k}.html", all_yaml + extra + [findings],
                           (lambda f: lambda ch: f(ch))(axis_fn[k])))
+    for s in sorted(ledgers):
+        # A ledger page reads EVM rows too, for names; it states nothing they could change,
+        # so its inputs are its own two files.
+        pages.append(Page(f"ledgers/{s}.html", model.sources(s),
+                          (lambda slug: lambda ch: page_ledger({**ch, **model.load_ledgers()},
+                                                               slug))(s)))
     for s in sorted(chains):
         # operators.yaml feeds every chain page, not only the rows it names today: an
         # affiliation gaining a row must rebuild that row's page. Same rule as findings.

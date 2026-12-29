@@ -45,6 +45,18 @@ MAINNET_STD = set(range(0x01, 0x12)) | {0x100}   # 0x01-0x11 plus P256VERIFY
 EXTERNAL_BASE = {"avalanche-c", "avalanche-subnet", "cronos", "arc", "flare", "injective",
                  "rollkit", "tempo"}
 
+def rowdir(slug):
+    """A row's directory: `ledgers/<slug>` for a non-EVM ledger, `chains/<slug>` otherwise.
+    Slugs are unique across the two (check_ledgers), so the lookup cannot be ambiguous."""
+    d = ROOT / "ledgers" / slug
+    return d if (d / "ledger.yaml").exists() else ROOT / "chains" / slug
+
+
+def rowfile(slug):
+    d = rowdir(slug)
+    return d / ("ledger.yaml" if d.parent.name == "ledgers" else "chain.yaml")
+
+
 def repo(slug, chain=None):
     """The clone holding this row's evidence. Rows may carry companion repos, and
     rows with client.shared_with borrow their ancestor's clone.
@@ -55,12 +67,12 @@ def repo(slug, chain=None):
     mantle-v2 before op-geth, linea sorts besu before the monorepo, and an
     extractor for either would have silently read the wrong tree."""
     if chain is None:
-        f = ROOT / "chains" / slug / "chain.yaml"
+        f = rowfile(slug)
         if f.exists(): chain = yaml.safe_load(f.read_text())
     if chain:
         shared = chain.get("client", {}).get("shared_with")
         if shared: slug = shared
-    d = ROOT / "chains" / slug / "repos"
+    d = rowdir(slug) / "repos"
     if not d.exists(): return None
     dirs = [p for p in d.iterdir() if p.is_dir()]
     if chain:
@@ -1222,7 +1234,7 @@ def roots(slug, chain):
     shared = (chain.get("client") or {}).get("shared_with")
     out = []
     for sl in ([shared] if shared else []) + [slug]:
-        d = ROOT / "chains" / sl / "repos"
+        d = rowdir(sl) / "repos"
         if d.exists(): out += [q for q in sorted(d.iterdir()) if q.is_dir()]
     return out
 
@@ -1541,9 +1553,13 @@ def check_tx_auth(c):
                        f"read a bare yes/no. Write `never` (unquoted is fine).")
         elif a is not None and a not in AUTHORIZES:
             out.append(f"BAD AUTH  {name}: authorizes {a!r} not in {sorted(AUTHORIZES)}")
-        if "precompile" not in v:
+        if "precompile" not in v and "verifier" not in v:
             out.append(f"BAD AUTH  {name}: no `precompile:` — state the paired "
-                       f"verifier's address or `none`; the pairing is the point")
+                       f"verifier's address or `none`; the pairing is the point "
+                       f"(a ledger states `verifier:` and `verifier_form:` instead)")
+        if str(v.get("verifier", "none")) != "none" and v.get("verifier_form") not in PQ_FORMS:
+            out.append(f"BAD AUTH  {name}: verifier {v.get('verifier')!r} needs a "
+                       f"`verifier_form:` in {sorted(PQ_FORMS)}")
     return out
 
 def declared(c, section):
@@ -1675,8 +1691,11 @@ PQ_VOCAB = {
     "tx_format":     {"pq-native", "scheme-field", "account-code", "fixed"},
     "address_remap": {"registry", "delegate", "new-address"},
     "classical_key": {"retirable", "permanent", "none"},
-    "pq_verifier":   {"precompile", "none"},
+    "key_exposure":  {"at-rest", "on-spend", "on-first-spend", "mixed"},
+    "pq_verifier":   {"native", "none"},
 }
+# Mirrors model.PQ_VERIFIER_FORMS: where a `native` verifier lives on this machine.
+PQ_FORMS = {"precompile", "syscall", "opcode", "host-function", "instruction"}
 PQ_STAGES = {"mainnet", "scheduled", "slated", "testnet", "devnet", "development",
              "proposed", "declined", "roadmap", "research"}
 # Mirrors model.PQ_NAMES; verify.py stands alone, so the list is restated, not imported.
@@ -1718,6 +1737,9 @@ def check_pq_tx(c, chains=None):
             bad.append(f"BAD PQ_TX  pq_tx.{k} has no `note:`")
         if not any(v.get(x) for x in ("src", "src_live", "src_doc")):
             bad.append(f"BAD PQ_TX  pq_tx.{k} has no src / src_live / src_doc")
+        if k == "pq_verifier" and v.get("verdict") == "native" and v.get("form") not in PQ_FORMS:
+            bad.append(f"BAD PQ_TX  pq_tx.pq_verifier is native, so it needs a `form:` in "
+                       f"{sorted(PQ_FORMS)}")
     for i, v in ((d.get("initiatives") or {}).items()):
         if not isinstance(v, dict):
             bad.append(f"BAD PQ_TX  initiatives.{i} must be a mapping"); continue
@@ -1742,9 +1764,9 @@ def check_pq_tx(c, chains=None):
     sch = (c.get("tx_authorization") or {}).get("schemes") or {}
     pq = {n: v for n, v in sch.items() if any(p in n.lower() for p in PQ_NAMES) and isinstance(v, dict)}
     if (d.get("pq_verifier") or {}).get("verdict") == "none" and any(
-            str(v.get("precompile", "none")) != "none" for v in pq.values()):
+            str(v.get("precompile", v.get("verifier", "none"))) != "none" for v in pq.values()):
         bad.append("CONTRADICTION  pq_tx.pq_verifier: none, but tx_authorization lists "
-                   "a post-quantum scheme with a precompile")
+                   "a post-quantum scheme with a verifier")
     if (d.get("tx_format") or {}).get("verdict") == "pq-native" and not any(
             v.get("authorizes") == "protocol" for v in pq.values()):
         bad.append("CONTRADICTION  pq_tx.tx_format: pq-native, but no post-quantum "
@@ -1757,7 +1779,10 @@ CM_VERDICTS = {"classical", "hybrid", "post-quantum", "none"}
 CM_CLASSICAL = {"secp256k1", "secp256r1", "secp384r1", "ed25519", "sr25519", "sm2", "rsa",
                 "x25519", "bls12-381", "bn254", "kzg"}
 CM_PQ = {"ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "slh-dsa-sha2-128s", "slh-dsa-shake-128s",
-         "fn-dsa-512", "fn-dsa-1024", "xmss", "ml-kem-768", "ml-kem-1024", "fri", "stark"}
+         "fn-dsa-512", "fn-dsa-1024", "xmss", "ml-kem-768", "ml-kem-1024", "fri", "stark",
+         # Pre-standard Falcon (NIST round 3, 2022) is listed apart from FN-DSA: FIPS 206
+         # is not final, and the two are not guaranteed to be byte-compatible.
+         "falcon-512", "falcon-1024"}
 CM_TARGET = re.compile(r"\d{4}(-(H[12]|Q[1-4]|\d{2}(-\d{2})?))?")
 
 
@@ -1853,6 +1878,65 @@ def check_crypto_migration(c):
                 if e.get("stage") in ("mainnet", "scheduled"):
                     bad.append(f"BAD CRYPTO  {w} is {e['stage']}, so it needs an activation, "
                                f"not a `target:`")
+    return bad
+
+
+# --------------------------------------------------------------------------
+# ledgers: non-EVM chains, post-quantum axes only (SCHEMA.md, "Ledgers")
+# --------------------------------------------------------------------------
+
+LEDGER_KEYS = {"chain", "client", "lineage", "tx_authorization", "pq_tx",
+               "crypto_migration", "gotchas", "live_probe", "affiliated_contributions"}
+LEDGER_PQ_KEYS = set(PQ_VOCAB)
+
+
+def check_ledger(slug, c, evm_slugs):
+    """The shape of a ledger row. A ledger carries the two post-quantum axes and the
+    authorization facts they rest on, and nothing else: an EVM key on a ledger would be
+    a column no grid can render. It derives nothing, so all five pq_tx answers and all
+    five crypto_migration layers are stated.
+
+    The evidence rule is the owner's (2026-12-29): an open-source chain pins its client
+    to a commit like any EVM row, and `evidence: documented` is admitted ONLY for a chain
+    whose source is closed, which the row has to say in `chain.closed_source:`."""
+    bad = []
+    if slug in evm_slugs:
+        bad.append(f"BAD LEDGER  slug {slug!r} is also an EVM row in chains/")
+    for k in sorted(set(c) - LEDGER_KEYS):
+        bad.append(f"BAD LEDGER  {k!r} is not a ledger key (want {sorted(LEDGER_KEYS)})")
+    ch = c.get("chain") or {}
+    if ch.get("kind") != "ledger":
+        bad.append("BAD LEDGER  chain.kind must be `ledger`")
+    if ch.get("slug") != slug:
+        bad.append(f"BAD LEDGER  chain.slug {ch.get('slug')!r} is not the directory {slug!r}")
+    if not str(ch.get("name") or "").strip():
+        bad.append("BAD LEDGER  chain.name is missing")
+    rk = ch.get("rank")
+    if rk is not None and not (isinstance(rk, dict) and isinstance(rk.get("position"), int)
+                               and rk.get("as_of") and rk.get("src_doc")):
+        bad.append("BAD LEDGER  chain.rank needs position (int), as_of and src_doc")
+    cl = c.get("client") or {}
+    if ch.get("evidence") == "documented":
+        if not str(ch.get("closed_source") or "").strip():
+            bad.append("BAD LEDGER  evidence: documented is only for closed source — "
+                       "say why in chain.closed_source:, or pin the client")
+    else:
+        if ch.get("closed_source"):
+            bad.append("BAD LEDGER  chain.closed_source on a row that pins a client")
+        for f in ("name", "repo", "version"):
+            if not cl.get(f):
+                bad.append(f"BAD LEDGER  client.{f} is missing: open source must pin")
+    ta = c.get("tx_authorization") or {}
+    if not ta.get("key_binding") or not ta.get("schemes"):
+        bad.append("BAD LEDGER  tx_authorization needs key_binding and schemes")
+    pq = c.get("pq_tx") or {}
+    for k in sorted(LEDGER_PQ_KEYS - set(pq)):
+        bad.append(f"BAD LEDGER  pq_tx.{k} is not stated (a ledger derives nothing)")
+    cm = c.get("crypto_migration") or {}
+    for k in sorted(CM_LAYERS):
+        if not (isinstance(cm.get(k), dict) and cm[k].get("verdict")):
+            bad.append(f"BAD LEDGER  crypto_migration.{k} has no verdict "
+                       f"(a ledger states every layer; `none` is an answer)")
     return bad
 
 
@@ -2071,7 +2155,8 @@ def main():
     no_clones = a.no_clones
     only = set(a.slugs)
     known = {f.parent.name for f in (ROOT / "chains").glob("*/chain.yaml")}
-    unknown = only - known
+    ledger_files = sorted((ROOT / "ledgers").glob("*/ledger.yaml"))
+    unknown = only - known - {f.parent.name for f in ledger_files}
     if unknown:
         print(f"no such row: {', '.join(sorted(unknown))}")
         return 2
@@ -2169,7 +2254,6 @@ def main():
             r = repo(slug, c)
             if r is None:
                 print("  ! no clone — run tools/clone.sh"); problems += 1; continue
-            import subprocess
             head = subprocess.run(["git", "-C", str(r), "rev-parse", "HEAD"],
                                   capture_output=True, text=True).stdout.strip()
             if head != c["client"]["commit"]:
@@ -2361,6 +2445,57 @@ def main():
                   f"  citations ok    {nsym} symbol(s) confirmed, "
                   f"{nline} line ref(s) in range"
                   + (f", {nopath} citing no path" if nopath else ""))
+        print(f"  evidence  {tally}")
+
+    # --- ledgers: the post-quantum axes only, under the same evidence rule ---
+    for f in ledger_files:
+        slug = f.parent.name
+        if only and slug not in only: continue
+        c = yaml.safe_load(f.read_text())
+        cl = c.get("client") or {}
+        prov = provenance(c)
+        for k in totals: totals[k] += prov[k]
+        tally = "  ".join(f"{k}={v}" for k, v in prov.items() if v)
+        raw = f.read_text()
+        bad = (check_ledger(slug, c, known) + check_pq_tx(c) + check_crypto_migration(c)
+               + check_tx_auth(c) + check_live(raw) + check_liveness(c)
+               + check_contributions(c))
+        print(f"\nledgers/{slug}  "
+              + ("(documented — closed source)" if c["chain"].get("evidence") == "documented"
+                 else f"({cl.get('name', '?')} {cl.get('version', '?')})"))
+        for t in passed_targets(c):
+            print(f"  TARGET PASSED  {t}  (re-read the source; not a failure)")
+        if c["chain"].get("evidence") == "documented":
+            for b in bad:
+                print(f"  {b}"); problems += 1
+            print("  SKIP    closed source, nothing to re-extract")
+            print(f"  evidence  {tally or 'no facts recorded'}")
+            skipped.append(slug)
+            continue
+        pin = cl.get("commit")
+        if not re.fullmatch(r"[0-9a-f]{40}", str(pin or "")):
+            bad.append(f"! NO PIN  client.commit is {pin!r}, want a 40-hex commit")
+        elif no_clones:
+            print(f"  pin declared  {pin[:8]}  (no clone to compare against)")
+        else:
+            r = repo(slug, c)
+            if r is None:
+                bad.append("! no clone — run tools/clone.sh")
+            else:
+                head = subprocess.run(["git", "-C", str(r), "rev-parse", "HEAD"],
+                                      capture_output=True, text=True).stdout.strip()
+                if head != pin:
+                    bad.append(f"! PIN MISMATCH: clone {head[:8]}, ledger.yaml {pin[:8]}")
+                else:
+                    print(f"  pin ok  {head[:8]}")
+        cb, nsym, nline, nopath = check_citations(raw, None if no_clones else roots(slug, c))
+        bad += cb
+        for b in bad:
+            print(f"  {b}"); problems += 1
+        if not cb and (nsym or nline):
+            print(f"  citations shape ok  {nline} line ref(s) well-formed" if no_clones
+                  else f"  citations ok    {nsym} symbol(s) confirmed, "
+                       f"{nline} line ref(s) in range")
         print(f"  evidence  {tally}")
 
     print(f"\n{'=' * 60}")

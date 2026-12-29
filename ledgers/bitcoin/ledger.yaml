@@ -1,0 +1,198 @@
+chain:
+  name: Bitcoin
+  short: Bitcoin
+  slug: bitcoin
+  kind: ledger
+  live: true
+  consensus: Proof of work over double SHA-256; no validators and no validator keys.
+  note: >-
+    The reference for every UTXO chain in this directory. Outputs are locked by
+    scripts, so what authorizes a spend is the output's own script, and the protocol's
+    upgrade hooks for new signature schemes are already in that script language.
+
+client:
+  name: bitcoin
+  repo: https://github.com/bitcoin/bitcoin
+  version: v32.2
+  commit: 361336edc54e2215eb48f2f0bbd8974327817145
+  language: C++
+
+lineage:
+  upstream: null
+
+tx_authorization:
+  key_binding: account_code
+  note: >-
+    Every output carries a locking script (scriptPubKey), and that script is the
+    authorization rule for spending it. The standard templates bind it to a key
+    (P2PK, P2TR), a key hash (P2PKH, P2WPKH) or a script hash (P2SH, P2WSH, a
+    Taproot script tree). `account_code` is the closest of the three bindings: the
+    rule travels with the coin, not with an account.
+  src: "src/addresstype.h:CTxDestination"
+  schemes:
+    secp256k1:
+      authorizes: protocol
+      verifier: OP_CHECKSIG
+      verifier_form: opcode
+      note: >-
+        ECDSA over secp256k1, checked by OP_CHECKSIG, OP_CHECKSIGVERIFY and
+        OP_CHECKMULTISIG in legacy and SegWit v0 scripts.
+      src: "src/script/interpreter.cpp:EvalChecksigPreTapscript, src/pubkey.cpp:Verify"
+    secp256k1-schnorr:
+      authorizes: protocol
+      verifier: OP_CHECKSIG, OP_CHECKSIGADD
+      verifier_form: opcode
+      note: >-
+        BIP-340 Schnorr over secp256k1, the only scheme in Taproot: the key-path spend
+        and every signature check in tapscript, with 32-byte x-only keys.
+      src: "src/script/interpreter.cpp:EvalChecksigTapscript, src/pubkey.cpp:VerifySchnorr"
+
+pq_tx:
+  tx_format:
+    verdict: scheme-field
+    note: >-
+      Taproot built three upgrade hooks into the script language, and each is a place
+      to put a new signature scheme by soft fork, with no new transaction format. In
+      tapscript, OP_CHECKSIG treats any public key that is not 32 bytes as an unknown
+      key type and lets it pass, so a fork can give one length a meaning. A witness
+      version other than 0 or 1 is anyone-can-spend until a fork defines it. And
+      OP_SUCCESSx opcodes make a whole script succeed until a fork defines them. A
+      2-3 KB lattice signature fits in the witness, which is discounted in block weight.
+    src: "src/script/interpreter.cpp:EvalChecksigTapscript, src/script/interpreter.cpp:VerifyWitnessProgram, src/script/script.cpp:IsOpSuccess"
+  address_remap:
+    verdict: new-address
+    note: >-
+      An output's key is fixed in its script and an output cannot be re-keyed: the
+      only way to put coins behind a post-quantum key is to spend them to a new output.
+      That is one transaction per coin and a fee each, and it reveals the old key in
+      the spend.
+    src: "src/addresstype.h:CTxDestination"
+  classical_key:
+    verdict: permanent
+    note: >-
+      No consensus rule disables a key. An output locked to a secp256k1 key can be
+      spent by that key for as long as it exists. BIP-361, below, is the proposal that
+      would sunset legacy signatures.
+    src: "src/script/interpreter.cpp:EvalChecksigPreTapscript"
+  key_exposure:
+    verdict: mixed
+    note: >-
+      It depends on the output type, and the terms are BIP-360's. P2PK, bare multisig
+      and P2TR publish the key while the coins sit: P2TR's output IS the 32-byte x-only
+      key, so Taproot is exposed at rest. P2PKH, P2WPKH, P2SH and P2WSH commit to a
+      hash and reveal the key when they are spent; the spend consumes the output, so
+      only a reused address leaves other coins behind a published key. BIP-361 counts
+      over 34% of all bitcoin behind a revealed key as of 2026-03-01.
+    src: "src/addresstype.h:PubKeyDestination, src/addresstype.h:WitnessV1Taproot, src/addresstype.h:PKHash"
+  pq_verifier:
+    verdict: none
+    note: >-
+      Script checks secp256k1 only, as ECDSA or as BIP-340 Schnorr. No opcode verifies
+      a post-quantum signature, so a script cannot check one.
+    src: "src/script/interpreter.cpp:EvalChecksig"
+  initiatives:
+    bip-360:
+      name: "BIP-360 Pay-to-Merkle-Root (P2MR)"
+      kind: tx-format
+      stage: proposed
+      note: >-
+        Draft, number assigned 2024-12-18. A new output type that is P2TR without the
+        key-path spend, so a new output commits only to a script tree and its keys stay
+        hidden until spent. It protects against long exposure (keys published for
+        months) and says plainly that it does not protect against short exposure, a key
+        revealed in the mempool. It carries no post-quantum signature; the drafts below
+        that do all build on it. Existing coins stay as they are.
+      src_doc: "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki"
+    bip-361:
+      name: "BIP-361 Post Quantum Migration and Legacy Signature Sunset"
+      kind: account
+      stage: proposed
+      moves: {classical_key: retirable}
+      note: >-
+        Draft, assigned 2026-02-11, by Jameson Lopp and others. It requires a
+        post-quantum signature BIP that does not exist yet. Phase A stops sending to
+        quantum-vulnerable output types. Phase B, at a flag day five years after
+        activation, stops ECDSA and Schnorr spends unless they go through a
+        quantum-safe rescue protocol. It is the one proposal here that would retire the
+        classical key, and the most contested.
+      src_doc: "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki"
+    p2mr-ml-dsa-65:
+      name: "BIP draft: P2MR ML-DSA-65 Transaction Authorization"
+      kind: key-type
+      stage: proposed
+      moves: {tx_format: pq-native, pq_verifier: native}
+      note: >-
+        Open pull request of 2026-12-06, no BIP number. Pure FIPS 204 ML-DSA-65 in a
+        P2MR leaf, with a fixed witness format, a dedicated signing context and a
+        block-wide limit on signed-message bytes. It depends on BIP-360 activating
+        first. A regtest prototype on Bitcoin Core v32.1 is published with it.
+      src_doc: "https://github.com/bitcoin/bips/pull/2398"
+    bip-363:
+      name: "BIP-363 SHRINCS hash-based semi-stateful signatures"
+      kind: key-type
+      stage: proposed
+      note: >-
+        Open pull request of 2026-12-10, number 363. SHRINCS (Shrunken SPHINCS) is a
+        hash-based scheme for transaction authorization that is stateful in its common
+        path and falls back to a stateless SPHINCS-style signature. It specifies the
+        scheme, not the opcode or output type that would use it.
+      src_doc: "https://github.com/bitcoin/bips/pull/2407"
+    bip-362:
+      name: "BIP-362 Output Public Key Exposure Classification"
+      kind: wallet
+      stage: proposed
+      note: >-
+        Open pull request of 2026-09-18. Four levels for an unspent output against an
+        adversary who can take discrete logs on secp256k1: EXPOSED_AT_REST,
+        EXPOSED_ON_SPEND, NOT_EXPOSED and UNDETERMINED, with test vectors. It changes no
+        consensus, policy or p2p rule and proposes no freeze. This directory's
+        `key_exposure:` borrows its terms.
+      src_doc: "https://github.com/bitcoin/bips/pull/2294"
+
+crypto_migration:
+  consensus:
+    verdict: none
+    note: >-
+      Proof of work over double SHA-256, a hash with no public-key cryptography in it.
+      No validator signs anything. Grover's algorithm speeds up mining by a square
+      root, which is a different problem from a forged signature.
+    src: "src/pow.cpp:CheckProofOfWork, src/primitives/block.cpp:GetHash"
+  proofs:
+    verdict: none
+    note: >-
+      A layer 1 with no settlement elsewhere: every full node checks every block
+      itself, and nothing is accepted on the strength of a proof.
+    src: "src/validation.cpp:ConnectBlock"
+  data:
+    verdict: none
+    note: >-
+      Transactions are committed to the block header by a double-SHA-256 Merkle root
+      and nothing else. There is no data-availability commitment that rests on a curve.
+    src: "src/consensus/merkle.cpp:BlockMerkleRoot"
+  network:
+    verdict: classical
+    primitives: [secp256k1]
+    note: >-
+      BIP-324 v2 transport encrypts the connection with keys agreed by ECDH over
+      secp256k1 (ElligatorSwift-encoded, so the handshake looks random). Recorded
+      traffic can be decrypted later by whoever can take a discrete log. Neither side
+      has an identity key: v2 is opportunistic and unauthenticated, and plaintext v1
+      connections are still accepted.
+    src: "src/bip324.h:BIP324Cipher, src/pubkey.h:EllSwiftPubKey, src/net.h:V2Transport"
+  control:
+    verdict: none
+    note: >-
+      No key can override the protocol. The last one, the alert key, was retired with
+      a final alert in November 2016, and the alert system is gone from the client.
+    src_doc: "https://bitcoin.org/en/alert/2016-11-01-alert-retirement"
+
+gotchas:
+  - >-
+    Taproot is the output type MOST exposed to a quantum attacker, not the least: its
+    output is the public key itself. The privacy upgrade of 2021 is the long-exposure
+    regression BIP-360 exists to undo.
+  - >-
+    A post-quantum signature does not need a new transaction format here. Tapscript
+    already passes any public key whose length it does not know, so one soft fork can
+    define a new key type. The hard part is not the format: it is the coins whose keys
+    are already public, and whether anyone may stop them from moving.

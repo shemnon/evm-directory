@@ -1,4 +1,5 @@
 chains/*/repos/
+ledgers/*/repos/
 .DS_Store
 tools/.venv/
 

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin · EVM Directory</title>
+<meta name="description" content="The reference for every UTXO chain in this directory. Outputs are locked by scripts, so what authorizes a spend is the output&#x27;s own script, and the protocol&#x27;s upgrade hooks for new signature schemes are already in that script language.">
+<link rel="stylesheet" href="../assets/site.css">
+</head><body>
+<header class="top">
+  <span class="brand"><a href="../index.html">EVM Directory</a></span>
+  <nav><a href="../index.html">Overview</a><a href="../chains/index.html">Chains</a><a href="../axes/precompiles.html">Precompiles</a><a href="../axes/tx-types.html">Transaction types</a><a href="../axes/opcodes.html">Opcodes</a><a href="../axes/cryptography.html">Cryptography</a><a href="../axes/system-contracts.html">System contracts</a><a href="../axes/eips.html">EIP activation set</a><a href="../axes/fees-envelope.html">Fees &amp; envelope</a><a href="../axes/lineage.html">Lineage</a><a href="../axes/ordering.html">Ordering &amp; execution</a><a href="../axes/p2p.html">P2P &amp; limits</a><a href="../axes/block-metrics.html">Block metrics</a><a href="../axes/proofs.html">Proofs</a><a href="../axes/pq-tx.html">Post-quantum transactions</a><a href="../axes/crypto-migration.html">Crypto migration</a><a href="../axes/pq-landscape.html">PQ landscape</a><a href="../silent-divergences.html">Silent divergences</a></nav>
+  
+</header>
+<main>
+<h1>Bitcoin</h1>
+<p class="lede">The reference for every UTXO chain in this directory. Outputs are locked by scripts, so what authorizes a spend is the output's own script, and the protocol's upgrade hooks for new signature schemes are already in that script language.</p>
+<div class="note"><span class="lbl">ledger</span><p>This chain does not run the EVM, so it has no row in the EVM grids. It is tracked for the <a href="../axes/pq-landscape.html">post-quantum axes</a> only: what can sign a transaction, whether a post-quantum key can hold and move funds, and what the protocol itself rests on.</p></div>
+<div class="scroll"><table class="kv"><tbody><tr><td>Kind</td><td><span class="pill">ledger</span></td></tr><tr><td>Consensus</td><td>Proof of work over double SHA-256; no validators and no validator keys.</td></tr><tr><td>Note</td><td><p>The reference for every UTXO chain in this directory. Outputs are locked by scripts, so what authorizes a spend is the output's own script, and the protocol's upgrade hooks for new signature schemes are already in that script language.</p></td></tr></tbody></table></div>
+<h2 id="evidence">Evidence<a class="anchor" href="#evidence">#</a></h2>
+<div class="scroll"><table class="kv"><tbody><tr><td>Client</td><td><a href="https://github.com/bitcoin/bitcoin">bitcoin</a> <code>v32.2</code></td></tr><tr><td>Pinned commit</td><td><code>361336edc54e2215eb48f2f0bbd8974327817145</code></td></tr><tr><td>Language</td><td>C++</td></tr><tr><td>Fact provenance</td><td><code>src:</code> 12 · <code>src_live:</code> 0 · <code>src_doc:</code> 6</td></tr></tbody></table></div>
+<h2 id="tx-authorization">Transaction authorization<a class="anchor" href="#tx-authorization">#</a></h2>
+<div class="scroll"><table class="kv"><tbody><tr><td>Key binding</td><td><code>account_code</code></td></tr><tr><td>Note</td><td><p>Every output carries a locking script (scriptPubKey), and that script is the authorization rule for spending it. The standard templates bind it to a key (P2PK, P2TR), a key hash (P2PKH, P2WPKH) or a script hash (P2SH, P2WSH, a Taproot script tree). <code>account_code</code> is the closest of the three bindings: the rule travels with the coin, not with an account.</p></td></tr></tbody></table></div>
+<div class="scroll"><table class=""><thead><tr><th>Scheme</th><th>Authorizes</th><th>Paired verifier</th><th>Note & provenance</th></tr></thead><tbody><tr><td><code>secp256k1</code></td><td><span class="pill">protocol</span></td><td><code>OP_CHECKSIG</code> <span class="pill">opcode</span></td><td><div class="wrap">ECDSA over secp256k1, checked by OP_CHECKSIG, OP_CHECKSIGVERIFY and OP_CHECKMULTISIG in legacy and SegWit v0 scripts.<p class="src"><b>src</b> src/script/interpreter.cpp:EvalChecksigPreTapscript, src/pubkey.cpp:Verify</p></div></td></tr><tr><td><code>secp256k1-schnorr</code></td><td><span class="pill">protocol</span></td><td><code>OP_CHECKSIG, OP_CHECKSIGADD</code> <span class="pill">opcode</span></td><td><div class="wrap">BIP-340 Schnorr over secp256k1, the only scheme in Taproot: the key-path spend and every signature check in tapscript, with 32-byte x-only keys.<p class="src"><b>src</b> src/script/interpreter.cpp:EvalChecksigTapscript, src/pubkey.cpp:VerifySchnorr</p></div></td></tr></tbody></table></div>
+<h2 id="pq-tx">Post-quantum transactions <span class="pill">5</span><a class="anchor" href="#pq-tx">#</a></h2>
+<div class="scroll"><table class=""><thead><tr><th>Question</th><th>Verdict</th><th>What that means here</th></tr></thead><tbody><tr id="pq-tx-txformat"><td>Transaction format</td><td><span class="pill" title="the format carries a scheme selector: post-quantum is one new value plus a fork">scheme-field</span></td><td><div class="wrap"><p>Taproot built three upgrade hooks into the script language, and each is a place to put a new signature scheme by soft fork, with no new transaction format. In tapscript, OP_CHECKSIG treats any public key that is not 32 bytes as an unknown key type and lets it pass, so a fork can give one length a meaning. A witness version other than 0 or 1 is anyone-can-spend until a fork defines it. And OP_SUCCESSx opcodes make a whole script succeed until a fork defines them. A 2-3 KB lattice signature fits in the witness, which is discounted in block weight.</p><p class="src"><b>src</b> src/script/interpreter.cpp:EvalChecksigTapscript, src/script/interpreter.cpp:VerifyWitnessProgram, src/script/script.cpp:IsOpSuccess</p></div></td></tr><tr id="pq-tx-addressremap"><td>Address takes a new key</td><td><span class="pill" title="a new key means a new address, and moving the funds to it">new-address</span></td><td><div class="wrap"><p>An output's key is fixed in its script and an output cannot be re-keyed: the only way to put coins behind a post-quantum key is to spend them to a new output. That is one transaction per coin and a fee each, and it reveals the old key in the spend.</p><p class="src"><b>src</b> src/addresstype.h:CTxDestination</p></div></td></tr><tr id="pq-tx-classicalkey"><td>Classical key retirable</td><td><span class="pill" title="the key the address was derived from can always sign for it">permanent</span></td><td><div class="wrap"><p>No consensus rule disables a key. An output locked to a secp256k1 key can be spent by that key for as long as it exists. BIP-361, below, is the proposal that would sunset legacy signatures.</p><p class="src"><b>src</b> src/script/interpreter.cpp:EvalChecksigPreTapscript</p></div></td></tr><tr id="pq-tx-keyexposure"><td>Key exposed</td><td><span class="pill" title="it depends on the address or output type; the note says which is which">mixed</span></td><td><div class="wrap"><p>It depends on the output type, and the terms are BIP-360's. P2PK, bare multisig and P2TR publish the key while the coins sit: P2TR's output IS the 32-byte x-only key, so Taproot is exposed at rest. P2PKH, P2WPKH, P2SH and P2WSH commit to a hash and reveal the key when they are spent; the spend consumes the output, so only a reused address leaves other coins behind a published key. BIP-361 counts over 34% of all bitcoin behind a revealed key as of 2026-03-01.</p><p class="src"><b>src</b> src/addresstype.h:PubKeyDestination, src/addresstype.h:WitnessV1Taproot, src/addresstype.h:PKHash</p></div></td></tr><tr id="pq-tx-pqverifier"><td>PQ verifier</td><td><span class="pill" title="nothing at any address verifies a post-quantum signature / there is no classical key">none</span></td><td><div class="wrap"><p>Script checks secp256k1 only, as ECDSA or as BIP-340 Schnorr. No opcode verifies a post-quantum signature, so a script cannot check one.</p><p class="src"><b>src</b> src/script/interpreter.cpp:EvalChecksig</p></div></td></tr></tbody></table></div>
+<p class="legend">Presented as post-quantum, at any stage. Only <code>mainnet</code> is live; every other stage is marked as what it is.</p>
+<div class="scroll"><table class=""><thead><tr><th>Initiative</th><th>Kind</th><th>Stage</th><th>What it is</th></tr></thead><tbody><tr id="pq-tx-bip360"><td>BIP-360 Pay-to-Merkle-Root (P2MR)</td><td>tx-format</td><td><span class="pill s-inherited" title="a proposal or draft specification">proposed</span></td><td><div class="wrap"><p>Draft, number assigned 2024-12-18. A new output type that is P2TR without the key-path spend, so a new output commits only to a script tree and its keys stay hidden until spent. It protects against long exposure (keys published for months) and says plainly that it does not protect against short exposure, a key revealed in the mempool. It carries no post-quantum signature; the drafts below that do all build on it. Existing coins stay as they are.</p><p class="src"><b>doc</b> <a href="https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki">https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki</a></p></div></td></tr><tr id="pq-tx-bip361"><td>BIP-361 Post Quantum Migration and Legacy Signature Sunset</td><td>account</td><td><span class="pill s-inherited" title="a proposal or draft specification">proposed</span></td><td><div class="wrap"><p>Draft, assigned 2026-02-11, by Jameson Lopp and others. It requires a post-quantum signature BIP that does not exist yet. Phase A stops sending to quantum-vulnerable output types. Phase B, at a flag day five years after activation, stops ECDSA and Schnorr spends unless they go through a quantum-safe rescue protocol. It is the one proposal here that would retire the classical key, and the most contested.</p><p class="legend">Would move: Classical key retirable → <code>retirable</code></p><p class="src"><b>doc</b> <a href="https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki">https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki</a></p></div></td></tr><tr id="pq-tx-bip362"><td>BIP-362 Output Public Key Exposure Classification</td><td>wallet</td><td><span class="pill s-inherited" title="a proposal or draft specification">proposed</span></td><td><div class="wrap"><p>Open pull request of 2026-09-18. Four levels for an unspent output against an adversary who can take discrete logs on secp256k1: EXPOSED_AT_REST, EXPOSED_ON_SPEND, NOT_EXPOSED and UNDETERMINED, with test vectors. It changes no consensus, policy or p2p rule and proposes no freeze. This directory's <code>key_exposure:</code> borrows its terms.</p><p class="src"><b>doc</b> <a href="https://github.com/bitcoin/bips/pull/2294">https://github.com/bitcoin/bips/pull/2294</a></p></div></td></tr><tr id="pq-tx-bip363"><td>BIP-363 SHRINCS hash-based semi-stateful signatures</td><td>key-type</td><td><span class="pill s-inherited" title="a proposal or draft specification">proposed</span></td><td><div class="wrap"><p>Open pull request of 2026-12-10, number 363. SHRINCS (Shrunken SPHINCS) is a hash-based scheme for transaction authorization that is stateful in its common path and falls back to a stateless SPHINCS-style signature. It specifies the scheme, not the opcode or output type that would use it.</p><p class="src"><b>doc</b> <a href="https://github.com/bitcoin/bips/pull/2407">https://github.com/bitcoin/bips/pull/2407</a></p></div></td></tr><tr id="pq-tx-p2mrmldsa65"><td>BIP draft: P2MR ML-DSA-65 Transaction Authorization</td><td>key-type</td><td><span class="pill s-inherited" title="a proposal or draft specification">proposed</span></td><td><div class="wrap"><p>Open pull request of 2026-12-06, no BIP number. Pure FIPS 204 ML-DSA-65 in a P2MR leaf, with a fixed witness format, a dedicated signing context and a block-wide limit on signed-message bytes. It depends on BIP-360 activating first. A regtest prototype on Bitcoin Core v32.1 is published with it.</p><p class="legend">Would move: Transaction format → <code>pq-native</code>, PQ verifier → <code>native</code></p><p class="src"><b>doc</b> <a href="https://github.com/bitcoin/bips/pull/2398">https://github.com/bitcoin/bips/pull/2398</a></p></div></td></tr></tbody></table></div>
+<h2 id="crypto-migration">Crypto migration <span class="pill">5</span><a class="anchor" href="#crypto-migration">#</a></h2>
+<p class="legend">What the protocol itself rests on, by layer. Accounts are <a href="#pq-tx">above</a>.</p>
+<div class="scroll"><table class=""><thead><tr><th>Layer</th><th>Verdict</th><th>Rests on</th><th>What that means here</th></tr></thead><tbody><tr id="crypto-migration-consensus"><td><span title="Validator votes, block signatures, finality certificates and randomness beacons.">Consensus</span></td><td><span class="pill" title="the layer uses no public-key cryptography, or the chain has no such layer">none</span></td><td>&mdash;</td><td><div class="wrap"><p>Proof of work over double SHA-256, a hash with no public-key cryptography in it. No validator signs anything. Grover's algorithm speeds up mining by a square root, which is a different problem from a forged signature.</p><p class="src"><b>src</b> src/pow.cpp:CheckProofOfWork, src/primitives/block.cpp:GetHash</p></div></td></tr><tr id="crypto-migration-proofs"><td><span title="What the settlement contract verifies to accept a state transition.">Proofs</span></td><td><span class="pill" title="the layer uses no public-key cryptography, or the chain has no such layer">none</span></td><td>&mdash;</td><td><div class="wrap"><p>A layer 1 with no settlement elsewhere: every full node checks every block itself, and nothing is accepted on the strength of a proof.</p><p class="src"><b>src</b> src/validation.cpp:ConnectBlock</p></div></td></tr><tr id="crypto-migration-data"><td><span title="Commitments to published data, such as KZG blob commitments.">Data</span></td><td><span class="pill" title="the layer uses no public-key cryptography, or the chain has no such layer">none</span></td><td>&mdash;</td><td><div class="wrap"><p>Transactions are committed to the block header by a double-SHA-256 Merkle root and nothing else. There is no data-availability commitment that rests on a curve.</p><p class="src"><b>src</b> src/consensus/merkle.cpp:BlockMerkleRoot</p></div></td></tr><tr id="crypto-migration-network"><td><span title="The p2p handshake and peer identity. Recorded traffic can be read later.">Network</span></td><td><span class="pill" title="one break of a discrete-log, factoring or pairing assumption is enough">classical</span></td><td><code>secp256k1</code></td><td><div class="wrap"><p>BIP-324 v2 transport encrypts the connection with keys agreed by ECDH over secp256k1 (ElligatorSwift-encoded, so the handshake looks random). Recorded traffic can be decrypted later by whoever can take a discrete log. Neither side has an identity key: v2 is opportunistic and unauthenticated, and plaintext v1 connections are still accepted.</p><p class="src"><b>src</b> src/bip324.h:BIP324Cipher, src/pubkey.h:EllSwiftPubKey, src/net.h:V2Transport</p></div></td></tr><tr id="crypto-migration-control"><td><span title="Keys outside the protocol that can override it: bridge signers, upgrade multisigs, sequencer keys.">Control keys</span></td><td><span class="pill" title="the layer uses no public-key cryptography, or the chain has no such layer">none</span></td><td>&mdash;</td><td><div class="wrap"><p>No key can override the protocol. The last one, the alert key, was retired with a final alert in November 2016, and the alert system is gone from the client.</p><p class="src"><b>doc</b> <a href="https://bitcoin.org/en/alert/2016-11-01-alert-retirement">https://bitcoin.org/en/alert/2016-11-01-alert-retirement</a></p></div></td></tr></tbody></table></div>
+<h2 id="gotchas">Gotchas <span class="pill">2</span><a class="anchor" href="#gotchas">#</a></h2>
+<ul class="tight"><li>Taproot is the output type MOST exposed to a quantum attacker, not the least: its output is the public key itself. The privacy upgrade of 2021 is the long-exposure regression BIP-360 exists to undo.</li><li>A post-quantum signature does not need a new transaction format here. Tapscript already passes any public key whose length it does not know, so one soft fork can define a new key type. The hard part is not the format: it is the coins whose keys are already public, and whether anyone may stop them from moving.</li></ul>
+<h2 id="summary">Full write-up<a class="anchor" href="#summary">#</a></h2>
+<div class="prose"><p>Pinned: Bitcoin Core <code>v32.2</code> at <code>361336edc54e2215eb48f2f0bbd8974327817145</code>
+(released 2026-12-29). A ledger row: post-quantum axes only.</p>
+<h2>Findings</h2>
+<p><strong>The format is already ready for a post-quantum signature.</strong> Taproot shipped three
+soft-fork hooks, and any one of them can carry a new scheme without a new transaction
+format:</p>
+<ul>
+<li>In tapscript, a public key that is not 32 bytes is an unknown key type, and its check
+  passes (<code>EvalChecksigTapscript</code>).</li>
+<li>Witness versions 2 to 16 are anyone-can-spend until defined (<code>VerifyWitnessProgram</code>).</li>
+<li><code>OP_SUCCESSx</code> opcodes make a script succeed until defined (<code>IsOpSuccess</code>).</li>
+</ul>
+<p>So <code>tx_format</code> is <code>scheme-field</code>, not <code>fixed</code>. A 2.4–3.3 KB ML-DSA signature fits in the
+witness.</p>
+<p><strong>The hard problem is the coins whose keys are already public.</strong> No consensus rule
+disables a key (<code>classical_key: permanent</code>), and an output cannot be re-keyed, only spent
+(<code>address_remap: new-address</code>). Exposure depends on the output type (<code>key_exposure: mixed</code>):</p>
+<ul>
+<li><strong>At rest:</strong> P2PK and P2TR keys are on chain while the coins sit. Taproot's output <em>is</em>
+  its key.</li>
+<li><strong>On spend:</strong> P2PKH, P2WPKH, P2SH and P2WSH reveal the key only when spent, and only a
+  reused address leaves other coins exposed.</li>
+</ul>
+<p>BIP-361 puts the at-rest and reused total above 34% of all bitcoin.</p>
+<p><strong>The protocol below the accounts has almost nothing to migrate.</strong></p>
+<ul>
+<li>Consensus is proof of work over SHA-256d: <code>none</code>.</li>
+<li>No admin key remains: <code>control: none</code>. The alert key was retired in 2016.</li>
+<li>The one classical layer is the network. BIP-324's v2 transport agrees its keys by ECDH
+  over secp256k1, so recorded traffic is readable later. It is unauthenticated, and v1
+  plaintext is still accepted.</li>
+</ul>
+<h2>Proposals (none scheduled)</h2>
+<table>
+<thead>
+<tr>
+<th>Proposal</th>
+<th>What it does</th>
+<th>Stage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BIP-360 P2MR</td>
+<td>Taproot without the key path: new outputs hide their keys at rest</td>
+<td>Draft</td>
+</tr>
+<tr>
+<td>BIP-361 Legacy Signature Sunset</td>
+<td>stops sending to vulnerable outputs, then gates ECDSA/Schnorr spends five years on</td>
+<td>Draft</td>
+</tr>
+<tr>
+<td>P2MR ML-DSA-65 (bips #2398)</td>
+<td>FIPS 204 signatures in a P2MR leaf</td>
+<td>open PR</td>
+</tr>
+<tr>
+<td>BIP-363 SHRINCS (bips #2407)</td>
+<td>hash-based, semi-stateful signature scheme</td>
+<td>open PR</td>
+</tr>
+<tr>
+<td>BIP-362 (bips #2294)</td>
+<td>exposure classification for existing outputs, no consensus change</td>
+<td>open PR</td>
+</tr>
+</tbody>
+</table>
+<h2>Re-verify</h2>
+<pre><code>tools/clone.sh bitcoin
+tools/verify.py bitcoin
+</code></pre></div>
+<h2 id="reproduce">Reproduce this row<a class="anchor" href="#reproduce">#</a></h2>
+<pre><code>tools/clone.sh bitcoin    # fetch the pinned evidence
+tools/verify.py bitcoin   # check every citation against it</code></pre>
+<p class="src">Source of record: <code>ledgers/bitcoin/ledger.yaml</code> · <code>ledgers/bitcoin/SUMMARY.md</code></p>
+</main>
+<footer>Generated 2026-12-29 · Data <a href="https://github.com/shemnon/evm-directory/blob/main/LICENSE-DATA">CC0</a> (a <a href="https://github.com/shemnon/evm-directory">link back</a> is appreciated) · <a href="https://github.com/shemnon/evm-directory/issues/new?template=correction.yml&amp;chain=bitcoin">Report an inaccuracy</a></footer>
+<script src="../assets/site.js"></script>
+</body></html>

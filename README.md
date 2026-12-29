@@ -16,6 +16,7 @@ the rest comparable.
 | [PRECOMPILES.md](PRECOMPILES.md) | every address, every chain, what diverges |
 | [TX-TYPES.md](TX-TYPES.md) | type bytes — and transactions that have none |
 | [LINEAGE.md](LINEAGE.md) | ancestry tree and how each fork mapping was established |
+| [PQ-LANDSCAPE.md](PQ-LANDSCAPE.md) | both post-quantum axes for every EVM chain **and** the largest non-EVM chains |
 
 ## Method
 
@@ -292,13 +293,17 @@ chains/<slug>/
   chain.yaml     structured facts — feeds the generated tables
   SUMMARY.md     findings, caveats, and re-verification commands
   repos/         pinned shallow clones (gitignored; evidence, not content)
+ledgers/<slug>/
+  ledger.yaml    a non-EVM chain, post-quantum axes only (SCHEMA.md, "Ledgers")
+  SUMMARY.md     its write-up
+  repos/         pinned clones, as for chains/
 findings.yaml       the narrative layer: what the dataset means
 operators.yaml      the operator's disclosed affiliations and the AI models in use
 CONTRIBUTING.md     principles, how to report an inaccuracy, the operator disclosure
 METHOD.md           method notes — repo-only, deliberately not on the site
 website/            generated static site (see SITE.md)
 tools/model.py      the shared data model both generators read
-tools/generate.py   regenerates the four top-level tables
+tools/generate.py   regenerates the top-level tables
 tools/site.py       regenerates website/
 ```
 

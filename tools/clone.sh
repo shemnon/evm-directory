@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Re-fetch the evidence. Clones are gitignored; chain.yaml holds the pins.
-# Usage: tools/clone.sh [slug ...]   (default: all)
+# Usage: tools/clone.sh [slug ...]   (default: all, EVM rows and ledgers)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 PY=tools/.venv/bin/python
@@ -37,9 +37,14 @@ def strip(url):
 def emit(slug, name, repo, version, commit):
     label = version or "(commit pin)"
     ref = version if version and " " not in version.strip() else "-"
-    print("\t".join([slug, name, repo, ref, commit, label]))
+    # The first column is the row's DIRECTORY, not its slug: ledgers (non-EVM rows,
+    # post-quantum axes only) keep their clones under ledgers/<slug>/repos.
+    print("\t".join([str(here[slug]), name, repo, ref, commit, label]))
 
-for f in sorted(pathlib.Path("chains").glob("*/chain.yaml")):
+rows = sorted(pathlib.Path("chains").glob("*/chain.yaml")) + \
+       sorted(pathlib.Path("ledgers").glob("*/ledger.yaml"))
+here = {f.parent.name: f.parent for f in rows}
+for f in rows:
     slug = f.parent.name
     if only and slug not in only:
         continue
@@ -73,10 +78,10 @@ for f in sorted(pathlib.Path("chains").glob("*/chain.yaml")):
 EOF
 
 status=0
-while IFS=$'\t' read -r slug name repo ref commit label; do
-  [ -n "$slug" ] || continue
-  dest="chains/$slug/repos/$name"
-  name_label="$slug/$name"
+while IFS=$'\t' read -r rowdir name repo ref commit label; do
+  [ -n "$rowdir" ] || continue
+  dest="$rowdir/repos/$name"
+  name_label="${rowdir#*/}/$name"
   if [ -d "$dest/.git" ]; then
     have=$(git -C "$dest" rev-parse HEAD)
     if [ "$have" = "$commit" ]; then printf '  ok    %-28s %s\n' "$name_label" "$label"; continue; fi

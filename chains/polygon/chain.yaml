@@ -408,7 +408,7 @@ pq_tx:
       name: "ML-DSA-65 and SLH-DSA-SHA2-128s precompiles"
       kind: precompile
       stage: devnet
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         Polygon announced this running on a devnet on 2026-12-04, with the Amoy
         testnet and then a mainnet hard fork to follow, undated. The open draft

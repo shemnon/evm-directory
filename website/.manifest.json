@@ -521,7 +521,8 @@
     "ledgers/algorand/ledger.yaml": "794e3d82ebc5f819",
     "ledgers/bitcoin/ledger.yaml": "3f3ec09d39a81357",
     "ledgers/cardano/ledger.yaml": "ad9c60859f384c0f",
-    "ledgers/solana/ledger.yaml": "29b5d2604a6367a5"
+    "ledgers/solana/ledger.yaml": "29b5d2604a6367a5",
+    "ledgers/xrpl/ledger.yaml": "b54940c9ddc8f653"
    }
   },
   "axes/pq-tx.html": {
@@ -1295,6 +1296,12 @@
    "inputs": {
     "ledgers/solana/SUMMARY.md": "missing",
     "ledgers/solana/ledger.yaml": "29b5d2604a6367a5"
+   }
+  },
+  "ledgers/xrpl.html": {
+   "inputs": {
+    "ledgers/xrpl/SUMMARY.md": "missing",
+    "ledgers/xrpl/ledger.yaml": "b54940c9ddc8f653"
    }
   },
   "silent-divergences.html": {

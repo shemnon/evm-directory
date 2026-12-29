@@ -520,6 +520,7 @@
     "findings.yaml": "a341cedf2b11abe8",
     "ledgers/algorand/ledger.yaml": "794e3d82ebc5f819",
     "ledgers/bitcoin/ledger.yaml": "3f3ec09d39a81357",
+    "ledgers/cardano/ledger.yaml": "ad9c60859f384c0f",
     "ledgers/solana/ledger.yaml": "29b5d2604a6367a5"
    }
   },
@@ -1282,6 +1283,12 @@
    "inputs": {
     "ledgers/bitcoin/SUMMARY.md": "e1f87ffd0832d85e",
     "ledgers/bitcoin/ledger.yaml": "3f3ec09d39a81357"
+   }
+  },
+  "ledgers/cardano.html": {
+   "inputs": {
+    "ledgers/cardano/SUMMARY.md": "missing",
+    "ledgers/cardano/ledger.yaml": "ad9c60859f384c0f"
    }
   },
   "ledgers/solana.html": {

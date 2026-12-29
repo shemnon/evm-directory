@@ -518,6 +518,7 @@
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8",
+    "ledgers/algorand/ledger.yaml": "794e3d82ebc5f819",
     "ledgers/bitcoin/ledger.yaml": "3f3ec09d39a81357"
    }
   },
@@ -1268,6 +1269,12 @@
     "chains/zk-stack/chain.yaml": "7a433163338e9de6",
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8"
+   }
+  },
+  "ledgers/algorand.html": {
+   "inputs": {
+    "ledgers/algorand/SUMMARY.md": "missing",
+    "ledgers/algorand/ledger.yaml": "794e3d82ebc5f819"
    }
   },
   "ledgers/bitcoin.html": {

@@ -1,0 +1,194 @@
+chain:
+  name: Algorand
+  short: Algorand
+  slug: algorand
+  kind: ledger
+  live: true
+  consensus: >-
+    Pure proof of stake: committees are chosen by a VRF over Ed25519 keys and vote with
+    Ed25519 one-time signatures from participation keys.
+  note: >-
+    The only large chain where a post-quantum signature authorizes ordinary
+    transactions on mainnet at the protocol level: native Falcon-1024 accounts, live
+    since the v5.0.0 upgrade of August 2026. It has also published Falcon-signed state
+    proofs since 2022. Consensus itself is still Ed25519.
+
+client:
+  name: go-algorand
+  repo: https://github.com/algorand/go-algorand
+  version: v5.1.2-stable
+  commit: 395260b9073211c64c0d45d33f4dc9e0c92c2a27
+  language: Go
+
+lineage:
+  upstream: null
+
+tx_authorization:
+  key_binding: declared
+  note: >-
+    A signed transaction carries one of four proofs: an Ed25519 signature (`Sig`), an
+    Ed25519 multisig (`Msig`), a LogicSig program (`Lsig`), or a scheme-tagged
+    `SaltedKeySig` (codec `pqsig`) that carries its own public key and salt. Each is
+    checked against the account's authorizer, which is its auth address if it has been
+    rekeyed and its own address otherwise. The binding is `declared` because the
+    authorizer is state that a transaction can change.
+  src: "data/transactions/signedtxn.go:SignedTxn, data/transactions/signedtxn.go:Authorizer"
+  schemes:
+    ed25519:
+      authorizes: protocol
+      verifier: ed25519verify, ed25519verify_bare
+      verifier_form: opcode
+      note: >-
+        The default account: its address IS the Ed25519 public key plus a checksum.
+        Also the scheme of native multisig.
+      src: "data/basics/address.go:Address, data/transactions/logic/opcodes.go:ed25519verify_bare"
+    falcon-1024:
+      authorizes: protocol
+      verifier: falcon_verify
+      verifier_form: opcode
+      note: >-
+        Deterministic Falcon-1024 (the algorand/falcon library, pre-FIPS 206), scheme
+        tag `f1`, enabled by EnablePQSchemeFalcon1024 from consensus v42. Its address is
+        SHA-512/256 over the scheme, a salt and the public key, with the salt chosen so
+        the address is NOT an Ed25519 point and cannot collide with an Ed25519 account.
+        The fee carries a surcharge of two minimum fees for the 3,216 bytes of key and
+        signature. Programs verify it with `falcon_verify`, live since AVM v12.
+      src: "data/transactions/sig_scheme.go:sigSchemes, data/basics/salted_address.go:CanonicalAddressSalt, data/transactions/logic/opcodes.go:falcon_verify"
+      src_live: "algod /v2/status @68344723 -> last-version = ConsensusV43 (specs 73c43b4a), which keeps v42's EnablePQSchemeFalcon1024"
+    logicsig:
+      authorizes: account_code
+      verifier: none
+      note: >-
+        A TEAL program authorizes the transaction, either as a contract account (the
+        address is the program's hash) or delegated by an account's key. Before native
+        Falcon accounts this was the post-quantum path: a LogicSig calling
+        `falcon_verify`.
+      src: "data/transactions/signedtxn.go:SignedTxn"
+
+pq_tx:
+  tx_format:
+    verdict: pq-native
+    note: >-
+      Falcon-1024 authorizes transactions at the protocol level on mainnet, in the
+      scheme-tagged SaltedKeySig envelope. The envelope already has a slot for more
+      schemes: Falcon-512, ML-DSA-44/65/87, a salted Ed25519 profile and a salted
+      LogicSig are all registered in the client but gated off (`vFuture`).
+    src: "data/transactions/sksig.go:SaltedKeySig, config/consensus.go:EnablePQSchemeFalcon1024"
+    src_live: "algod /v2/status @68344723 -> last-version = ConsensusV43"
+  address_remap:
+    verdict: registry
+    note: >-
+      Rekeying: any transaction can set `RekeyTo`, which writes the account's auth
+      address, and from then on signatures are checked against that address while the
+      account keeps its own. The auth address can be a Falcon-1024 address, since a
+      SaltedKeySig is checked against the authorizer, whatever it is. The rekey itself
+      is signed by the old key.
+    src: "data/transactions/transaction.go:RekeyTo, data/basics/userBalance.go:AuthAddr, data/transactions/sksig.go:errSaltedKeySigAuthorizerMismatch"
+  classical_key:
+    verdict: retirable
+    note: >-
+      Once an Ed25519 account is rekeyed, its own key no longer authorizes
+      transactions: only the authorizer does. A fresh Falcon-1024 account never had a
+      classical key at all. The old key keeps one afterlife, as `ecrecover` does on
+      Ethereum: an application that checks a signature with `ed25519verify` still
+      accepts it.
+    src: "data/transactions/signedtxn.go:Authorizer"
+  key_exposure:
+    verdict: mixed
+    note: >-
+      An Ed25519 account is exposed at rest, because its address is its public key: the
+      address alone gives a quantum attacker the key. A Falcon-1024 account's address is
+      a hash, and the key first appears in that account's first signature.
+    src: "data/basics/address.go:Address, data/basics/salted_address.go:SaltedAddress"
+  pq_verifier:
+    verdict: native
+    form: opcode
+    note: >-
+      `falcon_verify` (opcode 0x85, AVM v12, 1,700 cost) checks deterministic
+      Falcon-1024 in any program. AVM v14 adds a Falcon-512 variant and `mldsa_verify`,
+      but v14 exists only in `vFuture`.
+    src: "data/transactions/logic/opcodes.go:falcon_verify, data/transactions/logic/crypto.go:opFalconVerify"
+  initiatives:
+    vfuture-sig-schemes:
+      name: "Falcon-512, ML-DSA-44/65/87 and salted Ed25519 / LogicSig schemes"
+      kind: key-type
+      stage: development
+      note: >-
+        Merged and gated on `vFuture`, with no consensus version that enables them:
+        native Falcon-512 (`f5`), ML-DSA-44, -65 and -87 (`m4`, `m6`, `m8`, with
+        surcharges of 2, 3 and 4 minimum fees), and salted Ed25519 and LogicSig
+        profiles whose addresses are off-curve. AVM v14 adds `mldsa_verify` and
+        `falcon_verify` with a Falcon-512 option. The roadmap promised Falcon-512 and
+        post-quantum multisig by the end of 2026, and lists ML-DSA only as a
+        possibility.
+      src: "config/consensus.go:EnableSigSchemeMLDSA44, data/transactions/logic/opcodes.go:mldsaVersion"
+      src_doc: "https://algorand.co/blog/algorand-post-quantum-cryptography-roadmap"
+
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      Committees are selected by an ECVRF over Ed25519, and votes are Ed25519 one-time
+      signatures from participation keys. A quantum attacker who can forge either can
+      forge agreement.
+    src: "crypto/vrf.go:VRFVerifier, agreement/vote.go:OneTimeSignature, crypto/onetimesig.go:OneTimeSignature"
+    initiatives:
+      hybrid-consensus:
+        name: "Hybrid Ed25519 + Falcon consensus messages, and a post-quantum VRF"
+        stage: research
+        moves: hybrid
+        to: [ed25519, falcon-1024]
+        target: "2027"
+        note: >-
+          Under evaluation, not scheduled. The roadmap calls Falcon "the strongest
+          candidate" for participation keys and expects a hybrid period with both
+          signatures on consensus messages. A candidate post-quantum VRF is under
+          analysis, with a paper expected by early 2027. The Foundation's broad target
+          for quantum resilience is the end of 2027.
+        src_doc: "https://algorand.co/blog/algorand-post-quantum-cryptography-roadmap"
+  proofs:
+    verdict: post-quantum
+    primitives: [falcon-1024]
+    note: >-
+      State proofs are what Algorand gives other chains and light clients so they can
+      accept its history without running a node. Every 256 rounds, online accounts sign
+      the state with Falcon-1024 keys committed in a Merkle signature scheme, and the
+      aggregated proof uses the subset-sum hash SumHash512. They have been on mainnet
+      since consensus v34 (2022). The layer here is the proof Algorand PUBLISHES, not
+      one it accepts: it is the only proof layer in this directory that is already
+      post-quantum.
+    src: "crypto/merklesignature/committablePublicKeys.go:Falcon1024Verifier, crypto/stateproof/verifier.go:Verify, config/consensus.go:StateProofInterval"
+  data:
+    verdict: none
+    note: >-
+      Blocks commit to transactions with hashes. No data-availability commitment rests
+      on a curve.
+    src: "data/bookkeeping/block.go:TxnCommitments"
+  network:
+    verdict: classical
+    primitives: [ed25519, x25519]
+    note: >-
+      The default gossip network runs over websockets and identifies peers with an
+      Ed25519 identity challenge; its traffic is not encrypted by the protocol. The
+      libp2p network (opt-in, or alongside in hybrid mode) secures connections with
+      Noise, whose key agreement is X25519, under Ed25519 peer IDs.
+    src: "network/netidentity.go:identityChallengeScheme, network/p2p/p2p.go:noise"
+  control:
+    verdict: none
+    note: >-
+      No key can override the protocol. A consensus upgrade activates only after block
+      proposers vote it in by supermajority, followed by a fixed delay.
+    src: "config/consensus.go:ApprovedUpgrades"
+
+gotchas:
+  - >-
+    The default Ed25519 address IS the public key. Every Ed25519 account that holds
+    funds is exposed at rest whether or not it has ever sent a transaction, which is
+    worse than Bitcoin's P2PKH or an Ethereum EOA.
+  - >-
+    Falcon here is deterministic Falcon from NIST's round 3, not FN-DSA: FIPS 206 is not
+    final, and the two are not promised to be byte-compatible.
+  - >-
+    Post-quantum accounts and state proofs do not make consensus post-quantum. Blocks
+    are still agreed with Ed25519 votes and an Ed25519 VRF.

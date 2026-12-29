@@ -491,7 +491,7 @@ pq_tx:
       name: "BEP-736 Post-Quantum Signature Verification Precompiles"
       kind: precompile
       stage: testnet
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         Live on the Chapel testnet since the Hooke fork (2026-12-21 06:30 UTC,
         block 149720805); mainnet is unscheduled at v1.8.3. The shipped client

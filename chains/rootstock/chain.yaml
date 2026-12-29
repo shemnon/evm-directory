@@ -629,7 +629,7 @@ pq_tx:
       name: "Rootstock post-quantum roadmap"
       kind: roadmap
       stage: roadmap
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         Verification precompiles in RSKj come first, for schemes such as
         Dilithium (ML-DSA) and SPHINCS+, then hybrid accounts that keep ECDSA

@@ -148,7 +148,14 @@ promote one if it ships a custom predeploy, precompile, or tx type. ZK Stack cha
 identical system-contract bytecode hashes at protocol version 30. Promote one only if
 `zks_getProtocolVersion` shows it on a version the others do not have.
 
-Not EVM, out of scope regardless of cap: Solana, Sui, Aptos, Starknet, Fuel, Canton, TON.
+Not EVM: out of scope for the EVM axes regardless of cap. Since 2026-12-29 the largest
+non-EVM chains are tracked for the **post-quantum axes only**, as `ledgers/` rows
+(SCHEMA.md, "Ledgers"). The approved list, in no order: Bitcoin (with Litecoin, Bitcoin
+Cash and Dogecoin as a display family), Zcash, Monero, Kaspa, XRP Ledger, Stellar,
+Algorand, NEAR, Sui, Aptos, Solana, Cardano, TON, Polkadot, Cosmos Hub, Internet
+Computer and Starknet; possibly Bittensor, Canton and HyperCore; and QRL and Quantus as
+post-quantum-native controls. Open source pins its client; only closed source may be
+`documented`. Done: [`bitcoin`](ledgers/bitcoin/ledger.yaml).
 
 ## Blocked on evidence
 

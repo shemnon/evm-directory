@@ -443,7 +443,7 @@ pq_tx:
       name: "TIP-899 Post-Quantum Signature Support (FN-DSA-512, ML-DSA-44)"
       kind: tx-format
       stage: testnet
-      moves: {tx_format: scheme-field, pq_verifier: precompile}
+      moves: {tx_format: scheme-field, pq_verifier: native}
       note: >-
         Adds a PQAuthSig {scheme, public_key, signature} to Transaction, BlockHeader
         and HelloMessage, with FN-DSA-512 and ML-DSA-44 each behind its own governance

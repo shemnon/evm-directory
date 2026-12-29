@@ -479,7 +479,7 @@ pq_tx:
       name: "ML-DSA precompile prototype (libevm PR 329)"
       kind: precompile
       stage: research
-      moves: {pq_verifier: precompile}
+      moves: {pq_verifier: native}
       note: >-
         An Ava Labs proof of concept, open as a draft and expected by its author
         to be superseded by another design. A Solidity-ABI precompile verifies

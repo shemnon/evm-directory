@@ -7,10 +7,13 @@ in `website/`) read the dataset through this module. Nothing here renders; it on
 loads, orders, canonicalises and cross-indexes, so the two renderers cannot drift
 apart on questions like "is `0x0100` the same address as `0x0000...0100`".
 """
-import os, pathlib, sys, yaml
+import functools, os, pathlib, sys, yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHAINS = ROOT / "chains"
+# Non-EVM chains, tracked for the post-quantum axes only (SCHEMA.md, "Ledgers"). They
+# live apart so that nothing iterating `load()` — every EVM grid — can pick them up.
+LEDGERS = ROOT / "ledgers"
 OPERATORS = ROOT / "operators.yaml"
 
 
@@ -111,6 +114,47 @@ def load():
     return out
 
 
+def load_ledgers():
+    """slug -> parsed ledger.yaml, for every ledger directory that has one."""
+    out = {}
+    if LEDGERS.exists():
+        for d in sorted(LEDGERS.iterdir()):
+            f = d / "ledger.yaml"
+            if f.exists():
+                out[d.name] = yaml.safe_load(f.read_text())
+    return out
+
+
+def load_all():
+    """EVM rows and ledgers in one map, for the post-quantum functions and the landscape
+    page only. Slugs are unique across both directories (verify.py enforces it)."""
+    return {**load(), **load_ledgers()}
+
+
+def is_ledger(c):   return (c.get("chain") or {}).get("kind") == "ledger"
+
+
+@functools.lru_cache(maxsize=None)
+def is_ledger_slug(s):
+    """Whether a slug names a ledger row, for renderers that hold only a slug."""
+    return (LEDGERS / s / "ledger.yaml").exists()
+
+
+# Ledgers grouped under the chain whose code they forked, for display only. A family
+# member states every answer itself: Dogecoin has no SegWit and so no Taproot, and
+# Bitcoin Cash replaced its signature scheme, so nothing a parent says carries over.
+LEDGER_FAMILY = {"litecoin": "bitcoin", "bitcoin-cash": "bitcoin", "dogecoin": "bitcoin"}
+
+
+def ledger_order(ledgers):
+    """Alphabetical by display name, family members directly under their head."""
+    nm = lambda s: str((ledgers[s].get("chain") or {}).get("name", s)).lower()
+    def rank(s):
+        head = LEDGER_FAMILY.get(s, s) if LEDGER_FAMILY.get(s) in ledgers else s
+        return (nm(head), 0 if s == head else 1, nm(s))
+    return sorted(ledgers, key=rank)
+
+
 def gotchas(c):
     """A row's gotchas as a list. SCHEMA.md allows free text, so one string is split on
     blank lines; iterating it directly would render one bullet per character."""
@@ -119,14 +163,33 @@ def gotchas(c):
 
 def sources(slug):
     """The input files a single chain's facts come from."""
+    if (LEDGERS / slug / "ledger.yaml").exists():
+        return [LEDGERS / slug / "ledger.yaml", LEDGERS / slug / "SUMMARY.md"]
     return [CHAINS / slug / "chain.yaml", CHAINS / slug / "SUMMARY.md"]
+
+
+def row_path(slug):
+    """The yaml file holding a row, EVM or ledger."""
+    return sources(slug)[0]
 
 
 # --- row accessors ---------------------------------------------------------
 
 def name(c):        return c["chain"]["name"]
 def slug(c):        return c["chain"]["slug"]
-def short(s):       return SHORT.get(s, s)
+def short(s):       return SHORT.get(s) or _ledger_short(s)
+
+
+@functools.lru_cache(maxsize=None)
+def _ledger_short(s):
+    """A ledger's column name: its `chain.short`, else its name. EVM rows are curated in
+    SHORT, which is also their row universe; ledgers are not in it, so that a ledger can
+    never land in `ORDER` and from there in an EVM grid."""
+    f = LEDGERS / s / "ledger.yaml"
+    if not f.exists():
+        return s
+    ch = yaml.safe_load(f.read_text()).get("chain") or {}
+    return ch.get("short") or ch.get("name") or s
 def documented(c):  return c["chain"].get("evidence") == "documented"
 def is_stack(c):    return c["chain"].get("role") == "stack"
 def is_chain(c):    return c["chain"].get("role") not in ("stack", "template")
@@ -513,7 +576,7 @@ def tx_auth(chains, s):
     Mainnet. Inheritance is override-by-key, the same rule the address sections use."""
     c = chains[s]
     own = c.get("tx_authorization") or {}
-    up = c["lineage"].get("upstream")
+    up = (c.get("lineage") or {}).get("upstream")
     base = (chains[up].get("tx_authorization") or {}) if (up in chains and is_stack(chains[up])) else {}
 
     fields, origin = {}, {}
@@ -534,7 +597,11 @@ def tx_auth(chains, s):
 # pq_tx: post-quantum transactions and accounts
 # --------------------------------------------------------------------------
 
-PQ_TX_KEYS = ["tx_format", "address_remap", "classical_key", "pq_verifier"]
+PQ_TX_KEYS = ["tx_format", "address_remap", "classical_key", "key_exposure", "pq_verifier"]
+
+# Where a `native` verifier lives. EVM rows have precompiles; other machines expose the
+# same thing as a syscall (Solana), an opcode (Bitcoin script, the AVM) or a host function.
+PQ_VERIFIER_FORMS = ["precompile", "syscall", "opcode", "host-function", "instruction"]
 
 # tx_authorization entries that authorize a transaction without being a signature
 # scheme a user holds: deposits, system senders, cross-chain origins. They are not a
@@ -600,15 +667,21 @@ def _pq_derived(chains, s):
             "The address is the hash of a secp256k1 key (key_binding: derived), and no "
             "protocol path disables that key: it can always sign a transaction for "
             "its own address.")
+        put("key_exposure", "on-first-spend",
+            "The address is a hash of the key, so the key is hidden until the account "
+            "first signs. Any signature reveals it (ecrecover), and the account then "
+            "holds its remaining balance behind a published key for as long as it is "
+            "used.")
     pq = [(n, v) for n, v in sch.items() if is_pq_scheme(n) and isinstance(v, dict)
           and str(v.get("precompile", "none")) != "none"]
     if pq:
         n, v = pq[0]
         ev = {x: v[x] for x in ("src", "src_live", "src_doc") if v.get(x)}
-        put("pq_verifier", "precompile",
+        put("pq_verifier", "native",
             "; ".join(f"{m} at {w.get('precompile')}" for m, w in pq)
             + " (tx_authorization). Contracts can verify it; see tx_format for "
               "whether a transaction can.", ev)
+        out["pq_verifier"]["form"] = "precompile"
     elif sch or fields.get("key_binding"):
         put("pq_verifier", "none",
             "No post-quantum scheme in tx_authorization has a verifier at any "
@@ -621,14 +694,13 @@ def pq_tx(chains, s):
 
     Precedence is stated, then inherited from a stack ancestor, then derived. `origin`
     is the slug that stated it, or "derived" for an answer computed from the row's own
-    tx_authorization / eips facts. Initiatives are not here — see `pq_initiatives`."""
-    out = {k: (v, "derived") for k, v in _pq_derived(chains, s).items()}
-    chain = [s]
-    up = chains[s]["lineage"].get("upstream")
-    while up in chains and is_stack(chains[up]) and up not in chain:
-        chain.append(up)
-        up = chains[up]["lineage"].get("upstream")
-    for t in reversed(chain):
+    tx_authorization / eips facts. Initiatives are not here — see `pq_initiatives`.
+
+    A ledger derives nothing: the rules above read EVM facts (the y_parity/r/s envelope,
+    EIP-7702), and a ledger states all five answers itself (SCHEMA.md, "Ledgers")."""
+    out = ({} if is_ledger(chains[s]) else
+           {k: (v, "derived") for k, v in _pq_derived(chains, s).items()})
+    for t in reversed(_stack_chain(chains, s)):
         for k, v in (chains[t].get("pq_tx") or {}).items():
             if k in PQ_TX_KEYS and isinstance(v, dict):
                 out[k] = (v, t)
@@ -639,12 +711,7 @@ def pq_initiatives(chains, s):
     """{id: (entry, origin)} — things presented as for post-quantum, at any stage.
     Inherited from stack ancestors by id, descendant wins, like every keyed section."""
     out = {}
-    chain = [s]
-    up = chains[s]["lineage"].get("upstream")
-    while up in chains and is_stack(chains[up]) and up not in chain:
-        chain.append(up)
-        up = chains[up]["lineage"].get("upstream")
-    for t in reversed(chain):
+    for t in reversed(_stack_chain(chains, s)):
         for k, v in ((chains[t].get("pq_tx") or {}).get("initiatives") or {}).items():
             if isinstance(v, dict):
                 out[k] = (v, t)
@@ -659,18 +726,23 @@ CM_LAYERS = ["consensus", "proofs", "data", "network", "control"]
 
 
 def _stack_chain(chains, s):
-    """`s` and then its stack ancestors, nearest first."""
-    out, up = [s], chains[s]["lineage"].get("upstream")
+    """`s` and then its stack ancestors, nearest first. A ledger has none: no ledger is
+    a `role: stack` row, so a family member inherits nothing from its head."""
+    out, up = [s], (chains[s].get("lineage") or {}).get("upstream")
     while up in chains and is_stack(chains[up]) and up not in out:
         out.append(up)
-        up = chains[up]["lineage"].get("upstream")
+        up = (chains[up].get("lineage") or {}).get("upstream")
     return out
 
 
 def crypto_layers(chains, s):
     """A row's effective layers: {layer: (entry, origin)}. Stated beats inherited from a
-    stack ancestor, which beats derived. `origin` is a slug, or "derived"."""
+    stack ancestor, which beats derived. `origin` is a slug, or "derived".
+    A ledger derives nothing; it states every layer."""
     out, c = {}, chains[s]
+    if is_ledger(c):
+        return {k: (v, s) for k, v in (c.get("crypto_migration") or {}).items()
+                if k in CM_LAYERS and isinstance(v, dict) and v.get("verdict")}
     cite = lambda d: {x: d[x] for x in ("src", "src_live", "src_doc") if d.get(x)}
     pr = c.get("proofs") or {}
     st = pr.get("state_transition") or {}

@@ -946,7 +946,7 @@ pq_tx:
       name: "TIP-1190 / TIP-1193 SLH-DSA-SHAKE-128s and ML-DSA-65 key types"
       kind: key-type
       stage: development
-      moves: {tx_format: pq-native, pq_verifier: precompile}
+      moves: {tx_format: pq-native, pq_verifier: native}
       note: >-
         Both merged to the client's main branch on 2026-12-11, gated on T15,
         which has no activation on any public network. Tempo's TIP index lists

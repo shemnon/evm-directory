@@ -1,0 +1,209 @@
+chain:
+  name: Solana
+  short: Solana
+  slug: solana
+  kind: ledger
+  live: true
+  consensus: >-
+    Alpenglow (Votor): validators vote with BLS12-381 signatures aggregated into
+    certificates; leaders sign their shreds with Ed25519. Active on mainnet since slot
+    459,648,000, replacing TowerBFT.
+  note: >-
+    Every account address is an Ed25519 public key, so every funded account is exposed
+    at rest. The production plan is ML-DSA-44 (FIPS 204) typed signers and ML-DSA-44
+    finality votes, both drafts aimed at February 2027. Falcon was prototyped by both
+    client teams and shelved, because FIPS 206 is not final.
+
+client:
+  name: agave
+  repo: https://github.com/anza-xyz/agave
+  version: v4.5.2
+  commit: cc3309b573fc46ea7e5beece3bcfb2b455cf3599
+  language: Rust
+
+lineage:
+  upstream: null
+
+tx_authorization:
+  key_binding: derived
+  note: >-
+    A transaction lists its signers' public keys in the message and carries one 64-byte
+    Ed25519 signature per signer. The first signer pays the fee. An account's address is
+    its public key, so the binding is `derived`, with no hash in between. Programs can
+    also "sign" for their own program-derived addresses (PDAs) in cross-program calls,
+    but a transaction cannot be submitted without at least one Ed25519 fee payer.
+  src: "perf/src/sigverify.rs:verify_packet, perf/src/sigverify.rs:ed25519_verify"
+  schemes:
+    ed25519:
+      authorizes: protocol
+      verifier: ed25519_program
+      verifier_form: precompile
+      note: >-
+        The only scheme that signs a transaction. The Ed25519 precompile program lets
+        an instruction ask the runtime to verify further Ed25519 signatures.
+      src: "perf/src/sigverify.rs:ed25519_verify, precompiles/src/lib.rs:PRECOMPILES"
+    secp256k1:
+      authorizes: never
+      verifier: secp256k1_program
+      verifier_form: precompile
+      note: Verified by a precompile program for bridges and Ethereum-signed messages; never signs a transaction.
+      src: "precompiles/src/lib.rs:PRECOMPILES"
+    secp256r1:
+      authorizes: never
+      verifier: secp256r1_program
+      verifier_form: precompile
+      note: P-256 verification (SIMD-0075) for passkey wallets in program code; never signs a transaction.
+      src: "precompiles/src/lib.rs:PRECOMPILES"
+
+pq_tx:
+  tx_format:
+    verdict: fixed
+    note: >-
+      Each signature slot is a bare 64-byte Ed25519 signature, matched by position to a
+      32-byte key in the message. There is no scheme byte and no room for a larger key
+      or signature, and transactions are capped at 1,232 bytes. A program can hold
+      funds in a PDA and check a hash-based signature in bytecode, and such vaults
+      exist, but the transaction that reaches them still needs an Ed25519 fee payer.
+      SIMD-0759 is the new format that would change this.
+    src: "perf/src/sigverify.rs:verify_packet"
+  address_remap:
+    verdict: new-address
+    note: >-
+      A system account's address is its key, and no instruction re-keys it. Moving to a
+      post-quantum key means moving the lamports to a new address. Token accounts and
+      upgradeable programs have changeable authority fields, but the SOL that pays fees
+      does not.
+    src: "perf/src/sigverify.rs:verify_packet"
+  classical_key:
+    verdict: permanent
+    note: >-
+      An Ed25519 key always signs for the address that is its own public key; nothing
+      disables it.
+    src: "perf/src/sigverify.rs:ed25519_verify"
+  key_exposure:
+    verdict: at-rest
+    note: >-
+      The address is the public key, so a funded account's key is public before it ever
+      signs. Every Solana account is exposed to a long-range quantum attack, used or not.
+    src: "perf/src/sigverify.rs:verify_packet"
+  pq_verifier:
+    verdict: none
+    note: >-
+      The precompile programs verify Ed25519, secp256k1 and P-256, and the syscalls add
+      curve and pairing operations, but nothing verifies a post-quantum signature. A
+      program can check a hash-based one in bytecode.
+    src: "precompiles/src/lib.rs:PRECOMPILES"
+  initiatives:
+    simd-0759:
+      name: "SIMD-0759 Typed Transaction Signers"
+      kind: tx-format
+      stage: proposed
+      moves: {tx_format: pq-native, key_exposure: mixed}
+      note: >-
+        Merged into the proposals repo on 2026-12-17 with status Idea and no feature
+        gate, by Blueshift and Anza. It adds a v2 transaction whose signatures carry a
+        scheme byte: 0x00 Ed25519, 0x01 ML-DSA-44 (pure FIPS 204, 1,312-byte key,
+        2,420-byte signature, context = the signer address). A typed signer's address
+        is a System Program PDA over the scheme, sha256(public_key) and a bump, so its
+        key is hidden until it signs. Typed signers can pay fees. Existing accounts do
+        not migrate: users opt in by moving funds. It skips FN-DSA because FIPS 206 is
+        not final. Anza targets February 2027 for mainnet.
+      src_doc: "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0759-typed-transaction-signers.md"
+    simd-0579:
+      name: "SIMD-0579 Keccak-p[1600] syscall"
+      kind: precompile
+      stage: proposed
+      note: >-
+        Status Idea. A `sol_keccak_p1600` syscall at 12 or 24 rounds, so that programs
+        can afford SHAKE and TurboSHAKE, which hash-based and lattice verifiers need in
+        bytecode. It verifies nothing by itself.
+      src_doc: "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0579-keccak-p1600-syscall.md"
+    simd-0461:
+      name: "SIMD-0461 Falcon signature verification syscall"
+      kind: precompile
+      stage: declined
+      note: >-
+        Closed unmerged in June 2026. Firedancer's Falcon verifier in its crypto
+        library (PR #9446) was closed unmerged on 2026-07-08. Both client teams chose
+        Falcon in April 2026 for its size, then moved the production plan to ML-DSA-44.
+      src_doc: "https://github.com/solana-foundation/solana-improvement-documents/pull/461, https://github.com/firedancer-io/firedancer/pull/9446"
+
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [bls12-381, ed25519]
+    note: >-
+      Alpenglow's votes and finality certificates are aggregated BLS12-381 signatures,
+      and leaders sign each shred's Merkle root with Ed25519. Forging a BLS certificate
+      would let an RPC node report a block final that was not.
+    src: "votor-messages/src/certificate.rs:BLSSignature, runtime/src/bank.rs:compute_active_feature_set"
+    src_live: "getAccountInfo A1pengvuM6JEcyNuTnMqepBKhwHE3N6PmUrdATGawhJS @487512380 -> Feature account, activated_at = 459648000"
+    initiatives:
+      simd-0772:
+        name: "SIMD-0772 Post-Quantum Consensus Safety"
+        stage: proposed
+        moves: hybrid
+        to: [bls12-381, ml-dsa-44]
+        target: "2027-02"
+        note: >-
+          Merged into the proposals repo on 2026-12-28 with status Draft. Validators
+          register ML-DSA-44 keys through a new vote instruction with a proof of
+          possession, and sign a second, opt-in finality vote after replaying a block
+          Alpenglow finalized directly, with 60% of stake required in two epochs.
+          Exchanges can wait for it before crediting deposits. Safety only, not
+          liveness. Anza and the Solana Foundation put it in the February 2027 rollout.
+        src_doc: "https://github.com/solana-foundation/solana-improvement-documents/pull/772, https://solana.com/news/solana-accelerates-post-quantum-roadmap-to-february-including-consensus"
+      quantumglow:
+        name: "Quantumglow: Alpenglow with hash-based signatures"
+        stage: roadmap
+        moves: post-quantum
+        target: "2027"
+        note: >-
+          Anza's Alpenglow variant that replaces BLS12-381 votes with a hash-based scheme
+          and covers liveness as well as safety. Targeted for the end of 2027, with no
+          specification published.
+        src_doc: "https://solana.com/news/solana-is-going-post-quantum"
+  proofs:
+    verdict: none
+    note: >-
+      A layer 1 with no settlement elsewhere: validators replay every block, and nothing
+      is accepted on the strength of a proof.
+    src: "ledger/src/blockstore_processor.rs:confirm_slot"
+  data:
+    verdict: none
+    note: >-
+      Block data travels as erasure-coded shreds committed by a Merkle tree of hashes.
+      The leader's signature over the root is consensus, not a data commitment.
+    src: "ledger/src/shred/merkle_tree.rs, ledger/src/shred/merkle.rs"
+  network:
+    verdict: classical
+    primitives: [x25519, ed25519]
+    note: >-
+      Transactions and votes travel over QUIC with TLS 1.3. Agave explicitly removes
+      every key exchange except X25519 from its rustls provider, so no hybrid
+      post-quantum group can be negotiated, and peers identify themselves by
+      self-signed Ed25519 certificates. Gossip
+      messages are signed with Ed25519.
+    src: "tls-utils/src/crypto_provider.rs:crypto_provider, tls-utils/src/tls_certificates.rs:get_pubkey_from_tls_certificate, gossip/src/crds_value.rs:CrdsValue"
+  control:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      Protocol changes are feature gates, and a gate is activated by creating an
+      account at its feature ID owned by the Feature program: whoever holds that
+      keypair, in practice the client teams, can do it. At the next epoch boundary the
+      bank activates every pending feature it finds, with no stake vote in the code
+      path. Those Ed25519 keypairs control the protocol's rules.
+    src: "runtime/src/bank.rs:compute_and_apply_new_feature_activations, runtime/src/bank.rs:compute_active_feature_set"
+
+gotchas:
+  - >-
+    The address IS the Ed25519 public key. Every funded Solana account is exposed at
+    rest, unlike Bitcoin's hashed outputs or Ethereum's hashed EOAs.
+  - >-
+    Agave strips TLS key exchange down to X25519 alone, so recorded QUIC traffic has
+    no post-quantum protection, even from a peer that offers a hybrid ML-KEM group.
+  - >-
+    Feature gates are switched on by whoever holds each feature's keypair. That is a
+    control layer of classical keys, and it is how the post-quantum changes themselves
+    would be activated.

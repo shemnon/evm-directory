@@ -1,0 +1,191 @@
+chain:
+  name: XRP Ledger
+  short: XRPL
+  slug: xrpl
+  kind: ledger
+  live: true
+  consensus: >-
+    The XRP Ledger Consensus Protocol: each server trusts a Unique Node List (UNL) of
+    validators, which sign proposals and validations with secp256k1 or Ed25519 keys. A
+    ledger is validated at 80% of the UNL. Most servers take their UNL from lists that
+    Ripple and the XRPL Foundation sign.
+  note: >-
+    Its peer links already negotiate hybrid X25519MLKEM768 on TLS 1.3, because the
+    pinned OpenSSL 3.6 prefers it by default. Everything that signs is still
+    secp256k1 or Ed25519. ML-DSA-44 (XLS-295) and UOV are implemented as draft PRs
+    behind `Quantum` amendments. Ripple's April 2026 roadmap aims at full post-quantum
+    readiness in 2028. Accounts can already rekey (`SetRegularKey`) and disable their
+    master key, which makes the account the easiest kind to migrate once a
+    post-quantum key type exists.
+
+client:
+  name: rippled
+  repo: https://github.com/XRPLF/rippled
+  version: 3.5.0
+  commit: fc46e966d221aea0b78d9d3088c5c0be4151b79f
+  language: C++
+  note: The repository has since been renamed XRPLF/xrpld, and the server binary is `xrpld`; the old URL redirects.
+
+lineage:
+  upstream: null
+
+tx_authorization:
+  key_binding: declared
+  note: >-
+    A transaction carries `SigningPubKey` and `TxnSignature`, or a `Signers` array for
+    multisig. The account's address (AccountID) is RIPEMD-160 of SHA-256 of its master
+    public key. The ledger accepts the master key, the account's regular key, or its
+    signer list. Regular key and signer list are ledger state that a transaction
+    changes, so the binding is `declared`.
+  src: "src/libxrpl/protocol/STTx.cpp:checkSingleSign, src/libxrpl/protocol/AccountID.cpp:calcAccountID, src/libxrpl/tx/Transactor.cpp:isMasterDisabled"
+  schemes:
+    secp256k1:
+      authorizes: protocol
+      verifier: none
+      note: >-
+        The original key type, ECDSA over secp256k1 with canonical-signature rules. Its
+        33-byte compressed key starts with 0x02 or 0x03.
+      src: "include/xrpl/protocol/KeyType.h:KeyType, src/libxrpl/protocol/PublicKey.cpp:publicKeyType"
+    ed25519:
+      authorizes: protocol
+      verifier: none
+      note: The key is stored with a 0xED prefix byte, which tells the ledger which scheme verifies the signature.
+      src: "src/libxrpl/protocol/PublicKey.cpp:publicKeyType"
+
+pq_tx:
+  tx_format:
+    verdict: scheme-field
+    note: >-
+      The first byte of `SigningPubKey` selects the scheme: 0xED means Ed25519,
+      0x02/0x03 mean secp256k1. A post-quantum scheme is a new `KeyType` value and an
+      amendment: XLS-295 adds `KeyType::Dilithium` (3).
+    src: "src/libxrpl/protocol/PublicKey.cpp:publicKeyType, include/xrpl/protocol/KeyType.h:KeyType"
+  address_remap:
+    verdict: registry
+    note: >-
+      `SetRegularKey` binds a second key to an existing account, and `SignerListSet`
+      binds a multisig list. Neither changes the address. Both take keys of any
+      supported type, so a post-quantum key type would work here with no further
+      change.
+    src: "src/libxrpl/tx/transactors/account/SetRegularKey.cpp:SetRegularKey, src/libxrpl/tx/transactors/account/SignerListSet.cpp:SignerListSet"
+  classical_key:
+    verdict: retirable
+    note: >-
+      Once a regular key or signer list is set, `asfDisableMaster` turns the master
+      key off for good, and transactions signed with it fail. Today the replacement can
+      only be another classical key.
+    src: "include/xrpl/protocol/TxFlags.h:asfDisableMaster, src/libxrpl/tx/Transactor.cpp:isMasterDisabled"
+  key_exposure:
+    verdict: on-first-spend
+    note: >-
+      The address is a hash of the master key, and the key is published in
+      `SigningPubKey` with the account's first transaction. After that the balance
+      sits behind a published key. Accounts that have rekeyed to a regular key have
+      published that key too.
+    src: "src/libxrpl/protocol/AccountID.cpp:calcAccountID"
+  pq_verifier:
+    verdict: none
+    note: >-
+      Mainnet runs no programs that could verify a signature. Smart escrows (WASM) are
+      `Supported::No` in this release.
+    src: "include/xrpl/protocol/detail/features.macro:SmartEscrow"
+  initiatives:
+    xls-295:
+      name: "XLS-295: ML-DSA-44 (Dilithium2) across every signing surface, behind the Quantum amendment"
+      kind: key-type
+      stage: development
+      moves: {tx_format: pq-native}
+      note: >-
+        A draft XLS, and a draft PR (xrpld #8815, December 2026) targeting a feature
+        branch. It adds `KeyType::Dilithium` for accounts, multisig, manifests,
+        validations, proposals, UNL signatures and the peer handshake. `PQKeySet`
+        stores an account's 1,312-byte key once, so later transactions reference it in
+        21 bytes. A `WitnessSeparation` amendment keeps signatures out of the stored
+        ledger. Not in any release.
+      src_doc: "https://github.com/XRPLF/XRPL-Standards/discussions/295"
+    quantum-uov:
+      name: "UOV signatures behind the QuantumUOV amendment"
+      kind: key-type
+      stage: development
+      note: >-
+        A draft PR (xrpld #8825, December 2026) by the same author, with the same
+        reference scheme. It offers UOV, whose 46,591-byte key is published once and
+        whose signatures are small, as an alternative for accounts, validators and
+        publishers.
+      src_doc: "https://github.com/XRPLF/xrpld/pull/8825"
+    ripple-pq-roadmap:
+      name: "Ripple's four-phase post-quantum readiness roadmap"
+      kind: roadmap
+      stage: roadmap
+      note: >-
+        Published April 2026. Phase 3 (second half of 2026) runs candidate schemes
+        beside the curve signatures on Devnet, with Project Eleven. Phase 4 proposes a
+        native post-quantum signature amendment and moves the network over, aiming at
+        full readiness in 2028. It includes a "Quantum-Day" contingency for moving to
+        quantum-safe accounts.
+      src_doc: "https://ripple.com/insights/post-quantum-readiness-on-the-xrp-ledger/"
+
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [secp256k1, ed25519]
+    note: >-
+      Validators sign proposals and validations with an ephemeral signing key that a
+      manifest binds to their master key, and both are secp256k1 or Ed25519. A forged
+      validator key lets an attacker vote as that validator.
+    src: "include/xrpl/protocol/STValidation.h:STValidation, src/xrpld/app/misc/detail/ValidatorList.cpp:verify"
+    initiatives:
+      xls-295-validators:
+        name: "ML-DSA-44 validator manifests, validations and proposals (XLS-295)"
+        stage: development
+        moves: hybrid
+        to: [secp256k1, ed25519, ml-dsa-44]
+        target: "2028"
+        note: >-
+          The same draft PR lets a validator take a Dilithium master or signing key.
+          Validators move one at a time, so the UNL would pass through a mixed period.
+          A companion draft (#8835) ports Xahau's on-chain validator manifests.
+        src_doc: "https://github.com/XRPLF/XRPL-Standards/discussions/295"
+  proofs:
+    verdict: none
+    note: >-
+      The ledger publishes no separate proof for other chains. Light clients verify UNL
+      validations directly, which is the consensus layer above.
+    src: "include/xrpl/protocol/STValidation.h:STValidation"
+  data:
+    verdict: none
+    note: >-
+      Ledger state and transactions are committed in SHAMaps under SHA-512Half. No
+      data-availability commitment rests on a curve.
+    src: "include/xrpl/protocol/digest.h:sha512Half"
+  network:
+    verdict: hybrid
+    primitives: [x25519, ml-kem-768, secp256k1]
+    note: >-
+      Peers connect over TLS. rippled leaves TLS 1.3 on and sets no groups, so the
+      statically linked OpenSSL 3.6.3 offers its default X25519MLKEM768 first: two
+      current servers agree a hybrid post-quantum key. The link is then authenticated
+      by a `Session-Signature`, a secp256k1 node-key signature over the TLS Finished
+      messages. The self-signed RSA certificate is not verified. A server built with
+      OpenSSL older than 3.5 falls back to classical key exchange.
+    src: "src/libxrpl/basics/make_SSLContext.cpp:getContext, conanfile.py:openssl, src/xrpld/overlay/detail/Handshake.cpp:makeSharedValue, src/xrpld/app/main/NodeIdentity.cpp:getNodeIdentity"
+    src_live: "openssl s_client s1.ripple.com:51235 and s2.ripple.com:51235 @109324360 -> Negotiated TLS1.3 group: X25519MLKEM768"
+  control:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      The default configuration trusts two validator-list publishers, vl.ripple.com and
+      unl.xrplf.org, by their Ed25519 master keys. A list signed by those keys decides
+      which validators a default server listens to. A protocol amendment activates
+      after 80% of the trusted validators support it for two weeks.
+    src: "cfg/validators-example.txt:validator_list_keys, src/xrpld/app/misc/detail/ValidatorList.cpp:verify, include/xrpl/protocol/SystemParameters.h:kAmendmentMajorityCalcThreshold"
+
+gotchas:
+  - >-
+    The network layer is already hybrid post-quantum by accident of the OpenSSL
+    upgrade, not by design. No code or amendment chose it, and a build against an older
+    OpenSSL silently loses it.
+  - >-
+    XRPL has the migration machinery that most chains lack (rekey plus master-key
+    disable), but no post-quantum key to migrate to: every rekey today lands on
+    another curve key.

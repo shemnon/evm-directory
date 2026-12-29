@@ -1,0 +1,228 @@
+chain:
+  name: Sui
+  short: Sui
+  slug: sui
+  kind: ledger
+  live: true
+  consensus: >-
+    Mysticeti, a DAG BFT protocol: validators sign consensus blocks with Ed25519
+    protocol keys, and certify checkpoints with aggregated BLS12-381 signatures from a
+    stake quorum.
+  note: >-
+    ML-DSA-65 (FIPS 204) has authorized transactions on mainnet since epoch 1336
+    (December 9, 2026, protocol 145), as a standalone scheme and as a multisig member.
+    Address aliases, live since protocol 115, let an existing address accept an
+    ML-DSA-65 key and then drop its original one, so Sui accounts can migrate without
+    moving funds. Validators still sign with Ed25519 and BLS12-381; Mysticeti blocks
+    and checkpoints are slated to move to ML-DSA-44 in February 2027.
+
+client:
+  name: sui
+  repo: https://github.com/MystenLabs/sui
+  version: mainnet-v1.86.1
+  commit: a303423c935923b65499483aaf0a6c53b376cf37
+  language: Rust
+
+lineage:
+  upstream: null
+
+tx_authorization:
+  key_binding: declared
+  note: >-
+    A transaction carries one signature per required signer, each led by a scheme
+    flag byte. A keypair address is Blake2b-256 of the flag and the public key. Once an
+    address enables aliases, the signer can be any address in its alias set (up to
+    eight), which is ledger state the owner changes. That makes the binding
+    `declared`.
+  src: "crates/sui-types/src/base_types.rs:SuiAddress, crates/sui-core/src/signature_verifier.rs:verify_tx_with_current_aliases, crates/sui-framework/packages/sui-framework/sources/address_alias.move:AddressAliases"
+  schemes:
+    ed25519:
+      authorizes: protocol
+      verifier: ed25519_verify
+      verifier_form: host-function
+      note: Flag 0x00, the default keypair. Move code can verify Ed25519 with a native function.
+      src: "crates/sui-types/src/crypto.rs:SignatureScheme, crates/sui-framework/packages/sui-framework/sources/crypto/ed25519.move:ed25519_verify"
+    secp256k1:
+      authorizes: protocol
+      verifier: secp256k1_verify
+      verifier_form: host-function
+      note: Flag 0x01.
+      src: "crates/sui-types/src/crypto.rs:SignatureScheme, crates/sui-framework/packages/sui-framework/sources/crypto/ecdsa_k1.move:secp256k1_verify"
+    secp256r1:
+      authorizes: protocol
+      verifier: secp256r1_verify
+      verifier_form: host-function
+      note: Flag 0x02, plus the passkey authenticator (SIP-9), which wraps P-256 WebAuthn assertions.
+      src: "crates/sui-types/src/crypto.rs:SignatureScheme, crates/sui-framework/packages/sui-framework/sources/crypto/ecdsa_r1.move:secp256r1_verify"
+    zklogin:
+      authorizes: protocol
+      verifier: none
+      note: >-
+        An OpenID login proven by a Groth16 proof over BN254, plus a signature by an
+        ephemeral key. The address derives from the issuer and a salted user id, not
+        from any key.
+      src: "crates/sui-types/src/zk_login_authenticator.rs:verify_zk_login"
+    ml-dsa-65:
+      authorizes: protocol
+      verifier: none
+      note: >-
+        Flag 0x07, FIPS 204 ML-DSA-65 through Mysten's binding to mldsa-native. It is
+        enabled by `mldsa65_auth`: devnet from protocol 139, testnet from 143, mainnet
+        from 145. It is accepted standalone and in the upgraded multisig format; v145
+        rejects it in the legacy multisig format. Move has no native that verifies it.
+      src: "crates/sui-types/src/crypto.rs:MLDSA65, crates/sui-types/src/signature.rs:is_mldsa65, crates/sui-protocol-config/src/lib.rs:mldsa65_auth, crates/sui-types/src/multisig.rs:uses_mldsa65"
+      src_live: "graphql.mainnet.sui.io epoch 1356 @361332210 -> protocolVersion 147, featureFlag mldsa65_auth = true; epoch 1335 = v144, epoch 1336 (2026-12-09) = v145"
+
+pq_tx:
+  tx_format:
+    verdict: pq-native
+    note: >-
+      ML-DSA-65 authorizes ordinary transactions on mainnet at the protocol level,
+      through the same scheme-flag envelope as every other key type.
+    src: "crates/sui-types/src/crypto.rs:MLDSA65, crates/sui-types/src/transaction.rs:mldsa65_auth"
+    src_live: "graphql.mainnet.sui.io @361332210 -> mldsa65_auth = true"
+  address_remap:
+    verdict: registry
+    note: >-
+      `address_alias::enable` creates an alias set for an address. `add` then admits
+      another address, for example an ML-DSA-65 keypair's, whose signatures may act
+      as the original sender. The address and its objects stay where they are.
+    src: "crates/sui-framework/packages/sui-framework/sources/address_alias.move:enable, crates/sui-framework/packages/sui-framework/sources/address_alias.move:add, crates/sui-protocol-config/src/lib.rs:address_aliases"
+    src_live: "graphql.mainnet.sui.io @361332210 -> featureFlag address_aliases = true"
+  classical_key:
+    verdict: retirable
+    note: >-
+      An address starts as its own only alias. Once a post-quantum alias is added,
+      `remove` or `replace_all` can drop the original, and the classical key then no
+      longer signs for the address. The set can never be empty.
+    src: "crates/sui-framework/packages/sui-framework/sources/address_alias.move:replace_all, crates/sui-framework/packages/sui-framework/sources/address_alias.move:ECannotRemoveLastAlias"
+  key_exposure:
+    verdict: mixed
+    note: >-
+      Keypair addresses are hashes, and the key appears with the first transaction,
+      so they are exposed on first spend. zkLogin addresses never publish a long-lived
+      key, but they rest on Groth16 over BN254: a quantum attacker who recovers the
+      setup's trapdoor can forge a proof for any zkLogin address, whether or not it
+      has ever transacted.
+    src: "crates/sui-types/src/base_types.rs:SuiAddress, crates/sui-types/src/zk_login_authenticator.rs:verify_zk_login"
+  pq_verifier:
+    verdict: none
+    note: >-
+      Move's crypto natives cover Ed25519, secp256k1, secp256r1, BLS12-381, Groth16
+      and ECVRF. There is no post-quantum signature native, so a Move contract cannot
+      check an ML-DSA signature, even though the protocol accepts one as a
+      transaction signature.
+    src: "crates/sui-framework/packages/sui-framework/sources/crypto/groth16.move:verify_groth16_proof, crates/sui-framework/packages/sui-framework/sources/crypto/bls12381.move:bls12381_min_pk_verify"
+  initiatives:
+    pq-wallet-default:
+      name: "Post-quantum addresses by default in the Slush wallet"
+      kind: wallet
+      stage: roadmap
+      note: >-
+        Developer mode (alpha) shipped in December 2026. With the public release in
+        January 2027, "new wallets will get a post-quantum address by default (for
+        supported wallet types)". Wallets from a recovery phrase or private key can move
+        to one through an alias. The Ledger app and YubiKey signer cannot sign
+        ML-DSA-65 yet.
+      src_doc: "https://www.sui.io/blog/post-quantum-signatures-mainnet"
+    pq-zklogin:
+      name: "Post-quantum zkLogin"
+      kind: key-type
+      stage: roadmap
+      note: >-
+        Listed for Q1 2027 in the announcement. Today zkLogin does not accept an
+        ML-DSA-65 ephemeral key, and its Groth16 proof is BN254.
+      src_doc: "https://docs.sui.io/develop/transactions/transaction-auth/post-quantum-signatures"
+
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [ed25519, bls12-381]
+    note: >-
+      Mysticeti blocks are signed with each validator's Ed25519 protocol key.
+      Checkpoints and transaction certificates are signed with BLS12-381 authority keys
+      and aggregated. A quantum attacker with a quorum of either key set can forge
+      agreement.
+    src: "consensus/config/src/crypto.rs:ProtocolKeyPair, crates/sui-types/src/crypto.rs:AuthorityKeyPair"
+    initiatives:
+      pq-mysticeti-blocks:
+        name: "Mysticeti blocks signed with ML-DSA-44"
+        stage: roadmap
+        moves: post-quantum
+        to: [ml-dsa-44]
+        target: "2027-02"
+        note: >-
+          The mainnet announcement dates this February 2027: "we are modifying
+          Mysticeti to sign blocks with ML-DSA-44 private keys." Checkpoint
+          signatures are on the same date (see proofs). The developer docs still say
+          protocol keys "stay BLS12-381" and that post-quantum validator keys are "a
+          separate effort", so the two sources disagree on how far this has got.
+        src_doc: "https://www.sui.io/blog/post-quantum-signatures-mainnet"
+  proofs:
+    verdict: classical
+    primitives: [bls12-381]
+    note: >-
+      The checkpoint certificate is Sui's proof to light clients, bridges and
+      indexers: a BLS12-381 aggregate signature from a strong stake quorum over the
+      checkpoint summary.
+    src: "crates/sui-types/src/messages_checkpoint.rs:CertifiedCheckpointSummary, crates/sui-types/src/crypto.rs:AuthorityStrongQuorumSignInfo"
+    initiatives:
+      pq-checkpoints:
+        name: "Checkpoint signatures moved to ML-DSA-44"
+        stage: roadmap
+        moves: post-quantum
+        to: [ml-dsa-44]
+        target: "2027-02"
+        note: >-
+          The mainnet announcement lists checkpoints for February 2027: "Migration to
+          a post-quantum algorithm (ML-DSA-44) is underway." Nothing is in the pinned
+          code yet.
+        src_doc: "https://www.sui.io/blog/post-quantum-signatures-mainnet"
+  data:
+    verdict: none
+    note: >-
+      Transactions, effects and objects are committed with Blake2b-256 digests. No
+      data-availability commitment rests on a curve.
+    src: "crates/sui-types/src/crypto.rs:DefaultHash"
+  network:
+    verdict: classical
+    primitives: [x25519, ed25519]
+    note: >-
+      Validators serve TLS 1.3 with self-signed Ed25519 network-key certificates
+      through rustls' `ring` provider, which offers no ML-KEM group. A validator
+      offered X25519MLKEM768 answers with plain X25519.
+    src: "crates/sui-tls/src/lib.rs:create_rustls_server_config, crates/sui-types/src/crypto.rs:NetworkKeyPair"
+    initiatives:
+      pq-tls:
+        name: "Post-quantum TLS between validators"
+        stage: roadmap
+        moves: hybrid
+        to: [x25519, ml-kem-768, ed25519]
+        note: >-
+          The announcement names TLS among the core protocols to be made post-quantum
+          "in the coming months", with no date. A switch to rustls' aws-lc-rs provider
+          alone would bring X25519MLKEM768. The primitives listed here are an
+          inference, not a stated plan.
+        src_doc: "https://www.sui.io/blog/post-quantum-signatures-mainnet"
+    src_live: "openssl s_client prod.sui.infstones.io:8080 (groups X25519MLKEM768:X25519) @361332210 -> Peer Temp Key X25519, peer signature ed25519"
+  control:
+    verdict: none
+    note: >-
+      No key can override the protocol. A new protocol version activates at an epoch
+      boundary only when validators holding a quorum plus a buffer of stake signal
+      support for it.
+    src: "crates/sui-core/src/authority.rs:choose_protocol_version_and_system_packages_v2"
+
+gotchas:
+  - >-
+    The protocol accepts ML-DSA-65, but Move cannot verify it. A contract that checks
+    signatures itself, as an oracle, bridge or intent system does, still has only
+    curve-based natives.
+  - >-
+    zkLogin accounts are exposed in a way the key-exposure model does not capture.
+    They publish no long-lived key, but Groth16 over BN254 falls to the same quantum
+    attack, and a forged proof needs nothing from the account.
+  - >-
+    Validators move last. Until the February 2027 move of blocks and checkpoints to
+    ML-DSA-44, consensus and checkpoint certificates are Ed25519 and BLS12-381, so a quantum attacker could forge the
+    chain's history even while every user account signs with ML-DSA-65.

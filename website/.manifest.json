@@ -522,6 +522,7 @@
     "ledgers/bitcoin/ledger.yaml": "3f3ec09d39a81357",
     "ledgers/cardano/ledger.yaml": "ad9c60859f384c0f",
     "ledgers/solana/ledger.yaml": "29b5d2604a6367a5",
+    "ledgers/sui/ledger.yaml": "675bda971b98e16e",
     "ledgers/xrpl/ledger.yaml": "b54940c9ddc8f653"
    }
   },
@@ -1296,6 +1297,12 @@
    "inputs": {
     "ledgers/solana/SUMMARY.md": "missing",
     "ledgers/solana/ledger.yaml": "29b5d2604a6367a5"
+   }
+  },
+  "ledgers/sui.html": {
+   "inputs": {
+    "ledgers/sui/SUMMARY.md": "missing",
+    "ledgers/sui/ledger.yaml": "675bda971b98e16e"
    }
   },
   "ledgers/xrpl.html": {

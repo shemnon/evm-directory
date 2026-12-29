@@ -10,6 +10,7 @@ Both post-quantum axes for every EVM network in this directory and for the large
 | Bitcoin | ledger | scheme-field → pq-native (proposed) | new-address | permanent → retirable (proposed) | mixed | none → native (proposed) | none | none | none | classical | none |
 | Cardano | ledger | account-code → pq-native (proposed) | new-address | permanent → retirable (proposed) | mixed | none → native (proposed) | classical → hybrid (proposed) | none | none | none | classical |
 | Solana | ledger | fixed → pq-native (proposed) | new-address | permanent | at-rest → mixed (proposed) | none | classical → hybrid (proposed) | none | none | classical | classical |
+| Sui | ledger | pq-native | registry | retirable | mixed | none | classical → post-quantum (roadmap) | classical → post-quantum (roadmap) | none | classical → hybrid (roadmap) | none |
 | XRP Ledger | ledger | scheme-field → pq-native (development) | registry | retirable | on-first-spend | none | classical → hybrid (development) | none | none | hybrid | classical |
 | Ethereum Mainnet | EVM | fixed → account-code (slated) | delegate | permanent → retirable (slated) | on-first-spend | none → native (proposed) | classical → post-quantum (proposed) | none | classical | classical | — |
 | Arbitrum One | EVM | fixed → account-code (roadmap) | delegate | permanent → retirable (roadmap) | on-first-spend | none | — | none | — | — | — → post-quantum (roadmap) |

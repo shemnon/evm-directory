@@ -155,7 +155,7 @@ Cash and Dogecoin as a display family), Zcash, Monero, Kaspa, XRP Ledger, Stella
 Algorand, NEAR, Sui, Aptos, Solana, Cardano, TON, Polkadot, Cosmos Hub, Internet
 Computer and Starknet; possibly Bittensor, Canton and HyperCore; and QRL and Quantus as
 post-quantum-native controls. Open source pins its client; only closed source may be
-`documented`. Done: [`bitcoin`](ledgers/bitcoin/ledger.yaml), [`algorand`](ledgers/algorand/ledger.yaml), [`solana`](ledgers/solana/ledger.yaml), [`cardano`](ledgers/cardano/ledger.yaml), [`xrpl`](ledgers/xrpl/ledger.yaml).
+`documented`. Done: [`bitcoin`](ledgers/bitcoin/ledger.yaml), [`algorand`](ledgers/algorand/ledger.yaml), [`solana`](ledgers/solana/ledger.yaml), [`cardano`](ledgers/cardano/ledger.yaml), [`xrpl`](ledgers/xrpl/ledger.yaml), [`sui`](ledgers/sui/ledger.yaml).
 
 ## Blocked on evidence
 

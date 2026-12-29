@@ -519,7 +519,8 @@
     "chains/zksync-era/chain.yaml": "03d2621b187c5ab7",
     "findings.yaml": "a341cedf2b11abe8",
     "ledgers/algorand/ledger.yaml": "794e3d82ebc5f819",
-    "ledgers/bitcoin/ledger.yaml": "3f3ec09d39a81357"
+    "ledgers/bitcoin/ledger.yaml": "3f3ec09d39a81357",
+    "ledgers/solana/ledger.yaml": "29b5d2604a6367a5"
    }
   },
   "axes/pq-tx.html": {
@@ -1281,6 +1282,12 @@
    "inputs": {
     "ledgers/bitcoin/SUMMARY.md": "e1f87ffd0832d85e",
     "ledgers/bitcoin/ledger.yaml": "3f3ec09d39a81357"
+   }
+  },
+  "ledgers/solana.html": {
+   "inputs": {
+    "ledgers/solana/SUMMARY.md": "missing",
+    "ledgers/solana/ledger.yaml": "29b5d2604a6367a5"
    }
   },
   "silent-divergences.html": {

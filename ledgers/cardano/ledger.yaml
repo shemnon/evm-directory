@@ -1,0 +1,243 @@
+chain:
+  name: Cardano
+  short: Cardano
+  slug: cardano
+  kind: ledger
+  live: true
+  consensus: >-
+    Ouroboros Praos: a stake pool wins a slot by an ECVRF over Ed25519 and signs the
+    header with a key-evolving signature (Sum6KES over Ed25519) that its Ed25519 cold key
+    certifies. The chain is in the Conway era at protocol version 11.
+  note: >-
+    No post-quantum code runs anywhere on Cardano: none in the node, the ledger, the
+    crypto library or Plutus at the pinned versions. A payment address carries a
+    Blake2b-224 hash of its key, not the key itself. The post-quantum work is a stack of
+    CIPs: Plutus ML-DSA and SLH-DSA builtins (CIP-0206, merged as Proposed), an IOG
+    migration roadmap, credential-migration and retirement drafts, and an ML-DSA-44 leaf
+    for block-signing KES. None has a scheme chosen for the ledger or a date.
+
+client:
+  name: cardano-node
+  repo: https://github.com/IntersectMBO/cardano-node
+  version: 11.2.4
+  commit: 206291115de9cc2c6661827e60748468062f421b
+  language: Haskell
+  companion_repos:
+  - {name: cardano-ledger, repo: "https://github.com/IntersectMBO/cardano-ledger",
+     commit: 8af7a3a915a28ddfb091948dadc90b5609376a07,
+     pinned_by: {how: manifest, path: "cabal.project"},
+     provides: "the ledger rules: addresses, witnesses, native scripts, Conway governance (cardano-ledger-conway 1.24.0.2 at the CHaP index-state cabal.project names)"}
+  - {name: cardano-base, repo: "https://github.com/IntersectMBO/cardano-base",
+     commit: c42ce806b7be04108982de6b9cedbbd70caab6c2,
+     pinned_by: {how: manifest, path: "cabal.project"},
+     provides: "the crypto classes: Ed25519 DSIGN, Sum KES, Praos VRF (cardano-crypto-class 2.6.0.1)"}
+  - {name: ouroboros-consensus, repo: "https://github.com/IntersectMBO/ouroboros-consensus",
+     commit: 025ab689811dbf05583f41107f47347e597ce68b,
+     pinned_by: {how: manifest, path: "cabal.project"},
+     provides: "Praos header validation: VRF, KES and operational certificates (ouroboros-consensus-cardano 0.26.0.3)"}
+  - {name: plutus, repo: "https://github.com/IntersectMBO/plutus",
+     commit: 889179340895f53f3fbf00502d220fedfbb5b737,
+     pinned_by: {how: manifest, path: "cabal.project"},
+     provides: "the Plutus builtins and which protocol version enables each batch (plutus-core 1.73.0.0)"}
+
+lineage:
+  upstream: null
+
+tx_authorization:
+  key_binding: derived
+  note: >-
+    A payment or stake credential is either the Blake2b-224 hash of an Ed25519 key or
+    the hash of a script. A transaction's witness set carries Ed25519 verification-key
+    witnesses (and Byron bootstrap witnesses), and the ledger requires a valid one for
+    every key hash the transaction needs. The binding is `derived`: the credential is a
+    hash of the key, fixed at address creation, and no transaction can change it.
+  src: "cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Credential.hs:Credential, cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Keys/Internal.hs:ADDRHASH, cardano-ledger/eras/shelley/impl/src/Cardano/Ledger/Shelley/Rules/Utxow.hs:validateVerifiedWits"
+  schemes:
+    ed25519:
+      authorizes: protocol
+      verifier: verifyEd25519Signature
+      verifier_form: host-function
+      note: >-
+        The only key type the ledger accepts in a witness (`DSIGN = Ed25519DSIGN`). Byron
+        bootstrap witnesses are also Ed25519, over an extended key. Plutus scripts can
+        check Ed25519 with a builtin.
+      src: "cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Keys/Internal.hs:DSIGN, cardano-ledger/eras/alonzo/impl/src/Cardano/Ledger/Alonzo/TxWits.hs:atwrAddrTxWits, plutus/plutus-core/plutus-core/src/PlutusCore/Default/Builtins.hs:VerifyEd25519Signature"
+    secp256k1:
+      authorizes: never
+      verifier: verifyEcdsaSecp256k1Signature, verifySchnorrSecp256k1Signature
+      verifier_form: host-function
+      note: Plutus builtins (CIP-0049) for bridges and Bitcoin- or Ethereum-signed messages; never a ledger witness.
+      src: "plutus/plutus-core/plutus-core/src/PlutusCore/Default/Builtins.hs:VerifyEcdsaSecp256k1Signature, plutus/plutus-core/plutus-core/src/PlutusCore/Default/Builtins.hs:VerifySchnorrSecp256k1Signature"
+    script:
+      authorizes: account_code
+      verifier: none
+      note: >-
+        A script credential is spent when its script approves. A native script is
+        Ed25519 key-hash multisig plus time locks. A Plutus validator can apply any rule
+        that its builtins and budget allow, including a hash-based one-time signature
+        built from the SHA-256, SHA3-256, Blake2b and Keccak builtins.
+      src: "cardano-ledger/eras/allegra/impl/src/Cardano/Ledger/Allegra/Scripts.hs:RequireSignature, plutus/plutus-core/plutus-core/src/PlutusCore/Default/Builtins.hs:Sha3_256"
+
+pq_tx:
+  tx_format:
+    verdict: account-code
+    note: >-
+      The key-hash path accepts exactly one witness type, Ed25519, and has no scheme
+      selector: a new key type means a new ledger era, which is a hard fork. Script
+      credentials are first-class, though, so funds can be locked today under a Plutus
+      validator that checks a hash-based signature (Lamport, WOTS) using the hash
+      builtins, at script cost and with no help from wallets.
+    src: "cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Keys/Internal.hs:DSIGN, cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Credential.hs:ScriptHashObj"
+  address_remap:
+    verdict: new-address
+    note: >-
+      Nothing binds a new key to an existing payment credential. Moving to another key
+      means a new address and spending every UTxO to it. The open migration draft would
+      move DRep and pool delegations to new identifiers; payment funds still have to
+      move.
+    src: "cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Address.hs:Addr"
+  classical_key:
+    verdict: permanent
+    note: >-
+      A key-hash credential accepts its Ed25519 key forever. The draft
+      Legacy-Signature-Retirement CIP would let governance set a cutoff, but it is an
+      open PR.
+    src: "cardano-ledger/eras/shelley/impl/src/Cardano/Ledger/Shelley/Rules/Utxow.hs:validateVerifiedWits"
+  key_exposure:
+    verdict: mixed
+    note: >-
+      Payment keys are exposed on spend: the address holds a Blake2b-224 hash of the
+      key, and the key appears in the witness that spends the UTxO. Single-address
+      wallets are common, though, and a reused address leaves its other UTxOs behind
+      a published key. Stake keys are exposed on first use: registering and delegating
+      need a stake-key witness, so every delegated reward account sits behind a
+      published key from then on. Byron bootstrap addresses hash the extended key with
+      its attributes, and are exposed on spend.
+    src: "cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Keys/Internal.hs:KeyHash, cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Address.hs:BootstrapAddress"
+  pq_verifier:
+    verdict: none
+    note: >-
+      Plutus has builtins for Ed25519, ECDSA and Schnorr over secp256k1, and BLS12-381
+      pairings. It has none for any post-quantum signature. The only PQ path in a
+      script is a hash-based scheme assembled from the hash builtins.
+    src: "plutus/plutus-core/plutus-core/src/PlutusCore/Default/Builtins.hs:Bls12_381_finalVerify, plutus/plutus-ledger-api/src/PlutusLedgerApi/Common/Versions.hs:builtinsIntroducedIn"
+  initiatives:
+    cip-0206:
+      name: "CIP-0206: ML-DSA and SLH-DSA signature verification builtins"
+      kind: precompile
+      stage: proposed
+      moves: {pq_verifier: native}
+      note: >-
+        Merged into the CIPs repository in December 2026 with status Proposed. It answers
+        CPS-0027 with two Plutus builtins, FIPS 204 ML-DSA and FIPS 205 SLH-DSA, under a
+        self-describing encoding that names the scheme. Nothing is in plutus-core at the
+        pinned version.
+      src_doc: "https://github.com/cardano-foundation/CIPs/tree/master/CIP-0206"
+    pq-credential-migration:
+      name: "Post-quantum credential migration, and pool hot credentials under CIP-0175"
+      kind: key-type
+      stage: proposed
+      moves: {tx_format: pq-native}
+      note: >-
+        Open draft CIPs (PRs #1346 and #1373, December 2026). A "PQ Readiness" hard fork
+        would add quantum-resistant credentials, unnamed and voluntary, plus Ed448 as a
+        classical option. DReps and pools that move would get new identifiers, with
+        their delegations carried over. Governance could later retire Ed25519 for
+        governance roles.
+      src_doc: "https://github.com/cardano-foundation/CIPs/pull/1346"
+    legacy-signature-retirement:
+      name: "Legacy signature retirement, and recovery of unmigrated value"
+      kind: key-type
+      stage: proposed
+      moves: {classical_key: retirable}
+      note: >-
+        Open draft (PR #1347), with a companion on unclaimed property (PR #1348).
+        Governance would set a stake cutover, stop legacy addresses from receiving
+        funds, and run a retirement countdown of at least a year, with an emergency
+        rekey. Unmigrated value would move only with a post-quantum zero-knowledge proof
+        of the wallet's seed phrase.
+      src_doc: "https://github.com/cardano-foundation/CIPs/pull/1347"
+    pq-migration-roadmap:
+      name: "Post-quantum technical migration roadmap (IOG)"
+      kind: roadmap
+      stage: proposed
+      note: >-
+        Open CIP (PR #1371, December 16, 2026) answering CPS-0030. It assesses pool
+        identities, KES and leader election, credentials, scripts and recovery together,
+        with benchmarks, and states that "final scheme selection, detailed
+        specifications and activation dates remain open."
+      src_doc: "https://github.com/cardano-foundation/CIPs/pull/1371"
+
+crypto_migration:
+  consensus:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      The slot leader proves its election with the Praos VRF, an ECVRF over Ed25519. It
+      signs the header with Sum6KES, a forward-secure tree of Ed25519 keys. Its Ed25519
+      cold key certifies the KES key in an operational certificate. A quantum attacker
+      who has a pool's cold key can issue certificates and produce that pool's blocks.
+    src: "cardano-ledger/libs/cardano-protocol/src/Cardano/Protocol/Crypto.hs:StandardCrypto, cardano-ledger/libs/cardano-protocol/src/Cardano/Protocol/TPraos/OCert.hs:ocertSigma, ouroboros-consensus/ouroboros-consensus-protocol/src/ouroboros-consensus-protocol/Ouroboros/Consensus/Protocol/Praos.hs:doValidateKESSignature"
+    initiatives:
+      ml-dsa-kes-leaf:
+        name: "ML-DSA-44 KES leaf for block signing"
+        stage: proposed
+        moves: hybrid
+        to: [ed25519, ml-dsa-44]
+        note: >-
+          Open CIP (PR #1341, November 2026, by Quantova) answering CPS-0030. It replaces
+          the Ed25519 leaf of the sum composition with ML-DSA-44 and leaves the tree
+          alone: a Sum6 signature grows from 448 to 5,364 bytes. CPS-0030 also
+          measures Falcon as the leaf. The VRF and the cold key would stay classical,
+          hence `hybrid`.
+        src_doc: "https://github.com/cardano-foundation/CIPs/pull/1341"
+  proofs:
+    verdict: none
+    note: >-
+      The node publishes no certificate of finality, and Peras is not on mainnet.
+      Mithril's BLS12-381 stake-based multisignatures, which light clients and bridges
+      use, come from a separate signer network that runs beside the node and are not
+      part of the ledger.
+    src: "ouroboros-consensus/ouroboros-consensus-protocol/src/ouroboros-consensus-protocol/Ouroboros/Consensus/Protocol/Praos.hs:validateKESSignature"
+    src_doc: "https://mithril.network/doc/mithril/intro"
+  data:
+    verdict: none
+    note: >-
+      Blocks and transactions are committed with Blake2b-256. No data-availability
+      commitment rests on a curve.
+    src: "cardano-ledger/libs/cardano-ledger-core/src/Cardano/Ledger/Hashes.hs:HASH"
+  network:
+    verdict: none
+    note: >-
+      Node-to-node mini-protocols are multiplexed over plain TCP. There is no handshake
+      key exchange, encryption or peer authentication: peers are trusted for nothing,
+      and every block and header is checked against the ledger. A quantum attacker
+      gains nothing here that a classical eavesdropper lacks.
+    src: "bench/tx-generator/src/Cardano/Benchmarking/GeneratorTx/NodeToNode.hs:socketSnocket"
+  control:
+    verdict: classical
+    primitives: [ed25519]
+    note: >-
+      No key can change the protocol by itself. A hard fork, parameter change or
+      treasury withdrawal needs DRep and stake-pool votes, as each action type
+      requires, AND a two-thirds vote of the seven-member Constitutional Committee, a
+      group of named credentials outside stake weight. Committee hot credentials are
+      Ed25519 key hashes; cold credentials are scripts. Forging the committee's keys
+      unlocks its veto and its share of approval, not unilateral power.
+    src: "cardano-ledger/eras/conway/impl/src/Cardano/Ledger/Conway/Governance/Procedures.hs:committeeMembers, cardano-ledger/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Ratify.hs:committeeAccepted, cardano-ledger/eras/conway/impl/src/Cardano/Ledger/Conway/Governance/Procedures.hs:HardForkInitiation"
+    src_live: "koios /api/v1/committee_info @14393202 -> 7 members, quorum 2/3, cold ids cc_cold1z… (script), hot ids cc_hot1q… (key hash); /api/v1/epoch_params epoch 676 -> protocol_major 11"
+
+gotchas:
+  - >-
+    A hashed address is not a safe address in practice. Single-address wallets reuse
+    one payment key for every receipt, and every delegated reward account has published
+    its stake key, so much of the ADA supply already sits behind a key a quantum
+    attacker can read.
+  - >-
+    CIP-0206 is "merged" only in the CIPs repository, with status Proposed. Plutus has
+    no ML-DSA or SLH-DSA builtin, and secondary sources that count it as shipped are
+    wrong.
+  - >-
+    Moving the KES leaf to ML-DSA would not make block production post-quantum on its
+    own: leader election is an Ed25519 VRF, and the cold key that certifies KES keys is
+    Ed25519.
